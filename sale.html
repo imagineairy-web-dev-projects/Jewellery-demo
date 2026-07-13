@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Sale | BOP - Back Office Portal</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <!-- Hexagonal BOP Logo representing jewelry/structure -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="index.html" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li class="active-group">
+            <a href="#" class="nav-item active-parent">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item active">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="files"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Sales</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Quick Sale</span>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <div class="notification-badge-container">
+            <button class="icon-btn">
+              <i data-lucide="bell"></i>
+              <span class="badge">8</span>
+            </button>
+          </div>
+          <button class="icon-btn">
+            <i data-lucide="help-circle"></i>
+          </button>
+          <div class="user-profile">
+            <div class="avatar">A</div>
+            <div class="user-info">
+              <span class="user-name">Amit Kumar</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 3-Column Sales Workspace Grid Container -->
+      <div class="sales-workspace-grid">
+        
+        <!-- COLUMN 1: Customer Card (Left) -->
+        <div class="sales-col-left">
+          <section class="card customer-card">
+            <div class="card-header-flex">
+              <h2 class="card-title-small">Customer</h2>
+              <button class="btn-link" id="btn-add-customer" title="Register New Customer">
+                <i data-lucide="plus-circle"></i>
+                <span>Register</span>
+              </button>
+            </div>
+
+            <!-- Customer Search bar -->
+            <div class="customer-search-group">
+              <div class="search-input-wrapper">
+                <input type="text" id="customer-search-input" class="form-control" placeholder="Search phone or name...">
+                <i data-lucide="search" class="search-icon"></i>
+              </div>
+            </div>
+
+            <!-- Profile Empty State (Shown by default) -->
+            <div class="customer-profile-empty" id="customer-empty-state">
+              <div class="empty-icon-circle-mini">
+                <i data-lucide="user-plus"></i>
+              </div>
+              <p class="empty-text">No customer selected.</p>
+              <button class="btn btn-outline btn-full-width" id="btn-set-walkin">
+                <span>Continue as Walk-in</span>
+              </button>
+            </div>
+
+            <!-- Customer Profile Info Block (Hidden initially) -->
+            <div class="customer-profile-info" id="customer-profile-panel" style="display: none;">
+              
+              <!-- Avatar Name Row -->
+              <div class="cust-profile-header">
+                <div class="cust-avatar" id="cust-profile-avatar">SK</div>
+                <div class="cust-ident">
+                  <span class="cust-name" id="cust-profile-name">Suresh Kumar</span>
+                  <span class="cust-loyalty badge-platinum" id="cust-profile-loyalty">Platinum Member</span>
+                </div>
+              </div>
+
+              <!-- Birthday Ribbon (Only shown if birthday is today, e.g. for Suresh Kumar) -->
+              <div class="birthday-badge-ribbon" id="cust-profile-birthday-badge" style="display: none;">
+                <i data-lucide="cake"></i>
+                <span>Customer Birthday Today!</span>
+              </div>
+
+              <!-- Metadata info rows -->
+              <div class="cust-meta-rows">
+                <div class="cust-meta-row">
+                  <span class="meta-label">Phone No:</span>
+                  <span class="meta-value" id="cust-profile-phone">+91 98765 43210</span>
+                </div>
+                <div class="cust-meta-row">
+                  <span class="meta-label">Visits count:</span>
+                  <span class="meta-value">12 visits</span>
+                </div>
+                <div class="cust-meta-row">
+                  <span class="meta-label">Last Purchase:</span>
+                  <span class="meta-value" id="cust-profile-last-visit">10 days ago</span>
+                </div>
+                <div class="cust-meta-row">
+                  <span class="meta-label">Outstanding Balance:</span>
+                  <span class="meta-value text-red" id="cust-profile-balance">₹ 0.00</span>
+                </div>
+                <div class="cust-meta-row flex-column-meta">
+                  <span class="meta-label">Customer Wishlist:</span>
+                  <span class="meta-value font-italic" id="cust-profile-wishlist">Gold Bracelet, Diamond nosepin</span>
+                </div>
+              </div>
+
+              <!-- Action buttons -->
+              <div class="cust-profile-actions">
+                <button class="btn btn-outline btn-full-width" id="btn-cust-history">
+                  <i data-lucide="history"></i>
+                  <span>Purchase History</span>
+                </button>
+                <button class="btn btn-outline btn-full-width btn-clear-cust" id="btn-clear-customer">
+                  <span>Deselect Customer</span>
+                </button>
+              </div>
+
+            </div>
+
+          </section>
+        </div>
+
+        <!-- COLUMN 2: Shopping Workspace (Center) -->
+        <div class="sales-col-center">
+          
+          <!-- Large Search Bar Hero component -->
+          <div class="sales-search-hero">
+            <div class="search-hero-bar">
+              <i data-lucide="search" class="search-hero-icon"></i>
+              <input type="text" id="sales-search-input" class="search-hero-input" placeholder="Search barcode, product name, HUID, design code (F3)...">
+            </div>
+
+            <!-- Quick Filter Chips -->
+            <div class="quick-chips-wrapper">
+              <div class="chips-list">
+                <button class="chip-btn active" data-filter="ALL">All Items</button>
+                <button class="chip-btn" data-filter="Ring">Rings</button>
+                <button class="chip-btn" data-filter="Chain">Chains</button>
+                <button class="chip-btn" data-filter="Bangle">Bangles</button>
+                <button class="chip-btn" data-filter="Necklace">Necklaces</button>
+                <button class="chip-btn" data-filter="Diamond">Diamonds</button>
+                <button class="chip-btn" data-filter="22K">22K Gold</button>
+                <button class="chip-btn" data-filter="18K">18K Gold</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Product Cards Grid (Apple-Store visual style) -->
+          <div class="products-visual-grid" id="products-catalog-grid">
+            <!-- Dynamic product cards rendered by JS -->
+          </div>
+
+          <!-- Upsell Recommendation Card Tray -->
+          <section class="card upsell-card-tray" id="upsell-tray" style="display: none;">
+            <h3 class="upsell-title">Matching Recommendations (Upsell)</h3>
+            <div class="upsell-grid" id="upsell-catalog-grid">
+              <!-- Rendered dynamically on selecting specific items -->
+            </div>
+          </section>
+
+        </div>
+
+        <!-- COLUMN 3: Shopping Cart & Totals (Right) -->
+        <div class="sales-col-right">
+          <section class="card sales-cart-card">
+            <h2 class="card-title">Current Cart</h2>
+
+            <!-- Cart Items list container -->
+            <div class="cart-items-scroll-list" id="cart-items-list">
+              <!-- Rendered dynamically by JS -->
+            </div>
+
+            <!-- Cart Empty state inside panel -->
+            <div class="cart-empty-state" id="cart-empty-panel">
+              <div class="empty-cart-icon">
+                <i data-lucide="shopping-cart"></i>
+              </div>
+              <p>Your shopping cart is empty.</p>
+              <span class="subtext">Scan barcode or click "Add to Cart" to start billing.</span>
+            </div>
+
+            <!-- Pricing summary card footer -->
+            <div class="cart-summary-calculations">
+              <div class="calc-row">
+                <span class="calc-label">Subtotal</span>
+                <span class="calc-val" id="cart-subtotal">₹ 0.00</span>
+              </div>
+              <div class="calc-row">
+                <span class="calc-label">Making Charges</span>
+                <span class="calc-val" id="cart-making">₹ 0.00</span>
+              </div>
+              <div class="calc-row">
+                <span class="calc-label">Discount (₹)</span>
+                <div class="cart-discount-input-wrapper">
+                  <input type="number" id="cart-discount-input" class="form-control discount-input-field" value="0" min="0" step="500">
+                </div>
+              </div>
+              <div class="calc-row">
+                <span class="calc-label">GST (3% Jewelry standard)</span>
+                <span class="calc-val" id="cart-gst">₹ 0.00</span>
+              </div>
+              
+              <hr class="summary-divider thick">
+
+              <div class="calc-row grand-total-row">
+                <span class="calc-label">Grand Total</span>
+                <span class="calc-val highlight" id="cart-grand-total">₹ 0.00</span>
+              </div>
+            </div>
+
+            <!-- Cart Checkout action buttons -->
+            <div class="cart-actions-block">
+              <button class="btn btn-primary btn-checkout-primary btn-full-width" id="btn-cart-checkout" disabled>
+                <span>Proceed to Checkout</span>
+                <span class="key-shortcut text-white-50">F2</span>
+              </button>
+              
+              <div class="cart-secondary-actions">
+                <button class="btn btn-outline" id="btn-cart-hold" disabled>Hold Sale</button>
+                <button class="btn btn-outline" id="btn-cart-estimate" disabled>Save Estimate</button>
+              </div>
+            </div>
+
+          </section>
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- CHECKOUT MODAL OVERLAY (Split Payment) -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-card checkout-modal-card">
+      
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h2>Split Payment Checkout</h2>
+        <button class="btn-modal-close" id="btn-close-modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Split grid: Summary vs Payment) -->
+      <div class="modal-split-body">
+        
+        <!-- Left Side: Order summary details -->
+        <div class="modal-summary-section">
+          <h3>Order Details</h3>
+          <div class="modal-summary-list" id="modal-invoice-items-list">
+            <!-- Dynamic invoice rows -->
+          </div>
+          
+          <hr class="summary-divider">
+
+          <div class="modal-totals-details">
+            <div class="modal-total-row">
+              <span>Item Subtotal:</span>
+              <span id="modal-subtotal-val">₹ 0.00</span>
+            </div>
+            <div class="modal-total-row">
+              <span>Making Charges:</span>
+              <span id="modal-making-val">₹ 0.00</span>
+            </div>
+            <div class="modal-total-row">
+              <span>Discount Allowed:</span>
+              <span id="modal-discount-val">- ₹ 0.00</span>
+            </div>
+            <div class="modal-total-row">
+              <span>GST Tax (3%):</span>
+              <span id="modal-gst-val">₹ 0.00</span>
+            </div>
+            <hr class="summary-divider thick">
+            <div class="modal-total-row grand-total">
+              <span>Grand Total:</span>
+              <span id="modal-grand-total-val">₹ 0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Split Payment Inputs -->
+        <div class="modal-payment-section">
+          <h3>Payment Allocation</h3>
+          
+          <div class="payment-fields-grid">
+            
+            <!-- Cash -->
+            <div class="form-group payment-field-group">
+              <label for="pay-cash"><i data-lucide="banknote"></i> Cash Payment (₹)</label>
+              <input type="number" id="pay-cash" class="form-control payment-input" value="0" min="0" step="500">
+            </div>
+
+            <!-- UPI -->
+            <div class="form-group payment-field-group">
+              <label for="pay-upi"><i data-lucide="smartphone"></i> UPI / QR Code Payment (₹)</label>
+              <input type="number" id="pay-upi" class="form-control payment-input" value="0" min="0" step="500">
+            </div>
+
+            <!-- Card -->
+            <div class="form-group payment-field-group">
+              <label for="pay-card"><i data-lucide="credit-card"></i> Card Swipe Payment (₹)</label>
+              <input type="number" id="pay-card" class="form-control payment-input" value="0" min="0" step="500">
+            </div>
+
+            <!-- Gold Exchange -->
+            <div class="form-group payment-field-group">
+              <label for="pay-exchange"><i data-lucide="scale"></i> Old Gold Exchange Value (₹)</label>
+              <input type="number" id="pay-exchange" class="form-control payment-input" value="0" min="0" step="500">
+            </div>
+
+            <!-- Voucher -->
+            <div class="form-group payment-field-group">
+              <label for="pay-voucher"><i data-lucide="ticket"></i> Gift Voucher / Coupon Value (₹)</label>
+              <input type="number" id="pay-voucher" class="form-control payment-input" value="0" min="0" step="500">
+            </div>
+
+          </div>
+
+          <!-- Payment Math Balance block -->
+          <div class="payment-balance-card">
+            <div class="balance-row">
+              <span class="balance-label">Total Invoice Due:</span>
+              <span class="balance-value font-semibold" id="bal-invoice-due">₹ 0.00</span>
+            </div>
+            <div class="balance-row">
+              <span class="balance-label">Total Amount Paid:</span>
+              <span class="balance-value text-green font-semibold" id="bal-amount-paid">₹ 0.00</span>
+            </div>
+            <hr class="summary-divider">
+            <div class="balance-row remaining-due">
+              <span class="balance-label">Remaining Balance:</span>
+              <span class="balance-value text-red highlight" id="bal-remaining">₹ 0.00</span>
+            </div>
+          </div>
+
+          <!-- Checkout Finalize Action -->
+          <button class="btn btn-primary btn-full-width btn-finalize-invoice" id="btn-finalize-checkout" disabled>
+            <i data-lucide="receipt"></i>
+            <span>Finalize Sale & Print Invoice</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification System (Simulation) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- App Custom Logic -->
+  <script src="sidebar.js"></script>
+  <script src="sale.js"></script>
+</body>
+</html>

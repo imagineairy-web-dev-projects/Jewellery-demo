@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRN List | BOP - Back Office Portal</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <!-- Hexagonal BOP Logo representing jewelry/structure -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li class="active-group">
+            <a href="#" class="nav-item active-parent">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item active">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="files"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Inventory</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">GRN List</span>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <div class="notification-badge-container">
+            <button class="icon-btn">
+              <i data-lucide="bell"></i>
+              <span class="badge">8</span>
+            </button>
+          </div>
+          <button class="icon-btn">
+            <i data-lucide="help-circle"></i>
+          </button>
+          <div class="user-profile">
+            <div class="avatar">A</div>
+            <div class="user-info">
+              <span class="user-name">Amit Kumar</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Scroll Wrapper -->
+      <div class="content-body">
+        
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Goods Received Notes (GRN)</h1>
+            <span class="status-badge live">Shipment Log</span>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-outline" id="btn-refresh-grns">
+              <i data-lucide="refresh-cw"></i>
+              <span>Sync Receipts</span>
+            </button>
+            <a href="index.html" class="btn btn-primary" id="btn-new-grn">
+              <i data-lucide="plus"></i>
+              <span>New GRN</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card" id="kpi-total-grns">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Receipts</span>
+              <span class="kpi-value anim-counter" data-target="8">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="clipboard-list"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-total-val">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Value Received</span>
+              <span class="kpi-value anim-counter-currency" data-target="1527500">₹ 0.00</span>
+            </div>
+            <div class="kpi-icon-container gold">
+              <i data-lucide="coins"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-completed">
+            <div class="kpi-info">
+              <span class="kpi-label">Completed</span>
+              <span class="kpi-value anim-counter" data-target="5">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-drafts">
+            <div class="kpi-info">
+              <span class="kpi-label">Drafts</span>
+              <span class="kpi-value anim-counter" data-target="3">0</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="clock"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Bar Hero Component -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="grn-search-input" class="search-hero-input" placeholder="Search by GRN #, supplier, invoice code, receiving employee...">
+            <button class="btn btn-outline btn-filter-toggle" id="btn-toggle-filters">
+              <i data-lucide="sliders-horizontal"></i>
+              <span>Filters</span>
+              <span class="filter-count-badge" id="filter-badge-count" style="display:none;">0</span>
+            </button>
+          </div>
+
+          <!-- Quick Search Chips -->
+          <div class="quick-chips-wrapper">
+            <span class="chips-label">Quick Search:</span>
+            <div class="chips-list">
+              <button class="chip-btn" data-filter="Completed">Completed</button>
+              <button class="chip-btn" data-filter="Draft">Drafts</button>
+              <button class="chip-btn" data-filter="Today">Today</button>
+              <button class="chip-btn" data-filter="This Week">This Week</button>
+              <button class="chip-btn" data-filter="High Value">High Value (> ₹3L)</button>
+              <button class="chip-btn" data-filter="Radhe">Shree Radhe</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced Filters Collapsible Accordion -->
+        <section class="card filter-accordion-card" id="advanced-filters-panel" style="display: none;">
+          <h3 class="card-title-small">Advanced Search Filters</h3>
+          <div class="form-grid">
+            
+            <!-- Supplier -->
+            <div class="form-group col-4">
+              <label for="adv-supplier">Supplier</label>
+              <div class="select-wrapper">
+                <select id="adv-supplier" class="form-control filter-select">
+                  <option value="ALL">All Suppliers</option>
+                  <option value="Shree Radhe Jewellers">Shree Radhe Jewellers</option>
+                  <option value="Srinath Ornaments">Srinath Ornaments</option>
+                  <option value="Karan Gold Wholesale">Karan Gold Wholesale</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Warehouse -->
+            <div class="form-group col-4">
+              <label for="adv-warehouse">Warehouse</label>
+              <div class="select-wrapper">
+                <select id="adv-warehouse" class="form-control filter-select">
+                  <option value="ALL">All Warehouses</option>
+                  <option value="Main Warehouse">Main Warehouse</option>
+                  <option value="Storage B">Storage B</option>
+                  <option value="Showroom">Showroom</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Status -->
+            <div class="form-group col-4">
+              <label for="adv-status">Status</label>
+              <div class="select-wrapper">
+                <select id="adv-status" class="form-control filter-select">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Draft">Draft</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Reset Filters -->
+            <div class="form-group col-12 text-right">
+              <button class="btn btn-outline" id="btn-reset-adv-filters" style="margin-top: 8px;">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset All Filters</span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Two Column Layout (Workspace Table & Detail Panel) -->
+        <div class="layout-grid">
+          
+          <!-- Left Columns (Main Table) -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              
+              <!-- Table scroll list container -->
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="grn-table">
+                  <thead>
+                    <tr>
+                      <th class="col-checkbox">
+                        <input type="checkbox" id="header-select-all-grn">
+                      </th>
+                      <th>GRN Number</th>
+                      <th>Date</th>
+                      <th class="text-left">Supplier</th>
+                      <th>Invoice No.</th>
+                      <th class="col-number">Items Qty</th>
+                      <th class="col-number">Total Wt (g)</th>
+                      <th class="col-number">Invoice Amount (₹)</th>
+                      <th>Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  
+                  <!-- Skeleton Loading container initially -->
+                  <tbody id="grn-skeleton-body">
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                  </tbody>
+
+                  <!-- Table Data body (Hidden during skeleton load) -->
+                  <tbody id="grn-table-body" style="display: none;">
+                    <!-- Rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Table Empty State -->
+              <div class="table-empty-state" id="table-empty-state" style="display: none;">
+                <div class="empty-state-content">
+                  <div class="empty-icon-circle">
+                    <i data-lucide="package-search"></i>
+                  </div>
+                  <h3>No receipts found</h3>
+                  <p>We couldn't find any GRN receipts matching your current filters. Try resetting search fields.</p>
+                  <button class="btn btn-outline" id="btn-empty-clear-filters">
+                    <span>Clear Search & Filters</span>
+                  </button>
+                </div>
+              </div>
+
+            </section>
+          </div>
+
+          <!-- Right Column (Detail Side Panel) -->
+          <div class="summary-column">
+            
+            <!-- Detail Card Panel -->
+            <section class="card detail-panel-card" id="grn-detail-panel">
+              
+              <!-- Header -->
+              <div class="detail-hero-section" style="padding-bottom: 16px;">
+                <div class="detail-title-block" style="padding-left: 0;">
+                  <span class="detail-barcode" id="detail-grn-number">U3-GRN00002</span>
+                  <h2 class="detail-name" id="detail-supplier-name" style="margin-top: 4px;">Shree Radhe Jewellers</h2>
+                  <span class="status-badge" id="detail-status-badge">Completed</span>
+                </div>
+              </div>
+
+              <!-- Metadata specs tile grid -->
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Receipt Metadata</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Invoice No</span>
+                    <span class="tile-value" id="detail-invoice-no">INV-4587/24-25</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Invoice Date</span>
+                    <span class="tile-value" id="detail-invoice-date">20/05/2025</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Warehouse</span>
+                    <span class="tile-value" id="detail-warehouse">Main Warehouse</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Received By</span>
+                    <span class="tile-value" id="detail-employee">Amit Kumar</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- GRN Items List -->
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Received Items</h4>
+                <div style="max-height: 220px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; background-color: #f8fafc;">
+                  <table style="width: 100%; border-collapse: collapse; font-size: 12px;" id="grn-detail-items-table">
+                    <thead>
+                      <tr style="background-color: #f1f5f9; border-bottom: 1px solid #e2e8f0; text-align: left;">
+                        <th style="padding: 8px;">Description</th>
+                        <th style="padding: 8px; text-align: right;">Qty</th>
+                        <th style="padding: 8px; text-align: right;">Net Wt</th>
+                        <th style="padding: 8px; text-align: right;">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody id="grn-detail-items-body">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- Cost breakdown -->
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Financial Breakdown</h4>
+                <div class="pricing-rows">
+                  <div class="pricing-row">
+                    <span>Items Subtotal:</span>
+                    <span id="detail-subtotal">₹ 0.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Other Charges:</span>
+                    <span id="detail-other-charges">₹ 0.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Taxes (CGST/SGST):</span>
+                    <span id="detail-taxes">₹ 0.00</span>
+                  </div>
+                  <div class="pricing-row highlight">
+                    <span>Total Valuation:</span>
+                    <span id="detail-grand-total">₹ 0.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- Quick actions -->
+              <div style="display: flex; gap: 8px; margin-top: 16px;">
+                <button class="btn btn-outline" id="btn-print-grn" style="flex: 1; justify-content: center; height: 36px; font-size: 13px;">
+                  <i data-lucide="printer"></i>
+                  <span>Print Receipt</span>
+                </button>
+                <button class="btn class-edit btn-primary" id="btn-edit-grn" style="flex: 1; justify-content: center; height: 36px; font-size: 13px;">
+                  <i data-lucide="pencil"></i>
+                  <span>Edit Details</span>
+                </button>
+              </div>
+
+            </section>
+            
+            <!-- Empty state for Right Side Panel when no row is selected -->
+            <section class="card detail-panel-card text-center" id="detail-panel-empty-state" style="display: none; padding: 40px 20px;">
+              <div class="empty-icon-circle" style="margin: 0 auto 16px auto;">
+                <i data-lucide="info"></i>
+              </div>
+              <h3>Select a receipt to preview</h3>
+              <p style="color: var(--text-muted); font-size: 13px; margin-top: 8px;">Click on any Goods Received Note in the grid table to inspect its supplier metadata, received items lists, tax calculations, and status history.</p>
+            </section>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Bottom Floating Action Bar (Appears only when rows are checked) -->
+      <div class="floating-action-bar-container" id="bottom-bulk-actions">
+        <div class="floating-action-bar">
+          <div class="floating-left">
+            <span class="selected-indicator-circle" id="bulk-selected-count">0</span>
+            <span class="selected-text">receipts selected for actions</span>
+          </div>
+          <div class="floating-actions">
+            <button class="btn btn-outline" id="btn-bulk-print">
+              <i data-lucide="printer"></i>
+              <span>Bulk Print Bills</span>
+            </button>
+            <button class="btn btn-outline btn-export" id="btn-bulk-export">
+              <i data-lucide="download"></i>
+              <span>Export Selected (CSV)</span>
+            </button>
+            <button class="btn btn-outline btn-export text-red" id="btn-bulk-delete" style="color: var(--danger-text); background-color: var(--danger-bg);">
+              <i data-lucide="trash-2"></i>
+              <span>Discard Drafts</span>
+            </button>
+            <hr class="action-divider-vert">
+            <button class="btn-clear-selection-close" id="btn-bulk-close" title="Clear selection">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Toast Notification System (Simulation) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- App Custom Logic -->
+  <script src="sidebar.js"></script>
+  <script src="grn_list.js"></script>
+</body>
+</html>

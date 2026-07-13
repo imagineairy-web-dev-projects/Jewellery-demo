@@ -1,0 +1,73 @@
+document.addEventListener('DOMContentLoaded', () => {
+  setupSidebarNavigation();
+});
+
+function setupSidebarNavigation() {
+  const menuToggleBtn = document.querySelector('.menu-toggle-btn');
+  const sidebar = document.querySelector('.sidebar');
+  
+  if (menuToggleBtn && sidebar) {
+    menuToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sidebar.classList.toggle('open');
+    });
+  }
+
+  const navItems = document.querySelectorAll('.sidebar-nav > ul > li > .nav-item');
+  
+  navItems.forEach(item => {
+    item.addEventListener('click', (e) => {
+      const parentLi = item.parentElement;
+      const submenu = parentLi.querySelector('.submenu');
+      
+      if (submenu) {
+        e.preventDefault();
+        
+        if (parentLi.classList.contains('active-group')) {
+          parentLi.classList.remove('active-group');
+          item.classList.remove('active-parent');
+        } else {
+          document.querySelectorAll('.sidebar-nav > ul > li').forEach(li => {
+            li.classList.remove('active-group');
+            const navL = li.querySelector('.nav-item');
+            if(navL) navL.classList.remove('active-parent');
+          });
+          parentLi.classList.add('active-group');
+          item.classList.add('active-parent');
+        }
+      } else {
+        // If it's a top-level link without a submenu, remove active state from others
+        document.querySelectorAll('.sidebar-nav > ul > li').forEach(li => {
+          li.classList.remove('active-group');
+          const navL = li.querySelector('.nav-item');
+          if(navL) navL.classList.remove('active-parent');
+        });
+        item.classList.add('active-parent');
+        
+        // Close sidebar on mobile when navigating
+        if (window.innerWidth <= 768 && sidebar) {
+          sidebar.classList.remove('open');
+        }
+      }
+    });
+  });
+
+  // Handle submenu item clicks to close sidebar on mobile
+  const subMenuItems = document.querySelectorAll('.submenu-item');
+  subMenuItems.forEach(item => {
+    item.addEventListener('click', () => {
+      if (window.innerWidth <= 768 && sidebar) {
+        sidebar.classList.remove('open');
+      }
+    });
+  });
+
+  // Close sidebar on click outside on mobile
+  document.addEventListener('click', (e) => {
+    if (window.innerWidth <= 768 && sidebar && sidebar.classList.contains('open')) {
+      if (!sidebar.contains(e.target) && (!menuToggleBtn || !menuToggleBtn.contains(e.target))) {
+        sidebar.classList.remove('open');
+      }
+    }
+  });
+}

@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Print Barcode | BOP - Back Office Portal</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <!-- Hexagonal BOP Logo representing jewelry/structure -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="index.html" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li class="active-group">
+            <a href="barcode.html" class="nav-item active-parent">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="files"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Inventory</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Print Barcode</span>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <div class="notification-badge-container">
+            <button class="icon-btn">
+              <i data-lucide="bell"></i>
+              <span class="badge">8</span>
+            </button>
+          </div>
+          <button class="icon-btn">
+            <i data-lucide="help-circle"></i>
+          </button>
+          <div class="user-profile">
+            <div class="avatar">A</div>
+            <div class="user-info">
+              <span class="user-name">Amit Kumar</span>
+              <span class="user-role">Inventory Executive</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Scroll Wrapper -->
+      <div class="content-body">
+        
+        <!-- Page Title & Actions -->
+        <div class="page-title-section">
+          <div class="title-with-badge">
+            <h1>Print Barcode</h1>
+            <span class="status-badge live">Station Connected</span>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-outline" id="btn-quick-calibrate">
+              <i data-lucide="refresh-cw"></i>
+              <span>Calibrate Printer</span>
+            </button>
+            <div class="dropdown-wrapper">
+              <button class="btn btn-outline btn-more" id="btn-more-options">
+                <span>More Settings</span>
+                <i data-lucide="more-vertical"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Column Layout (Form & Preview) -->
+        <div class="layout-grid">
+          
+          <!-- Left Main Column (Filters, Items Table, Advanced Settings) -->
+          <div class="main-column">
+            
+            <!-- Filters Card -->
+            <section class="card filter-card">
+              <h2 class="card-title">Filter / Find Items</h2>
+              <div class="form-grid">
+                
+                <!-- Supplier Selection -->
+                <div class="form-group col-4">
+                  <label for="filter-supplier">Supplier</label>
+                  <div class="select-wrapper">
+                    <select id="filter-supplier" class="form-control">
+                      <option value="ALL">All Suppliers</option>
+                      <option value="S-00125" selected>S-00125 | Shree Radhe Jewellers</option>
+                      <option value="S-00244">S-00244 | Hari Prasad & Sons</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
+                  </div>
+                </div>
+
+                <!-- GRN Number -->
+                <div class="form-group col-4">
+                  <label for="filter-grn">GRN Number</label>
+                  <div class="select-wrapper">
+                    <select id="filter-grn" class="form-control">
+                      <option value="ALL">All GRN Documents</option>
+                      <option value="GRN-4587/24-25" selected>GRN-4587/24-25 (Draft)</option>
+                      <option value="GRN-4211/24-25">GRN-4211/24-25 (Completed)</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
+                  </div>
+                </div>
+
+                <!-- Date Received -->
+                <div class="form-group col-4">
+                  <label for="filter-date">Received Date</label>
+                  <div class="date-input-wrapper">
+                    <input type="text" id="filter-date" class="form-control" value="20/05/2025">
+                    <i data-lucide="calendar" class="calendar-icon"></i>
+                  </div>
+                </div>
+
+                <!-- Quick Scan Barcode Input -->
+                <div class="form-group col-6">
+                  <label for="scan-barcode-input">Quick Scan Barcode (Scanner Input)</label>
+                  <div class="scanner-input-wrapper">
+                    <i data-lucide="scan" class="scan-icon"></i>
+                    <input type="text" id="scan-barcode-input" class="form-control" placeholder="Scan barcode to select item (F3)">
+                  </div>
+                </div>
+
+                <!-- Search Item Description -->
+                <div class="form-group col-6">
+                  <label for="search-item-desc">Search Item Description / Code</label>
+                  <div class="search-input-wrapper">
+                    <input type="text" id="search-item-desc" class="form-control" placeholder="Type item name, category, or code...">
+                    <i data-lucide="search" class="search-icon"></i>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- Items Table Card -->
+            <section class="card items-table-card">
+              <div class="card-header-flex">
+                <h2 class="card-title">Items Pending Print</h2>
+                <div class="table-actions-mini">
+                  <button class="btn-link" id="btn-select-all-rows">
+                    <i data-lucide="check-square"></i>
+                    <span>Select All</span>
+                  </button>
+                  <button class="btn-link text-muted" id="btn-clear-selection">
+                    <i data-lucide="square"></i>
+                    <span>Clear Selection</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Table list -->
+              <div class="table-scroll-container">
+                <table class="items-table barcode-table" id="barcode-table">
+                  <thead>
+                    <tr>
+                      <th class="col-checkbox">
+                        <input type="checkbox" id="header-select-checkbox" checked>
+                      </th>
+                      <th class="col-barcode">Barcode</th>
+                      <th class="col-desc">Item Description</th>
+                      <th class="col-category">Category</th>
+                      <th class="col-purity">Purity</th>
+                      <th class="col-number">Gross Wt (g)</th>
+                      <th class="col-number">Net Wt (g)</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-copies">Copies</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="barcode-table-body">
+                    <!-- Dynamic rendering by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Add manual item to print list -->
+              <button class="btn-link" id="btn-add-print-item">
+                <i data-lucide="plus-circle"></i>
+                <span>Add Custom Barcode to List</span>
+              </button>
+            </section>
+
+            <!-- Advanced Settings Accordion -->
+            <section class="card advanced-options-card">
+              <button class="accordion-trigger" id="barcode-settings-trigger">
+                <div class="trigger-label">
+                  <span class="accordion-title">Advanced Label Calibration & Printer Settings</span>
+                  <span class="accordion-subtitle">Adjust vertical margins, offsets, darkness, and sensor triggers</span>
+                </div>
+                <i data-lucide="chevron-down" class="accordion-chevron"></i>
+              </button>
+              <div class="accordion-content" id="barcode-settings-content">
+                <div class="advanced-options-grid">
+                  <div class="form-group col-3">
+                    <label for="offset-x">Horizontal Offset (mm)</label>
+                    <input type="number" id="offset-x" class="form-control" value="0.0" step="0.1">
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="offset-y">Vertical Offset (mm)</label>
+                    <input type="number" id="offset-y" class="form-control" value="0.5" step="0.1">
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="print-darkness">Print Darkness / Density</label>
+                    <input type="number" id="print-darkness" class="form-control" value="12" min="1" max="15">
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="sensor-type">Sensor Type</label>
+                    <div class="select-wrapper">
+                      <select id="sensor-type" class="form-control">
+                        <option value="GAP" selected>Gap / Transmissive</option>
+                        <option value="MARK">Black Mark / Reflective</option>
+                        <option value="CONTINUOUS">Continuous Media</option>
+                      </select>
+                      <i data-lucide="chevron-down" class="select-chevron"></i>
+                    </div>
+                  </div>
+                  <div class="form-group col-6">
+                    <div class="checkbox-group-flex">
+                      <input type="checkbox" id="show-mrp-checkbox" checked>
+                      <label for="show-mrp-checkbox">Print MRP (Maximum Retail Price)</label>
+                    </div>
+                  </div>
+                  <div class="form-group col-6">
+                    <div class="checkbox-group-flex">
+                      <input type="checkbox" id="show-huid-checkbox" checked>
+                      <label for="show-huid-checkbox">Print HUID (Hallmark Unique Identification)</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Right Sidebar Column (Label Preview & Printer Settings) -->
+          <div class="summary-column">
+            
+            <!-- Live Jewelry Tag Preview Card -->
+            <section class="card preview-card-tag">
+              <h2 class="card-title">Live Label Preview</h2>
+              
+              <!-- Double-Wing Jewelry Tag Graphic -->
+              <div class="tag-preview-canvas">
+                
+                <!-- Full Jewelry tag wrapper -->
+                <div class="jewelry-tag" id="preview-jewelry-tag">
+                  
+                  <!-- Left Wing (Barcode & Code Details) -->
+                  <div class="tag-wing tag-wing-left">
+                    <div class="tag-brand">CALCUTTA JEWELLER</div>
+                    
+                    <!-- SVG Barcode Generator Output Mock -->
+                    <div class="tag-barcode-container">
+                      <svg class="barcode-svg" viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Barcode bars dynamically generated using paths -->
+                        <rect x="0" y="0" width="100" height="40" fill="#ffffff"/>
+                        <path d="M5 2 h2 v32 h-2 z M9 2 h1 v32 h-1 z M12 2 h3 v32 h-3 z M17 2 h1 v32 h-1 z M20 2 h2 v32 h-2 z M24 2 h1 v32 h-1 z M28 2 h3 v32 h-3 z M33 2 h2 v32 h-2 z M37 2 h1 v32 h-1 z M40 2 h4 v32 h-4 z M46 2 h1 v32 h-1 z M49 2 h2 v32 h-2 z M53 2 h1 v32 h-1 z M56 2 h3 v32 h-3 z M61 2 h1 v32 h-1 z M64 2 h2 v32 h-2 z M68 2 h1 v32 h-1 z M72 2 h3 v32 h-3 z M77 2 h2 v32 h-2 z M81 2 h1 v32 h-1 z M84 2 h4 v32 h-4 z M90 2 h1 v32 h-1 z M93 2 h2 v32 h-2 z" fill="#000000"/>
+                      </svg>
+                    </div>
+                    
+                    <div class="tag-barcode-text" id="tag-barcode-text">BC-000125</div>
+                    <div class="tag-item-code" id="tag-item-code">ITM-000125</div>
+                  </div>
+
+                  <!-- Middle Loop / String Connector representation -->
+                  <div class="tag-string-loop">
+                    <div class="loop-line"></div>
+                  </div>
+
+                  <!-- Right Wing (Item Metadata & Pricing) -->
+                  <div class="tag-wing tag-wing-right">
+                    <div class="tag-desc-title" id="tag-desc-title">Gold Chain 22K</div>
+                    
+                    <div class="tag-spec-row">
+                      <span class="spec-label">Purity:</span>
+                      <span class="spec-value" id="tag-purity">22K</span>
+                    </div>
+                    
+                    <div class="tag-spec-row">
+                      <span class="spec-label">Gross Wt:</span>
+                      <span class="spec-value" id="tag-gross-wt">25.000 g</span>
+                    </div>
+
+                    <div class="tag-spec-row">
+                      <span class="spec-label">Net Wt:</span>
+                      <span class="spec-value" id="tag-net-wt">24.250 g</span>
+                    </div>
+
+                    <div class="tag-divider-dotted"></div>
+
+                    <div class="tag-spec-row highlight-price" id="tag-mrp-row">
+                      <span class="spec-label">MRP:</span>
+                      <span class="spec-value" id="tag-mrp">₹ 1,35,400.00</span>
+                    </div>
+
+                    <div class="tag-huid-code" id="tag-huid-code">HUID: Z89F2A1</div>
+                  </div>
+
+                </div>
+
+              </div>
+
+              <!-- Template selector -->
+              <div class="preview-template-selector">
+                <div class="form-group">
+                  <label for="template-select">Label Template</label>
+                  <div class="select-wrapper">
+                    <select id="template-select" class="form-control">
+                      <option value="DUAL_WING" selected>Dual Wing Jewelry Tag (100mm x 25mm)</option>
+                      <option value="SINGLE_WING">Single Label (50mm x 25mm)</option>
+                      <option value="HANG_TAG">Hang Tag (Classic Cardboard)</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Print Settings Card -->
+            <section class="card print-settings-card">
+              <h2 class="card-title">Print Settings</h2>
+              
+              <div class="print-settings-form">
+                
+                <!-- Target Printer selection -->
+                <div class="form-group">
+                  <label for="printer-select">Destination Printer</label>
+                  <div class="select-wrapper">
+                    <select id="printer-select" class="form-control">
+                      <option value="TSC_TE244" selected>TSC TE244 (USB-001)</option>
+                      <option value="ZEBRA_ZD220">Zebra ZD220 (IP: 192.168.1.185)</option>
+                      <option value="PDF_LOCAL">Microsoft Print to PDF</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
+                  </div>
+                </div>
+
+                <hr class="summary-divider">
+
+                <!-- Queue Statistics -->
+                <div class="print-queue-stats">
+                  <div class="stats-row">
+                    <span class="stats-label">Selected Items:</span>
+                    <span class="stats-value font-semibold" id="stats-selected-count">0</span>
+                  </div>
+                  <div class="stats-row">
+                    <span class="stats-label">Total Label Copies:</span>
+                    <span class="stats-value highlight" id="stats-total-copies">0</span>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Bottom Sticky Footer Actions Bar -->
+      <footer class="footer-actions">
+        <div class="footer-left">
+          <button class="btn btn-outline" id="btn-cancel-print">Cancel</button>
+        </div>
+        <div class="footer-right">
+          <button class="btn btn-outline" id="btn-draft-print">
+            <span>Save Draft Queue</span>
+            <span class="key-shortcut">F4</span>
+          </button>
+          
+          <button class="btn btn-outline" id="btn-print-selected">
+            <span>Print Selected</span>
+            <span class="key-shortcut">F2</span>
+          </button>
+
+          <button class="btn btn-primary btn-save" id="btn-print-all">
+            <span>Print All Labels</span>
+            <span class="key-shortcut text-white-50">F9</span>
+          </button>
+        </div>
+      </footer>
+
+    </main>
+
+  </div>
+
+  <!-- Toast Notification System (Simulation) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- App Custom Logic -->
+  <script src="sidebar.js"></script>
+  <script src="barcode.js"></script>
+</body>
+</html>

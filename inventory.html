@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Overview | BOP - Back Office Portal</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <!-- Hexagonal BOP Logo representing jewelry/structure -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li class="active-group">
+            <a href="index.html" class="nav-item active-parent">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item active">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="files"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Inventory</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Stock Overview</span>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <div class="notification-badge-container">
+            <button class="icon-btn">
+              <i data-lucide="bell"></i>
+              <span class="badge">8</span>
+            </button>
+          </div>
+          <button class="icon-btn">
+            <i data-lucide="help-circle"></i>
+          </button>
+          <div class="user-profile">
+            <div class="avatar">A</div>
+            <div class="user-info">
+              <span class="user-name">Amit Kumar</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Scroll Wrapper -->
+      <div class="content-body">
+        
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Inventory Overview</h1>
+            <span class="status-badge live">Live Stock</span>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-outline" id="btn-refresh-inventory">
+              <i data-lucide="refresh-cw"></i>
+              <span>Sync Stock</span>
+            </button>
+            <button class="btn btn-primary" id="btn-export-full">
+              <i data-lucide="download"></i>
+              <span>Export Reports</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card" id="kpi-total-items">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Items</span>
+              <span class="kpi-value anim-counter" data-target="12">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="package"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-total-value">
+            <div class="kpi-info">
+              <span class="kpi-label">Inventory Value</span>
+              <span class="kpi-value anim-counter-currency" data-target="785600">₹ 0.00</span>
+            </div>
+            <div class="kpi-icon-container gold">
+              <i data-lucide="coins"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-available">
+            <div class="kpi-info">
+              <span class="kpi-label">Available</span>
+              <span class="kpi-value anim-counter" data-target="9">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-reserved">
+            <div class="kpi-info">
+              <span class="kpi-label">Reserved</span>
+              <span class="kpi-value anim-counter" data-target="2">0</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="bookmark"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-low-stock">
+            <div class="kpi-info">
+              <span class="kpi-label">Low Stock</span>
+              <span class="kpi-value anim-counter" data-target="1">0</span>
+            </div>
+            <div class="kpi-icon-container red">
+              <i data-lucide="alert-triangle"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Bar Hero Component -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="inventory-search-input" class="search-hero-input" placeholder="Search barcode, design code, product name, HUID, customer order...">
+            <button class="btn btn-outline btn-filter-toggle" id="btn-toggle-filters">
+              <i data-lucide="sliders-horizontal"></i>
+              <span>Filters</span>
+              <span class="filter-count-badge" id="filter-badge-count" style="display:none;">0</span>
+            </button>
+          </div>
+
+          <!-- Quick Search Chips -->
+          <div class="quick-chips-wrapper">
+            <span class="chips-label">Quick Search:</span>
+            <div class="chips-list">
+              <button class="chip-btn" data-filter="22K">22K</button>
+              <button class="chip-btn" data-filter="18K">18K</button>
+              <button class="chip-btn" data-filter="Diamond">Diamond</button>
+              <button class="chip-btn" data-filter="Ring">Ring</button>
+              <button class="chip-btn" data-filter="Necklace">Necklace</button>
+              <button class="chip-btn" data-filter="Bangle">Bangle</button>
+              <button class="chip-btn" data-filter="Pendant">Pendant</button>
+              <button class="chip-btn" data-filter="Silver">Silver</button>
+              <button class="chip-btn" data-filter="Recently Added">Recently Added</button>
+              <button class="chip-btn" data-filter="Reserved">Reserved</button>
+              <button class="chip-btn" data-filter="Low Stock">Low Stock</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced Filters Collapsible Accordion -->
+        <section class="card filter-accordion-card" id="advanced-filters-panel" style="display: none;">
+          <h3 class="card-title-small">Advanced Search Filters</h3>
+          <div class="form-grid">
+            
+            <!-- Category -->
+            <div class="form-group col-3">
+              <label for="adv-category">Category</label>
+              <div class="select-wrapper">
+                <select id="adv-category" class="form-control filter-select">
+                  <option value="ALL">All Categories</option>
+                  <option value="Chain">Chain</option>
+                  <option value="Ring">Ring</option>
+                  <option value="Bangle">Bangle</option>
+                  <option value="Pendant">Pendant</option>
+                  <option value="Earrings">Earrings</option>
+                  <option value="Nose Pin">Nose Pin</option>
+                  <option value="Bracelet">Bracelet</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Metal -->
+            <div class="form-group col-3">
+              <label for="adv-metal">Metal</label>
+              <div class="select-wrapper">
+                <select id="adv-metal" class="form-control filter-select">
+                  <option value="ALL">All Metals</option>
+                  <option value="Gold">Gold</option>
+                  <option value="Diamond">Diamond (Platinum/Gold)</option>
+                  <option value="Silver">Silver</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Purity -->
+            <div class="form-group col-2">
+              <label for="adv-purity">Purity</label>
+              <div class="select-wrapper">
+                <select id="adv-purity" class="form-control filter-select">
+                  <option value="ALL">All Purities</option>
+                  <option value="22K">22K (916)</option>
+                  <option value="18K">18K (750)</option>
+                  <option value="14K">14K (585)</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Current Branch -->
+            <div class="form-group col-2">
+              <label for="adv-branch">Current Branch</label>
+              <div class="select-wrapper">
+                <select id="adv-branch" class="form-control filter-select">
+                  <option value="ALL">All Branches</option>
+                  <option value="Main Showroom">Main Showroom</option>
+                  <option value="Mumbai Branch">Mumbai Branch</option>
+                  <option value="Delhi Hub">Delhi Hub</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Current Status -->
+            <div class="form-group col-2">
+              <label for="adv-status">Status</label>
+              <div class="select-wrapper">
+                <select id="adv-status" class="form-control filter-select">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Available">Available</option>
+                  <option value="Reserved">Reserved</option>
+                  <option value="Transferred">Transferred</option>
+                  <option value="Sold">Sold</option>
+                  <option value="Repair">Repair</option>
+                  <option value="Hold">Hold</option>
+                </select>
+                <i data-lucide="chevron-down" class="select-chevron"></i>
+              </div>
+            </div>
+
+            <!-- Reset Filters -->
+            <div class="form-group col-12 text-right">
+              <button class="btn btn-outline" id="btn-reset-adv-filters" style="margin-top: 8px;">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Reset All Filters</span>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Two Column Layout (Workspace Table & Detail Panel) -->
+        <div class="layout-grid">
+          
+          <!-- Left Columns (Main Table) -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              
+              <!-- Table scroll list container -->
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="inventory-table">
+                  <thead>
+                    <tr>
+                      <th class="col-checkbox">
+                        <input type="checkbox" id="header-select-all-inv">
+                      </th>
+                      <th class="col-thumb">Image</th>
+                      <th class="col-barcode">Barcode</th>
+                      <th class="col-desc">Item Name</th>
+                      <th class="col-category">Category</th>
+                      <th class="col-purity">Purity</th>
+                      <th class="col-number">Gross Wt (g)</th>
+                      <th class="col-number">Net Wt (g)</th>
+                      <th class="col-branch">Current Branch</th>
+                      <th class="col-location">Location</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  
+                  <!-- Skeleton Loading container initially -->
+                  <tbody id="inventory-skeleton-body">
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td class="col-thumb"><span class="skeleton skeleton-avatar"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td class="col-thumb"><span class="skeleton skeleton-avatar"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td class="col-thumb"><span class="skeleton skeleton-avatar"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td class="col-thumb"><span class="skeleton skeleton-avatar"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                    <tr class="skeleton-row">
+                      <td class="col-checkbox"><span class="skeleton skeleton-check"></span></td>
+                      <td class="col-thumb"><span class="skeleton skeleton-avatar"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-large"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text-short"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-text"></span></td>
+                      <td><span class="skeleton skeleton-badge"></span></td>
+                      <td><span class="skeleton skeleton-actions"></span></td>
+                    </tr>
+                  </tbody>
+
+                  <!-- Table Data body (Hidden during skeleton load) -->
+                  <tbody id="inventory-table-body" style="display: none;">
+                    <!-- Rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Table Empty State -->
+              <div class="table-empty-state" id="table-empty-state" style="display: none;">
+                <div class="empty-state-content">
+                  <div class="empty-icon-circle">
+                    <i data-lucide="package-search"></i>
+                  </div>
+                  <h3>No jewellery found</h3>
+                  <p>We couldn't find any items matching your current filters. Try resetting search fields.</p>
+                  <button class="btn btn-outline" id="btn-empty-clear-filters">
+                    <span>Clear Search & Filters</span>
+                  </button>
+                </div>
+              </div>
+
+            </section>
+          </div>
+
+          <!-- Right Column (Detail Side Panel) -->
+          <div class="summary-column">
+            
+            <!-- Detail Card Panel -->
+            <section class="card detail-panel-card" id="inventory-detail-panel">
+              <!-- Header Brand & Photo -->
+              <div class="detail-hero-section">
+                <div class="detail-image-container">
+                  <img id="detail-image" src="gold_chain.png" alt="Jewellery image">
+                </div>
+                <div class="detail-title-block">
+                  <span class="detail-barcode" id="detail-barcode">BC-000125</span>
+                  <h2 class="detail-name" id="detail-name">Gold Chain 22K</h2>
+                  <span class="status-badge" id="detail-status">Available</span>
+                </div>
+              </div>
+
+              <!-- Properties Metadata Grid -->
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Item Properties</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Category</span>
+                    <span class="tile-value" id="detail-category">Chain</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Purity</span>
+                    <span class="tile-value" id="detail-purity">22K</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Gross Wt</span>
+                    <span class="tile-value" id="detail-gross-wt">25.000 g</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Net Wt</span>
+                    <span class="tile-value" id="detail-net-wt">24.250 g</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- Pricing Info -->
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Pricing Details</h4>
+                <div class="pricing-rows">
+                  <div class="pricing-row">
+                    <span>Metal Value (Estim.):</span>
+                    <span id="detail-metal-val">₹ 1,18,000.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Making Charge:</span>
+                    <span id="detail-making-charge">₹ 12,000.00</span>
+                  </div>
+                  <div class="pricing-row highlight">
+                    <span>MRP (Incl. GST):</span>
+                    <span id="detail-mrp">₹ 1,35,400.00</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- Branch / Location -->
+              <div class="detail-location-section">
+                <h4 class="detail-section-title">Current Custody</h4>
+                <div class="location-details">
+                  <div class="loc-row">
+                    <i data-lucide="map-pin"></i>
+                    <div>
+                      <span class="loc-branch" id="detail-branch">Main Showroom</span>
+                      <span class="loc-specific" id="detail-location">Counter A, Tray 4</span>
+                    </div>
+                  </div>
+                  <div class="loc-row HUID-row">
+                    <i data-lucide="shield-check"></i>
+                    <div>
+                      <span class="loc-label">HUID Hallmark Code</span>
+                      <span class="loc-value" id="detail-huid">Z89F2A1</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- Storytelling Timeline Flowchart -->
+              <div class="detail-timeline-section">
+                <h4 class="detail-section-title">Movement History</h4>
+                
+                <div class="vertical-timeline" id="detail-timeline">
+                  
+                  <div class="timeline-node completed">
+                    <div class="node-icon"><i data-lucide="check"></i></div>
+                    <div class="node-details">
+                      <span class="node-title">Received (GRN)</span>
+                      <span class="node-date" id="timeline-received-date">20/05/2025</span>
+                    </div>
+                  </div>
+                  
+                  <div class="timeline-node completed">
+                    <div class="node-icon"><i data-lucide="check"></i></div>
+                    <div class="node-details">
+                      <span class="node-title">Tagged & Barcoded</span>
+                      <span class="node-date" id="timeline-tagged-date">20/05/2025</span>
+                    </div>
+                  </div>
+
+                  <div class="timeline-node" id="timeline-node-transferred">
+                    <div class="node-icon"><i data-lucide="truck"></i></div>
+                    <div class="node-details">
+                      <span class="node-title">Transferred to Showroom</span>
+                      <span class="node-date" id="timeline-transferred-date">22/05/2025</span>
+                    </div>
+                  </div>
+
+                  <div class="timeline-node completed" id="timeline-node-final">
+                    <div class="node-icon active-pulse"><i data-lucide="map-pin"></i></div>
+                    <div class="node-details">
+                      <span class="node-title" id="timeline-final-status">Available in Store</span>
+                      <span class="node-date" id="timeline-final-date">23/05/2025</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+            </section>
+            
+            <!-- Empty state for Right Side Panel when no row is selected -->
+            <section class="card detail-panel-card text-center" id="detail-panel-empty-state" style="display: none; padding: 40px 20px;">
+              <div class="empty-icon-circle" style="margin: 0 auto 16px auto;">
+                <i data-lucide="info"></i>
+              </div>
+              <h3>Select a row to preview</h3>
+              <p style="color: var(--text-muted); font-size: 13px; margin-top: 8px;">Click on any jewellery row in the grid table to inspect its images, properties, pricing, and lifecycle movement timeline.</p>
+            </section>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Bottom Floating Action Bar (Appears only when rows are checked) -->
+      <div class="floating-action-bar-container" id="bottom-bulk-actions">
+        <div class="floating-action-bar">
+          <div class="floating-left">
+            <span class="selected-indicator-circle" id="bulk-selected-count">0</span>
+            <span class="selected-text">items selected for actions</span>
+          </div>
+          <div class="floating-actions">
+            <button class="btn btn-outline" id="btn-bulk-reserve">
+              <i data-lucide="bookmark"></i>
+              <span>Reserve Items</span>
+            </button>
+            <button class="btn btn-outline" id="btn-bulk-transfer">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Transfer Stock</span>
+            </button>
+            <button class="btn btn-outline" id="btn-bulk-print">
+              <i data-lucide="printer"></i>
+              <span>Print Barcode Tags</span>
+            </button>
+            <button class="btn btn-outline btn-export" id="btn-bulk-export">
+              <i data-lucide="download"></i>
+              <span>Export CSV</span>
+            </button>
+            <hr class="action-divider-vert">
+            <button class="btn-clear-selection-close" id="btn-bulk-close" title="Clear selection">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Toast Notification System (Simulation) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- App Custom Logic -->
+  <script src="sidebar.js"></script>
+  <script src="inventory.js"></script>
+</body>
+</html>
