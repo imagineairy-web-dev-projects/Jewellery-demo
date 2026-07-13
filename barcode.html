@@ -203,15 +203,64 @@
           </div>
         </div>
 
+        <!-- Workflow Stepper -->
+        <div class="stepper-container barcode-workflow-stepper" id="barcode-workflow-stepper">
+          <div class="step active" data-step="1">
+            <div class="step-num-container">
+              <div class="step-num">1</div>
+            </div>
+            <div class="step-details">
+              <span class="step-title">Select GRN</span>
+              <span class="step-desc">Choose the goods receipt</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="2">
+            <div class="step-num-container">
+              <div class="step-num">2</div>
+            </div>
+            <div class="step-details">
+              <span class="step-title">Review Items</span>
+              <span class="step-desc">Select items &amp; copies</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="3">
+            <div class="step-num-container">
+              <div class="step-num">3</div>
+            </div>
+            <div class="step-details">
+              <span class="step-title">Preview Label</span>
+              <span class="step-desc">Verify tag layout</span>
+            </div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step" data-step="4">
+            <div class="step-num-container">
+              <div class="step-num">4</div>
+            </div>
+            <div class="step-details">
+              <span class="step-title">Print</span>
+              <span class="step-desc">Send to printer</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Two Column Layout (Form & Preview) -->
         <div class="layout-grid">
           
           <!-- Left Main Column (Filters, Items Table, Advanced Settings) -->
           <div class="main-column">
             
-            <!-- Filters Card -->
-            <section class="card filter-card">
-              <h2 class="card-title">Filter / Find Items</h2>
+            <!-- Step 1: Select GRN -->
+            <section class="card filter-card workflow-step-card" id="step-grn-card" data-workflow-step="1">
+              <div class="workflow-step-header">
+                <span class="workflow-step-badge">Step 1</span>
+                <div>
+                  <h2 class="card-title">Select GRN Document</h2>
+                  <p class="workflow-step-hint">Every label print starts from a Goods Receipt Note (GRN). Pick the supplier and GRN that contains the items you received.</p>
+                </div>
+              </div>
               <div class="form-grid">
                 
                 <!-- Supplier Selection -->
@@ -219,7 +268,6 @@
                   <label for="filter-supplier">Supplier</label>
                   <div class="select-wrapper">
                     <select id="filter-supplier" class="form-control">
-                      <option value="ALL">All Suppliers</option>
                       <option value="S-00125" selected>S-00125 | Shree Radhe Jewellers</option>
                       <option value="S-00244">S-00244 | Hari Prasad & Sons</option>
                     </select>
@@ -232,8 +280,8 @@
                   <label for="filter-grn">GRN Number</label>
                   <div class="select-wrapper">
                     <select id="filter-grn" class="form-control">
-                      <option value="ALL">All GRN Documents</option>
-                      <option value="GRN-4587/24-25" selected>GRN-4587/24-25 (Draft)</option>
+                      <option value="" disabled selected>— Select a GRN —</option>
+                      <option value="GRN-4587/24-25">GRN-4587/24-25 (Draft)</option>
                       <option value="GRN-4211/24-25">GRN-4211/24-25 (Completed)</option>
                     </select>
                     <i data-lucide="chevron-down" class="select-chevron"></i>
@@ -244,45 +292,52 @@
                 <div class="form-group col-4">
                   <label for="filter-date">Received Date</label>
                   <div class="date-input-wrapper">
-                    <input type="text" id="filter-date" class="form-control" value="20/05/2025">
+                    <input type="text" id="filter-date" class="form-control" value="" placeholder="Auto-filled from GRN" readonly>
                     <i data-lucide="calendar" class="calendar-icon"></i>
                   </div>
                 </div>
 
-                <!-- Quick Scan Barcode Input -->
-                <div class="form-group col-6">
-                  <label for="scan-barcode-input">Quick Scan Barcode (Scanner Input)</label>
-                  <div class="scanner-input-wrapper">
-                    <i data-lucide="scan" class="scan-icon"></i>
-                    <input type="text" id="scan-barcode-input" class="form-control" placeholder="Scan barcode to select item (F3)">
-                  </div>
-                </div>
+              </div>
 
-                <!-- Search Item Description -->
-                <div class="form-group col-6">
-                  <label for="search-item-desc">Search Item Description / Code</label>
-                  <div class="search-input-wrapper">
-                    <input type="text" id="search-item-desc" class="form-control" placeholder="Type item name, category, or code...">
-                    <i data-lucide="search" class="search-icon"></i>
-                  </div>
-                </div>
-
+              <div class="workflow-step-actions">
+                <button class="btn btn-primary" id="btn-load-grn-items">
+                  <i data-lucide="package-search"></i>
+                  <span>Load Items from GRN</span>
+                </button>
+                <span class="workflow-step-status" id="grn-load-status">Select a GRN above, then load its items to continue.</span>
               </div>
             </section>
 
-            <!-- Items Table Card -->
-            <section class="card items-table-card">
-              <div class="card-header-flex">
-                <h2 class="card-title">Items Pending Print</h2>
-                <div class="table-actions-mini">
-                  <button class="btn-link" id="btn-select-all-rows">
-                    <i data-lucide="check-square"></i>
-                    <span>Select All</span>
-                  </button>
-                  <button class="btn-link text-muted" id="btn-clear-selection">
-                    <i data-lucide="square"></i>
-                    <span>Clear Selection</span>
-                  </button>
+            <!-- Step 2: Review Items -->
+            <section class="card items-table-card workflow-step-card workflow-step-locked" id="step-review-card" data-workflow-step="2">
+              <div class="workflow-step-header">
+                <span class="workflow-step-badge">Step 2</span>
+                <div class="card-header-flex workflow-card-header">
+                  <div>
+                    <h2 class="card-title">Review &amp; Select Items to Print</h2>
+                    <p class="workflow-step-hint">Check the items received in this GRN. Tick the rows you want labels for and set how many copies each needs.</p>
+                  </div>
+                  <div class="table-actions-mini">
+                    <button class="btn-link" id="btn-select-all-rows" disabled>
+                      <i data-lucide="check-square"></i>
+                      <span>Select All</span>
+                    </button>
+                    <button class="btn-link text-muted" id="btn-clear-selection" disabled>
+                      <i data-lucide="square"></i>
+                      <span>Clear Selection</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- In-table search (secondary to row selection) -->
+              <div class="review-toolbar">
+                <div class="form-group review-search-group">
+                  <label for="search-item-desc">Filter items in this GRN</label>
+                  <div class="search-input-wrapper">
+                    <input type="text" id="search-item-desc" class="form-control" placeholder="Search by description, code, or barcode..." disabled>
+                    <i data-lucide="search" class="search-icon"></i>
+                  </div>
                 </div>
               </div>
 
@@ -292,7 +347,7 @@
                   <thead>
                     <tr>
                       <th class="col-checkbox">
-                        <input type="checkbox" id="header-select-checkbox" checked>
+                        <input type="checkbox" id="header-select-checkbox" disabled>
                       </th>
                       <th class="col-barcode">Barcode</th>
                       <th class="col-desc">Item Description</th>
@@ -309,10 +364,34 @@
                     <!-- Dynamic rendering by JS -->
                   </tbody>
                 </table>
+                <div class="table-empty-state" id="table-empty-state">
+                  <i data-lucide="inbox"></i>
+                  <p class="empty-state-title">No items loaded yet</p>
+                  <p class="empty-state-desc">Complete <strong>Step 1</strong> to load items from the selected GRN.</p>
+                </div>
               </div>
 
+              <!-- Optional scanner shortcut (power-user, not primary workflow) -->
+              <details class="scanner-shortcut-panel" id="scanner-shortcut-panel">
+                <summary class="scanner-shortcut-summary">
+                  <i data-lucide="scan-line"></i>
+                  <span>Scanner shortcut <em class="optional-tag">optional</em></span>
+                  <i data-lucide="chevron-down" class="scanner-shortcut-chevron"></i>
+                </summary>
+                <div class="scanner-shortcut-body">
+                  <p class="scanner-shortcut-hint">Already have a physical tag in hand? Scan its barcode to jump to and select that row in the list above — useful when reprinting a single piece from a large GRN. Press <kbd>F3</kbd> to focus the scanner field.</p>
+                  <div class="form-group">
+                    <label for="scan-barcode-input">Scan to select item in list</label>
+                    <div class="scanner-input-wrapper">
+                      <i data-lucide="scan" class="scan-icon"></i>
+                      <input type="text" id="scan-barcode-input" class="form-control" placeholder="Scan barcode, then press Enter" disabled>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
               <!-- Add manual item to print list -->
-              <button class="btn-link" id="btn-add-print-item">
+              <button class="btn-link" id="btn-add-print-item" disabled>
                 <i data-lucide="plus-circle"></i>
                 <span>Add Custom Barcode to List</span>
               </button>
@@ -373,15 +452,25 @@
           <!-- Right Sidebar Column (Label Preview & Printer Settings) -->
           <div class="summary-column">
             
-            <!-- Live Jewelry Tag Preview Card -->
-            <section class="card preview-card-tag">
-              <h2 class="card-title">Live Label Preview</h2>
+            <!-- Step 3: Live Jewelry Tag Preview Card -->
+            <section class="card preview-card-tag workflow-step-card workflow-step-locked" id="step-preview-card" data-workflow-step="3">
+              <div class="workflow-step-header compact">
+                <span class="workflow-step-badge">Step 3</span>
+                <div>
+                  <h2 class="card-title">Preview Label</h2>
+                  <p class="workflow-step-hint">Click any row in Step 2 to see how its jewelry tag will look before printing.</p>
+                </div>
+              </div>
               
               <!-- Double-Wing Jewelry Tag Graphic -->
-              <div class="tag-preview-canvas">
+              <div class="tag-preview-canvas" id="tag-preview-canvas">
+                <div class="preview-placeholder" id="preview-placeholder">
+                  <i data-lucide="eye"></i>
+                  <p>Select an item to preview its label</p>
+                </div>
                 
                 <!-- Full Jewelry tag wrapper -->
-                <div class="jewelry-tag" id="preview-jewelry-tag">
+                <div class="jewelry-tag" id="preview-jewelry-tag" style="display: none;">
                   
                   <!-- Left Wing (Barcode & Code Details) -->
                   <div class="tag-wing tag-wing-left">
@@ -454,9 +543,15 @@
               </div>
             </section>
 
-            <!-- Print Settings Card -->
-            <section class="card print-settings-card">
-              <h2 class="card-title">Print Settings</h2>
+            <!-- Step 4: Print Settings Card -->
+            <section class="card print-settings-card workflow-step-card workflow-step-locked" id="step-print-card" data-workflow-step="4">
+              <div class="workflow-step-header compact">
+                <span class="workflow-step-badge">Step 4</span>
+                <div>
+                  <h2 class="card-title">Print Labels</h2>
+                  <p class="workflow-step-hint">Confirm your printer and queue, then print selected items or the full GRN.</p>
+                </div>
+              </div>
               
               <div class="print-settings-form">
                 
@@ -500,19 +595,20 @@
       <footer class="footer-actions">
         <div class="footer-left">
           <button class="btn btn-outline" id="btn-cancel-print">Cancel</button>
+          <span class="footer-workflow-hint" id="footer-workflow-hint">Start by selecting a GRN in Step 1</span>
         </div>
         <div class="footer-right">
-          <button class="btn btn-outline" id="btn-draft-print">
+          <button class="btn btn-outline" id="btn-draft-print" disabled>
             <span>Save Draft Queue</span>
             <span class="key-shortcut">F4</span>
           </button>
           
-          <button class="btn btn-outline" id="btn-print-selected">
+          <button class="btn btn-outline" id="btn-print-selected" disabled>
             <span>Print Selected</span>
             <span class="key-shortcut">F2</span>
           </button>
 
-          <button class="btn btn-primary btn-save" id="btn-print-all">
+          <button class="btn btn-primary btn-save" id="btn-print-all" disabled>
             <span>Print All Labels</span>
             <span class="key-shortcut text-white-50">F9</span>
           </button>

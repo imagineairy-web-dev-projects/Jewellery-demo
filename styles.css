@@ -527,6 +527,21 @@ body {
   font-weight: 600;
 }
 
+.step.completed .step-num-container {
+  background-color: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.step.completed .step-title {
+  color: var(--text-main);
+  font-weight: 500;
+}
+
+.step.completed .step-desc {
+  color: #059669;
+}
+
 .step-desc {
   font-size: 11px;
   color: var(--text-light);
@@ -1265,6 +1280,241 @@ textarea.form-control {
 /* ==========================================
    Barcode Print Page Custom Styles
    ========================================== */
+
+/* Workflow stepper on barcode page */
+.barcode-workflow-stepper {
+  margin-bottom: 24px;
+}
+
+/* Workflow step cards */
+.workflow-step-card {
+  position: relative;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease;
+}
+
+.workflow-step-card.workflow-step-locked {
+  opacity: 0.72;
+}
+
+.workflow-step-header {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+
+.workflow-step-header.compact {
+  margin-bottom: 16px;
+}
+
+.workflow-step-header .card-title {
+  margin-bottom: 4px;
+}
+
+.workflow-card-header {
+  flex: 1;
+  align-items: flex-start;
+}
+
+.workflow-step-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 28px;
+  padding: 0 10px;
+  background-color: var(--primary-color);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 6px;
+  margin-top: 2px;
+}
+
+.workflow-step-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 640px;
+}
+
+.workflow-step-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.workflow-step-status {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Review toolbar */
+.review-toolbar {
+  margin-bottom: 16px;
+}
+
+.review-search-group {
+  margin-bottom: 0;
+}
+
+.review-search-group label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Table empty state */
+.table-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.table-empty-state i {
+  width: 40px;
+  height: 40px;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+}
+
+.empty-state-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 6px;
+}
+
+.empty-state-desc {
+  font-size: 13px;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* Optional scanner shortcut panel */
+.scanner-shortcut-panel {
+  margin-top: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: #f8fafc;
+}
+
+.scanner-shortcut-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.scanner-shortcut-summary::-webkit-details-marker {
+  display: none;
+}
+
+.scanner-shortcut-summary i:first-child {
+  width: 16px;
+  height: 16px;
+}
+
+.scanner-shortcut-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.scanner-shortcut-panel[open] .scanner-shortcut-chevron {
+  transform: rotate(180deg);
+}
+
+.optional-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  background-color: #e2e8f0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 4px;
+}
+
+.scanner-shortcut-body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.scanner-shortcut-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 12px 0;
+}
+
+.scanner-shortcut-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 11px;
+  font-family: inherit;
+  background-color: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+}
+
+/* Preview placeholder */
+.tag-preview-canvas {
+  position: relative;
+}
+
+.preview-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 140px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.preview-placeholder i {
+  width: 32px;
+  height: 32px;
+  color: #cbd5e1;
+}
+
+.preview-placeholder p {
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Footer workflow hint */
+.footer-workflow-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-left: 16px;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+}
 
 /* Live Connected Status Badge */
 .status-badge.live {
