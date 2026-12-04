@@ -1,518 +1,444 @@
-// Initial catalog items for barcode scanning/search autocomplete
-const itemCatalog = [
-  { code: 'ITM-000125', description: 'Gold Chain 22K', purity: '22K', grossWt: 12.500, netWt: 12.125, rate: 54000.00 },
-  { code: 'ITM-000126', description: 'Gold Ring 22K', purity: '22K', grossWt: 5.500, netWt: 5.300, rate: 31000.00 },
-  { code: 'ITM-000127', description: 'Gold Bangle 22K', purity: '22K', grossWt: 7.500, netWt: 7.225, rate: 63000.00 },
-  { code: 'ITM-000128', description: 'Gold Pendant 18K', purity: '18K', grossWt: 3.200, netWt: 3.050, rate: 18000.00 },
-  { code: 'ITM-000129', description: 'Gold Earrings 22K', purity: '22K', grossWt: 4.750, netWt: 4.600, rate: 28000.00 },
-  { code: 'ITM-000130', description: 'Gold Bracelet 22K', purity: '22K', grossWt: 18.200, netWt: 17.800, rate: 55000.00 },
-  { code: 'ITM-000131', description: 'Diamond Nosepin 18K', purity: '18K', grossWt: 1.100, netWt: 0.950, rate: 75000.00 },
-  { code: 'ITM-000132', description: 'Gold Necklace 22K', purity: '22K', grossWt: 45.000, netWt: 43.800, rate: 56000.00 }
-];
+/**
+ * Receive Goods (GRN) — Integrated with BOP Shared Business Foundation
+ */
+(function () {
+  'use strict';
 
-// Currently scanned items (matching the initial layout rows)
-let scannedItems = [
-  { id: 1, code: 'ITM-000125', description: 'Gold Chain 22K', purity: '22K', grossWt: 25.000, netWt: 24.250, qty: 2, rate: 54000.00, amount: 108000.00 },
-  { id: 2, code: 'ITM-000126', description: 'Gold Ring 22K', purity: '22K', grossWt: 5.500, netWt: 5.300, qty: 3, rate: 31000.00, amount: 93000.00 },
-  { id: 3, code: 'ITM-000127', description: 'Gold Bangle 22K', purity: '22K', grossWt: 15.000, netWt: 14.450, qty: 2, rate: 63000.00, amount: 126000.00 },
-  { id: 4, code: 'ITM-000128', description: 'Gold Pendant 18K', purity: '18K', grossWt: 3.200, netWt: 3.050, qty: 5, rate: 18000.00, amount: 90000.00 },
-  { id: 5, code: 'ITM-000129', description: 'Gold Earrings 22K', purity: '22K', grossWt: 4.750, netWt: 4.600, qty: 4, rate: 28000.00, amount: 112000.00 }
-];
+  let grnLines = [];
+  let editingDraftId = null;
 
-// Counter for item IDs
-let itemIdCounter = 6;
+  document.addEventListener('DOMContentLoaded', () => {
+    BOP.init();
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 
-// Advanced Options state
-let taxType = 'GST18'; // GST 18% (9% CGST + 9% SGST)
-let otherCharges = 16250.00;
-let discountPct = 0.0;
+    populateDropdowns();
+    loadInitialContext();
+    renderTable();
+    updateSummary();
 
-document.addEventListener('DOMContentLoaded', () => {
-  // Initialize Lucide Icons
-  lucide.createIcons();
-
-  // Populate initial calculations
-  renderTable();
-  updateSummary();
-
-  // Setup Event Listeners
-  setupAccordionListeners();
-  setupFormListeners();
-  setupActionListeners();
-  setupKeyboardShortcuts();
-  setupAutocomplete();
-});
-
-// Toast Notification System
-function showToast(message, type = 'success') {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  
-  const iconName = type === 'success' ? 'check-circle-2' : 'info';
-  const iconClass = type === 'success' ? 'toast-success-icon' : 'toast-info-icon';
-  
-  toast.innerHTML = `
-    <i data-lucide="${iconName}" class="${iconClass}"></i>
-    <span>${message}</span>
-  `;
-  
-  container.appendChild(toast);
-  lucide.createIcons();
-
-  // Auto remove after 3s (animation is 3s)
-  setTimeout(() => {
-    toast.remove();
-  }, 3000);
-}
-
-// Render Table Rows dynamically
-function renderTable() {
-  const tbody = document.getElementById('items-table-body');
-  tbody.innerHTML = '';
-
-  scannedItems.forEach((item, index) => {
-    const tr = document.createElement('tr');
-    tr.setAttribute('data-item-id', item.id);
-    
-    tr.innerHTML = `
-      <td>${index + 1}</td>
-      <td><span class="item-code">${item.code}</span></td>
-      <td class="text-left font-medium">${item.description}</td>
-      <td>${item.purity}</td>
-      <td class="text-right">${item.grossWt.toFixed(3)}</td>
-      <td class="text-right">${item.netWt.toFixed(3)}</td>
-      <td class="text-right font-medium">${item.qty.toFixed(3)} pcs</td>
-      <td class="text-right">${formatCurrency(item.rate)}</td>
-      <td class="text-right font-semibold">${formatCurrency(item.amount)}</td>
-      <td>
-        <div class="action-buttons">
-          <button class="edit-row-btn" title="Edit Item"><i data-lucide="pencil"></i></button>
-          <button class="delete-row-btn" title="Delete Item"><i data-lucide="trash-2"></i></button>
-        </div>
-      </td>
-    `;
-    
-    tbody.appendChild(tr);
+    setupAccordionListeners();
+    setupFormListeners();
+    setupActionListeners();
+    setupAutocomplete();
+    setupKeyboardShortcuts();
   });
 
-  // Re-create icons for new buttons
-  lucide.createIcons();
-
-  // Setup actions on the newly rendered buttons
-  setupRowActionListeners();
-  
-  // Update table footer calculations
-  updateTableFooter();
-}
-
-// Update table footer values
-function updateTableFooter() {
-  let totalGross = 0;
-  let totalNet = 0;
-  let totalQty = 0;
-  let totalAmount = 0;
-
-  scannedItems.forEach(item => {
-    totalGross += item.grossWt;
-    totalNet += item.netWt;
-    totalQty += item.qty;
-    totalAmount += item.amount;
-  });
-
-  document.getElementById('table-total-gross').textContent = `${totalGross.toFixed(3)} g`;
-  document.getElementById('table-total-net').textContent = `${totalNet.toFixed(3)} g`;
-  document.getElementById('table-total-qty').textContent = `${totalQty.toFixed(3)} pcs`;
-  document.getElementById('table-total-amount').textContent = formatCurrency(totalAmount);
-}
-
-// Update Invoice Summary Card & collapsible View Calculation panel
-function updateSummary() {
-  let subtotal = 0;
-  let totalWeight = 0;
-  let totalQty = 0;
-
-  scannedItems.forEach(item => {
-    subtotal += item.amount;
-    totalWeight += item.grossWt;
-    totalQty += item.qty;
-  });
-
-  // Calculate discount
-  const discountAmount = subtotal * (discountPct / 100);
-  const discountedSubtotal = subtotal - discountAmount;
-
-  // Calculate taxes based on selected tax type
-  let taxRate = 0;
-  if (taxType === 'GST18') {
-    taxRate = 0.18;
-  } else if (taxType === 'GST3') {
-    taxRate = 0.03;
+  function showToast(msg, type) {
+    BOP.ui.showToast(msg, type || 'success');
   }
 
-  // Base amount for tax calculation is: Discounted Subtotal + Other Charges
-  const taxableBase = discountedSubtotal + otherCharges;
-  const totalTax = taxableBase * taxRate;
-  
-  const cgst = taxType === 'GST18' ? taxableBase * 0.09 : (taxType === 'GST3' ? taxableBase * 0.015 : 0);
-  const sgst = taxType === 'GST18' ? taxableBase * 0.09 : (taxType === 'GST3' ? taxableBase * 0.015 : 0);
+  function populateDropdowns() {
+    const state = BOP.getState();
 
-  // Total Amount
-  const totalAmount = taxableBase + totalTax;
-
-  // Set values in Invoice Summary card
-  document.getElementById('summary-total-items').textContent = scannedItems.length;
-  document.getElementById('summary-total-qty').textContent = totalQty.toFixed(3);
-  document.getElementById('summary-total-weight').textContent = `${totalWeight.toFixed(3)} g`;
-
-  // Standard Indian formatting for display
-  document.getElementById('summary-invoice-amt').textContent = `₹ ${formatCurrency(taxableBase)}`;
-  document.getElementById('summary-total-tax').textContent = `₹ ${formatCurrency(totalTax)}`;
-  document.getElementById('summary-total-amt').textContent = `₹ ${formatCurrency(totalAmount)}`;
-
-  // Set values in calculation details breakdown
-  document.getElementById('calc-subtotal').textContent = `₹ ${formatCurrency(subtotal)}`;
-  document.getElementById('calc-cgst').textContent = `₹ ${formatCurrency(cgst)}`;
-  document.getElementById('calc-sgst').textContent = `₹ ${formatCurrency(sgst)}`;
-  document.getElementById('calc-other').textContent = `₹ ${formatCurrency(otherCharges)}`;
-}
-
-// Format currency in Indian format (Lakhs/Crores)
-function formatCurrency(number) {
-  return new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(number);
-}
-
-// Collapsible components logic
-function setupAccordionListeners() {
-  // Advanced Options Accordion
-  const advTrigger = document.getElementById('advanced-options-trigger');
-  const advContent = document.getElementById('advanced-options-content');
-  
-  advTrigger.addEventListener('click', () => {
-    const isOpen = advContent.classList.toggle('open');
-    advTrigger.querySelector('.accordion-chevron').style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-  });
-
-  // View Calculation Accordion
-  const calcTrigger = document.getElementById('calc-trigger-btn');
-  const calcContent = document.getElementById('calc-details-content');
-  
-  calcTrigger.addEventListener('click', () => {
-    const isOpen = calcContent.classList.toggle('open');
-    calcTrigger.querySelector('.calc-chevron').style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-  });
-}
-
-// Advanced Options Input change listeners
-function setupFormListeners() {
-  document.getElementById('tax-type').addEventListener('change', (e) => {
-    taxType = e.target.value;
-    updateSummary();
-  });
-
-  document.getElementById('other-charges').addEventListener('input', (e) => {
-    otherCharges = parseFloat(e.target.value) || 0;
-    updateSummary();
-  });
-
-  document.getElementById('discount-pct').addEventListener('input', (e) => {
-    discountPct = parseFloat(e.target.value) || 0;
-    updateSummary();
-  });
-
-  // Clear PO Selection functionality
-  const poSelect = document.getElementById('po-select');
-  const clearPoBtn = document.getElementById('clear-po-btn');
-  
-  clearPoBtn.addEventListener('click', () => {
-    poSelect.value = 'none';
-    clearPoBtn.style.display = 'none';
-    showToast('Purchase Order cleared', 'info');
-  });
-
-  poSelect.addEventListener('change', () => {
-    if (poSelect.value !== 'none') {
-      clearPoBtn.style.display = 'flex';
-    } else {
-      clearPoBtn.style.display = 'none';
-    }
-  });
-}
-
-// Autocomplete and Item Quick Add Selection
-function setupAutocomplete() {
-  const searchInput = document.getElementById('item-search-input');
-  
-  // Basic search autocomplete box creation
-  const autocompleteList = document.createElement('div');
-  autocompleteList.className = 'autocomplete-suggestions';
-  searchInput.parentNode.appendChild(autocompleteList);
-
-  // Position relative parent for absolute container positioning
-  searchInput.parentNode.style.position = 'relative';
-
-  // Apply basic styles dynamically (could be in CSS but here is safer for demo compatibility)
-  Object.assign(autocompleteList.style, {
-    position: 'absolute',
-    top: '100%',
-    left: '0',
-    right: '0',
-    backgroundColor: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: '6px',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    zIndex: '100',
-    maxHeight: '200px',
-    overflowY: 'auto',
-    display: 'none'
-  });
-
-  searchInput.addEventListener('input', (e) => {
-    const value = e.target.value.toLowerCase().trim();
-    autocompleteList.innerHTML = '';
-    
-    if (!value) {
-      autocompleteList.style.display = 'none';
-      return;
-    }
-
-    const matches = itemCatalog.filter(item => 
-      item.code.toLowerCase().includes(value) || 
-      item.description.toLowerCase().includes(value)
-    );
-
-    if (matches.length === 0) {
-      autocompleteList.innerHTML = '<div style="padding: 10px 14px; font-size: 13px; color: #64748b;">No items found</div>';
-    } else {
-      matches.forEach(item => {
-        const div = document.createElement('div');
-        div.className = 'suggestion-item';
-        div.innerHTML = `
-          <strong style="color: #0f172a; font-family: monospace;">${item.code}</strong> - 
-          <span style="color: #334155;">${item.description} (${item.purity})</span>
-        `;
-        Object.assign(div.style, {
-          padding: '10px 14px',
-          fontSize: '13px',
-          cursor: 'pointer',
-          borderBottom: '1px solid #f1f5f9'
-        });
-
-        div.addEventListener('mouseover', () => {
-          div.style.backgroundColor = '#eff6ff';
-        });
-        div.addEventListener('mouseout', () => {
-          div.style.backgroundColor = 'transparent';
-        });
-
-        div.addEventListener('click', () => {
-          searchInput.value = item.code;
-          autocompleteList.style.display = 'none';
-          // Auto fill form attributes or immediately add
-        });
-        autocompleteList.appendChild(div);
+    const supSelect = document.getElementById('supplier-select');
+    if (supSelect) {
+      supSelect.innerHTML = '';
+      state.suppliers.filter(s => s.status === 'Active').forEach(sup => {
+        const opt = document.createElement('option');
+        opt.value = sup.id;
+        opt.textContent = `${sup.code} | ${sup.name}`;
+        supSelect.appendChild(opt);
       });
     }
-    autocompleteList.style.display = 'block';
-  });
 
-  // Hide autocomplete on click outside
-  document.addEventListener('click', (e) => {
-    if (e.target !== searchInput) {
-      autocompleteList.style.display = 'none';
+    const poSelect = document.getElementById('po-select');
+    if (poSelect) {
+      poSelect.innerHTML = '<option value="none">None (Direct Receipt)</option>';
+      state.purchaseOrders
+        .filter(po => po.status !== 'Completed')
+        .forEach(po => {
+          const opt = document.createElement('option');
+          opt.value = po.id;
+          opt.textContent = `${po.poNumber} — ${po.supplierName} (${po.status})`;
+          poSelect.appendChild(opt);
+        });
     }
-  });
-}
 
-// Action button handlers (Add Item, Manual Item, Save, Draft)
-function setupActionListeners() {
-  const addItemBtn = document.getElementById('add-item-btn');
-  const searchInput = document.getElementById('item-search-input');
-  const qtyInput = document.getElementById('qty-input');
-
-  // Trigger add item
-  addItemBtn.addEventListener('click', triggerAddItem);
-  
-  // Enter key inside search box adds item
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      triggerAddItem();
+    const whSelect = document.getElementById('warehouse-select');
+    if (whSelect) {
+      whSelect.innerHTML = '';
+      state.locations.filter(l => l.status === 'Active').forEach(loc => {
+        const opt = document.createElement('option');
+        opt.value = loc.id;
+        opt.textContent = `${loc.name} (${loc.type})`;
+        if (loc.isDefaultReceiving) opt.selected = true;
+        whSelect.appendChild(opt);
+      });
     }
-  });
 
-  function triggerAddItem() {
-    const codeOrQuery = searchInput.value.trim().toUpperCase();
-    const qty = parseFloat(qtyInput.value) || 1;
+    const empSelect = document.getElementById('employee-select');
+    if (empSelect) {
+      empSelect.innerHTML = '';
+      state.users.filter(u => u.status === 'Active').forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.name;
+        opt.textContent = `${u.name} (${u.roleName})`;
+        empSelect.appendChild(opt);
+      });
+    }
 
-    if (!codeOrQuery) {
-      showToast('Please type an item code or scan a barcode', 'info');
+    const invDate = document.getElementById('invoice-date-input');
+    if (invDate && !invDate.value) {
+      invDate.value = new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function loadInitialContext() {
+    const state = BOP.getState();
+    const params = new URLSearchParams(window.location.search);
+    const grnParam = params.get('grn');
+
+    if (grnParam) {
+      const existing = state.grns.find(g => g.id === grnParam || g.grnNumber === grnParam);
+      if (existing && existing.status === 'Draft') {
+        editingDraftId = existing.id;
+        document.getElementById('supplier-select').value = existing.supplierId || '';
+        document.getElementById('invoice-no-input').value = existing.invoiceNo || '';
+        document.getElementById('invoice-date-input').value = existing.invoiceDate || '';
+        document.getElementById('warehouse-select').value = existing.locationId || 'LOC-WH-01';
+        document.getElementById('other-charges').value = existing.additionalCosts || 0;
+        document.getElementById('tax-type').value = String(existing.taxRate !== undefined ? existing.taxRate : 3);
+        grnLines = existing.items.map(it => {
+          const prod = state.products.find(p => p.sku === it.sku);
+          return {
+            productId: it.productId,
+            sku: it.sku,
+            name: it.name,
+            category: prod ? prod.category : '',
+            plating: prod ? prod.plating : '',
+            qty: it.qty,
+            unitCost: it.unitCost
+          };
+        });
+        showToast(`Loaded Draft ${existing.grnNumber}`, 'info');
+        return;
+      }
+    }
+
+    // Default starter lines from Active CJ imitation catalogue for easy demonstration
+    const starterSkus = ['NK-1001', 'ER-1006', 'BG-1011'];
+    grnLines = starterSkus
+      .map(sku => state.products.find(p => p.sku === sku && p.status === 'Active'))
+      .filter(Boolean)
+      .map((p, idx) => ({
+        productId: p.id,
+        sku: p.sku,
+        name: p.name,
+        category: p.category,
+        plating: p.plating,
+        qty: idx === 0 ? 5 : 4,
+        unitCost: p.purchaseCost
+      }));
+  }
+
+  function getCalcResult() {
+    const extra = Number(document.getElementById('other-charges').value || 0);
+    const taxRate = Number(document.getElementById('tax-type').value || 0);
+    return BOP.calculations.calculateGrnTotals(grnLines, extra, taxRate);
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('items-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const calc = getCalcResult();
+    if (calc.items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748B;">No items added yet. Scan a barcode or search a product above.</td></tr>';
       return;
     }
 
-    // Try to find catalog matching item
-    let catalogItem = itemCatalog.find(item => item.code === codeOrQuery);
-    
-    // If not found, create a mock dynamic item
-    if (!catalogItem) {
-      catalogItem = {
-        code: codeOrQuery.startsWith('ITM-') ? codeOrQuery : `ITM-000${Math.floor(100 + Math.random() * 900)}`,
-        description: codeOrQuery.startsWith('ITM-') ? 'Gold Custom Jewel' : codeOrQuery,
-        purity: '22K',
-        grossWt: 8.500,
-        netWt: 8.200,
-        rate: 52000.00
-      };
-    }
+    calc.items.forEach((item, index) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td><span class="item-code">${item.sku}</span></td>
+        <td class="text-left font-medium">${item.name}</td>
+        <td>${item.category || ''} ${item.plating ? '• ' + item.plating : ''}</td>
+        <td class="text-right">
+          <input type="number" class="form-control inline-qty-input" data-idx="${index}" value="${item.qty}" min="1" step="1" style="width:76px;text-align:right;padding:4px 6px;">
+        </td>
+        <td class="text-right">
+          <input type="number" class="form-control inline-cost-input" data-idx="${index}" value="${item.unitCost}" min="0" step="5" style="width:92px;text-align:right;padding:4px 6px;">
+        </td>
+        <td class="text-right">${BOP.ui.formatCurrency(item.landedUnitCost)}</td>
+        <td class="text-right font-semibold">${BOP.ui.formatCurrency(item.amount)}</td>
+        <td>
+          <div class="action-buttons">
+            <button type="button" class="delete-row-btn" data-idx="${index}" title="Remove Line"><i data-lucide="trash-2"></i></button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
 
-    // Add to items list
-    const newItem = {
-      id: itemIdCounter++,
-      code: catalogItem.code,
-      description: catalogItem.description,
-      purity: catalogItem.purity,
-      grossWt: catalogItem.grossWt * qty,
-      netWt: catalogItem.netWt * qty,
-      qty: qty,
-      rate: catalogItem.rate,
-      amount: catalogItem.rate * qty
-    };
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 
-    scannedItems.push(newItem);
-    renderTable();
-    updateSummary();
+    tbody.querySelectorAll('.inline-qty-input').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        const val = Math.max(1, parseInt(e.target.value || '1', 10));
+        grnLines[idx].qty = val;
+        renderTable();
+        updateSummary();
+      });
+    });
 
-    // Reset inputs
-    searchInput.value = '';
-    qtyInput.value = '1.000';
-    
-    showToast(`Added ${catalogItem.description} x${qty.toFixed(0)}`, 'success');
+    tbody.querySelectorAll('.inline-cost-input').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        const val = Math.max(0, parseFloat(e.target.value || '0'));
+        grnLines[idx].unitCost = val;
+        renderTable();
+        updateSummary();
+      });
+    });
+
+    tbody.querySelectorAll('.delete-row-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        const removed = grnLines.splice(idx, 1)[0];
+        renderTable();
+        updateSummary();
+        showToast(`Removed ${removed.sku}`, 'info');
+      });
+    });
   }
 
-  // Add Manual Item link simulation
-  document.getElementById('add-manual-item-btn').addEventListener('click', () => {
-    const desc = prompt('Enter Item Description:', 'Gold Ring Special');
-    if (!desc) return;
-    const purity = prompt('Enter Purity (e.g. 22K, 18K):', '22K') || '22K';
-    const grossWt = parseFloat(prompt('Enter Gross Weight (g):', '10.50')) || 10.5;
-    const netWt = parseFloat(prompt('Enter Net Weight (g):', '10.10')) || 10.1;
-    const qty = parseFloat(prompt('Enter Quantity (pcs):', '1')) || 1;
-    const rate = parseFloat(prompt('Enter Rate (₹):', '53000')) || 53000;
+  function updateSummary() {
+    const calc = getCalcResult();
+    const totalQty = calc.items.reduce((s, it) => s + it.qty, 0);
 
-    const manualItem = {
-      id: itemIdCounter++,
-      code: `ITM-000${Math.floor(100 + Math.random() * 900)}`,
-      description: desc,
-      purity: purity,
-      grossWt: grossWt * qty,
-      netWt: netWt * qty,
-      qty: qty,
-      rate: rate,
-      amount: rate * qty
-    };
+    document.getElementById('table-total-qty').textContent = `${totalQty} pcs`;
+    document.getElementById('table-total-amount').textContent = BOP.ui.formatCurrency(calc.subtotal);
 
-    scannedItems.push(manualItem);
+    document.getElementById('summary-total-items').textContent = String(calc.items.length);
+    document.getElementById('summary-total-qty').textContent = `${totalQty} pcs`;
+    document.getElementById('summary-other-charges').textContent = BOP.ui.formatCurrency(calc.additionalCosts);
+    document.getElementById('summary-invoice-amt').textContent = BOP.ui.formatCurrency(calc.subtotal);
+    document.getElementById('summary-total-tax').textContent = BOP.ui.formatCurrency(calc.taxAmount);
+    document.getElementById('summary-total-amt').textContent = BOP.ui.formatCurrency(calc.totalAmount);
+
+    document.getElementById('calc-subtotal').textContent = BOP.ui.formatCurrency(calc.subtotal);
+    const halfTax = BOP.calculations.round2(calc.taxAmount / 2);
+    document.getElementById('calc-cgst').textContent = BOP.ui.formatCurrency(halfTax);
+    document.getElementById('calc-sgst').textContent = BOP.ui.formatCurrency(halfTax);
+    document.getElementById('calc-other').textContent = BOP.ui.formatCurrency(calc.additionalCosts);
+  }
+
+  function setupAccordionListeners() {
+    const advTrigger = document.getElementById('advanced-options-trigger');
+    const advContent = document.getElementById('advanced-options-content');
+    if (advTrigger && advContent) {
+      advTrigger.addEventListener('click', () => {
+        advTrigger.classList.toggle('open');
+        advContent.classList.toggle('open');
+      });
+    }
+    const calcTrigger = document.getElementById('calc-trigger-btn');
+    const calcContent = document.getElementById('calc-details-content');
+    if (calcTrigger && calcContent) {
+      calcTrigger.addEventListener('click', () => {
+        calcTrigger.classList.toggle('open');
+        calcContent.classList.toggle('open');
+      });
+    }
+  }
+
+  function setupFormListeners() {
+    document.getElementById('tax-type').addEventListener('change', () => { renderTable(); updateSummary(); });
+    document.getElementById('other-charges').addEventListener('input', () => { renderTable(); updateSummary(); });
+
+    const clearPoBtn = document.getElementById('clear-po-btn');
+    const poSelect = document.getElementById('po-select');
+    if (clearPoBtn && poSelect) {
+      clearPoBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        poSelect.value = 'none';
+      });
+    }
+
+    if (poSelect) {
+      poSelect.addEventListener('change', () => {
+        const poId = poSelect.value;
+        if (poId === 'none') return;
+        const state = BOP.getState();
+        const po = state.purchaseOrders.find(p => p.id === poId);
+        if (!po) return;
+
+        document.getElementById('supplier-select').value = po.supplierId;
+        document.getElementById('warehouse-select').value = po.locationId;
+        grnLines = po.items
+          .filter(it => (it.orderedQty - (it.receivedQty || 0)) > 0)
+          .map(it => {
+            const prod = state.products.find(p => p.sku === it.sku);
+            return {
+              productId: it.productId,
+              sku: it.sku,
+              name: it.name,
+              category: prod ? prod.category : '',
+              plating: prod ? prod.plating : '',
+              qty: it.orderedQty - (it.receivedQty || 0),
+              unitCost: it.unitCost
+            };
+          });
+        renderTable();
+        updateSummary();
+        showToast(`Loaded pending items from ${po.poNumber}`, 'info');
+      });
+    }
+  }
+
+  function addProductToGrn(product, qty) {
+    if (!product) return;
+    if (product.status !== 'Active') {
+      showToast(`Product ${product.sku} is Inactive and cannot be added to a new GRN.`, 'error');
+      return;
+    }
+    const existing = grnLines.find(l => l.sku === product.sku);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      grnLines.push({
+        productId: product.id,
+        sku: product.sku,
+        name: product.name,
+        category: product.category,
+        plating: product.plating,
+        qty: qty,
+        unitCost: product.purchaseCost
+      });
+    }
     renderTable();
     updateSummary();
-    showToast(`Added manual item: ${desc}`, 'success');
-  });
+    showToast(`Added ${qty} × ${product.sku} (${product.name})`);
+  }
 
-  // Footer Actions
-  document.getElementById('btn-cancel').addEventListener('click', () => {
-    if (confirm('Are you sure you want to discard this GRN draft?')) {
-      scannedItems = [];
-      renderTable();
-      updateSummary();
-      showToast('GRN Draft Discarded', 'info');
-    }
-  });
+  function setupAutocomplete() {
+    const searchInput = document.getElementById('item-search-input');
+    const qtyInput = document.getElementById('qty-input');
+    const addBtn = document.getElementById('add-item-btn');
+    if (!searchInput || !addBtn) return;
 
-  document.getElementById('btn-draft').addEventListener('click', saveDraftAction);
-  document.getElementById('btn-save-print').addEventListener('click', savePrintAction);
-  document.getElementById('btn-save').addEventListener('click', saveAction);
-}
+    const handleAdd = () => {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+      if (!q) {
+        showToast('Enter a SKU, barcode, or product name to add.', 'info');
+        searchInput.focus();
+        return;
+      }
+      const state = BOP.getState();
+      const match = state.products.find(p =>
+        p.status === 'Active' && (
+          p.sku.toLowerCase() === q ||
+          p.barcode.toLowerCase() === q ||
+          p.name.toLowerCase().includes(q)
+        )
+      );
+      if (!match) {
+        showToast(`No active product found matching "${searchInput.value}".`, 'error');
+        return;
+      }
+      addProductToGrn(match, qty);
+      searchInput.value = '';
+      qtyInput.value = '1';
+      searchInput.focus();
+    };
 
-// Row edit & delete actions
-function setupRowActionListeners() {
-  // Delete Row
-  document.querySelectorAll('.delete-row-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const row = e.target.closest('tr');
-      const itemId = parseInt(row.getAttribute('data-item-id'));
-      
-      const itemIndex = scannedItems.findIndex(item => item.id === itemId);
-      if (itemIndex > -1) {
-        const item = scannedItems[itemIndex];
-        scannedItems.splice(itemIndex, 1);
-        renderTable();
-        updateSummary();
-        showToast(`Removed ${item.description}`, 'info');
+    addBtn.addEventListener('click', handleAdd);
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAdd();
       }
     });
-  });
+  }
 
-  // Edit Row (Simple prompt for demo simplicity, premium styling)
-  document.querySelectorAll('.edit-row-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const row = e.target.closest('tr');
-      const itemId = parseInt(row.getAttribute('data-item-id'));
-      const item = scannedItems.find(i => i.id === itemId);
-      
-      if (item) {
-        const newQty = parseFloat(prompt(`Edit Quantity for ${item.description}:`, item.qty)) || item.qty;
-        const newGross = parseFloat(prompt(`Edit Gross Wt. (g) for ${item.description}:`, item.grossWt)) || item.grossWt;
-        const newNet = parseFloat(prompt(`Edit Net Wt. (g) for ${item.description}:`, item.netWt)) || item.netWt;
-        const newRate = parseFloat(prompt(`Edit Rate (₹) for ${item.description}:`, item.rate)) || item.rate;
+  function buildPayload() {
+    const poVal = document.getElementById('po-select').value;
+    const state = BOP.getState();
+    const po = poVal !== 'none' ? state.purchaseOrders.find(p => p.id === poVal) : null;
+    return {
+      id: editingDraftId || undefined,
+      supplierId: document.getElementById('supplier-select').value,
+      invoiceNo: document.getElementById('invoice-no-input').value.trim(),
+      invoiceDate: document.getElementById('invoice-date-input').value,
+      poId: po ? po.id : null,
+      poNumber: po ? po.poNumber : null,
+      locationId: document.getElementById('warehouse-select').value,
+      employee: document.getElementById('employee-select').value,
+      additionalCosts: Number(document.getElementById('other-charges').value || 0),
+      taxRate: Number(document.getElementById('tax-type').value || 0),
+      items: grnLines.map(l => ({
+        productId: l.productId,
+        sku: l.sku,
+        name: l.name,
+        qty: l.qty,
+        unitCost: l.unitCost
+      }))
+    };
+  }
 
-        item.qty = newQty;
-        item.grossWt = newGross;
-        item.netWt = newNet;
-        item.rate = newRate;
-        item.amount = newRate * newQty;
+  function setupActionListeners() {
+    const draftBtn = document.getElementById('btn-draft');
+    const saveBtn = document.getElementById('btn-save');
+    const savePrintBtn = document.getElementById('btn-save-print');
+    const cancelBtn = document.getElementById('btn-cancel');
 
-        renderTable();
-        updateSummary();
-        showToast(`Updated ${item.description}`, 'success');
+    if (draftBtn) {
+      draftBtn.addEventListener('click', () => {
+        const res = BOP.transactions.saveDraftGRN(buildPayload());
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        editingDraftId = res.data.id;
+        showToast(`Draft ${res.data.grnNumber} saved to BOP state.`);
+      });
+    }
+
+    const handleComplete = (openBarcodeAfter) => {
+      const payload = buildPayload();
+      if (!payload.invoiceNo) {
+        showToast('Supplier Invoice No. is required.', 'error');
+        return;
       }
+      const res = BOP.transactions.completeGRN(payload);
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      editingDraftId = null;
+      const badge = document.querySelector('.title-with-badge .status-badge');
+      if (badge) {
+        badge.textContent = 'Completed';
+        badge.className = 'status-badge completed';
+      }
+      showToast(`GRN ${res.data.grnNumber} completed! Inventory updated.`);
+      if (openBarcodeAfter) {
+        setTimeout(() => {
+          window.location.href = `barcode.html?grn=${encodeURIComponent(res.data.grnNumber)}`;
+        }, 700);
+      }
+    };
+
+    if (saveBtn) saveBtn.addEventListener('click', () => handleComplete(false));
+    if (savePrintBtn) savePrintBtn.addEventListener('click', () => handleComplete(true));
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        window.location.href = 'grn_list.html';
+      });
+    }
+  }
+
+  function setupKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'F2') { e.preventDefault(); document.getElementById('btn-save').click(); }
+      if (e.key === 'F4') { e.preventDefault(); document.getElementById('btn-draft').click(); }
+      if (e.key === 'F3') { e.preventDefault(); document.getElementById('item-search-input').focus(); }
+      if (e.key === 'F9') { e.preventDefault(); document.getElementById('btn-save-print').click(); }
     });
-  });
-}
-
-// Keyboard shortcuts mapping
-function setupKeyboardShortcuts() {
-  document.addEventListener('keydown', (e) => {
-    // Prevent browser default keys if we want, but let's handle the function keys
-    if (e.key === 'F3') {
-      e.preventDefault();
-      document.getElementById('item-search-input').focus();
-      showToast('Scanner search focused', 'info');
-    }
-    if (e.key === 'F4') {
-      e.preventDefault();
-      saveDraftAction();
-    }
-    if (e.key === 'F9') {
-      e.preventDefault();
-      savePrintAction();
-    }
-    if (e.key === 'F2') {
-      e.preventDefault();
-      saveAction();
-    }
-  });
-}
-
-// Separate helper functions for actions
-function saveDraftAction() {
-  showToast('GRN saved as Draft successfully (F4)', 'success');
-}
-
-function savePrintAction() {
-  showToast('GRN Saved & Print Job Sent to main counter printer (F9)', 'success');
-}
-
-function saveAction() {
-  showToast('Goods Received Note saved and inventory stock updated (F2)', 'success');
-}
+  }
+})();

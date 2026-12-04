@@ -267,24 +267,27 @@
         <!-- COLUMN 2: Shopping Workspace (Center) -->
         <div class="sales-col-center">
           
-          <!-- Large Search Bar Hero component -->
+          <!-- Store Context + Large Search Bar Hero component -->
           <div class="sales-search-hero">
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+              <label for="pos-store-select" style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Selling Store:</label>
+              <select id="pos-store-select" class="form-control" style="max-width:260px;"></select>
+            </div>
             <div class="search-hero-bar">
               <i data-lucide="search" class="search-hero-icon"></i>
-              <input type="text" id="sales-search-input" class="search-hero-input" placeholder="Search barcode, product name, HUID, design code (F3)...">
+              <input type="text" id="sales-search-input" class="search-hero-input" placeholder="Search SKU, barcode, product name, plating (F3)...">
             </div>
 
             <!-- Quick Filter Chips -->
             <div class="quick-chips-wrapper">
               <div class="chips-list">
                 <button class="chip-btn active" data-filter="ALL">All Items</button>
-                <button class="chip-btn" data-filter="Ring">Rings</button>
-                <button class="chip-btn" data-filter="Chain">Chains</button>
-                <button class="chip-btn" data-filter="Bangle">Bangles</button>
-                <button class="chip-btn" data-filter="Necklace">Necklaces</button>
-                <button class="chip-btn" data-filter="Diamond">Diamonds</button>
-                <button class="chip-btn" data-filter="22K">22K Gold</button>
-                <button class="chip-btn" data-filter="18K">18K Gold</button>
+                <button class="chip-btn" data-filter="Necklaces">Necklaces</button>
+                <button class="chip-btn" data-filter="Earrings">Earrings</button>
+                <button class="chip-btn" data-filter="Bangles">Bangles</button>
+                <button class="chip-btn" data-filter="Bracelets">Bracelets</button>
+                <button class="chip-btn" data-filter="Rings">Rings</button>
+                <button class="chip-btn" data-filter="Jewellery Sets">Jewellery Sets</button>
               </div>
             </div>
           </div>
@@ -326,21 +329,21 @@
             <!-- Pricing summary card footer -->
             <div class="cart-summary-calculations">
               <div class="calc-row">
-                <span class="calc-label">Subtotal</span>
+                <span class="calc-label">Gross Sales</span>
                 <span class="calc-val" id="cart-subtotal">₹ 0.00</span>
-              </div>
-              <div class="calc-row">
-                <span class="calc-label">Making Charges</span>
-                <span class="calc-val" id="cart-making">₹ 0.00</span>
               </div>
               <div class="calc-row">
                 <span class="calc-label">Discount (₹)</span>
                 <div class="cart-discount-input-wrapper">
-                  <input type="number" id="cart-discount-input" class="form-control discount-input-field" value="0" min="0" step="500">
+                  <input type="number" id="cart-discount-input" class="form-control discount-input-field" value="0" min="0" step="50">
                 </div>
               </div>
               <div class="calc-row">
-                <span class="calc-label">GST (3% Jewelry standard)</span>
+                <span class="calc-label">Net Sales (Excl. Tax)</span>
+                <span class="calc-val" id="cart-making">₹ 0.00</span>
+              </div>
+              <div class="calc-row">
+                <span class="calc-label">Tax (3% GST)</span>
                 <span class="calc-val" id="cart-gst">₹ 0.00</span>
               </div>
               
@@ -400,19 +403,19 @@
 
           <div class="modal-totals-details">
             <div class="modal-total-row">
-              <span>Item Subtotal:</span>
+              <span>Gross Sales:</span>
               <span id="modal-subtotal-val">₹ 0.00</span>
-            </div>
-            <div class="modal-total-row">
-              <span>Making Charges:</span>
-              <span id="modal-making-val">₹ 0.00</span>
             </div>
             <div class="modal-total-row">
               <span>Discount Allowed:</span>
               <span id="modal-discount-val">- ₹ 0.00</span>
             </div>
             <div class="modal-total-row">
-              <span>GST Tax (3%):</span>
+              <span>Net Sales (Excl. Tax):</span>
+              <span id="modal-making-val">₹ 0.00</span>
+            </div>
+            <div class="modal-total-row">
+              <span>Tax (3% GST):</span>
               <span id="modal-gst-val">₹ 0.00</span>
             </div>
             <hr class="summary-divider thick">
@@ -444,19 +447,13 @@
             <!-- Card -->
             <div class="form-group payment-field-group">
               <label for="pay-card"><i data-lucide="credit-card"></i> Card Swipe Payment (₹)</label>
-              <input type="number" id="pay-card" class="form-control payment-input" value="0" min="0" step="500">
-            </div>
-
-            <!-- Gold Exchange -->
-            <div class="form-group payment-field-group">
-              <label for="pay-exchange"><i data-lucide="scale"></i> Old Gold Exchange Value (₹)</label>
-              <input type="number" id="pay-exchange" class="form-control payment-input" value="0" min="0" step="500">
+              <input type="number" id="pay-card" class="form-control payment-input" value="0" min="0" step="100">
             </div>
 
             <!-- Voucher -->
             <div class="form-group payment-field-group">
-              <label for="pay-voucher"><i data-lucide="ticket"></i> Gift Voucher / Coupon Value (₹)</label>
-              <input type="number" id="pay-voucher" class="form-control payment-input" value="0" min="0" step="500">
+              <label for="pay-voucher"><i data-lucide="ticket"></i> Gift Voucher / Bank Transfer (₹)</label>
+              <input type="number" id="pay-voucher" class="form-control payment-input" value="0" min="0" step="100">
             </div>
 
           </div>
@@ -492,6 +489,13 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>

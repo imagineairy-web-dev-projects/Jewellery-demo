@@ -350,11 +350,10 @@
                         <input type="checkbox" id="header-select-checkbox" disabled>
                       </th>
                       <th class="col-barcode">Barcode</th>
-                      <th class="col-desc">Item Description</th>
+                      <th class="col-desc">Product Name</th>
                       <th class="col-category">Category</th>
-                      <th class="col-purity">Purity</th>
-                      <th class="col-number">Gross Wt (g)</th>
-                      <th class="col-number">Net Wt (g)</th>
+                      <th class="col-purity">Plating</th>
+                      <th class="col-number">Selling Price (₹)</th>
                       <th class="col-status">Status</th>
                       <th class="col-copies">Copies</th>
                       <th class="col-actions">Actions</th>
@@ -439,8 +438,8 @@
                   </div>
                   <div class="form-group col-6">
                     <div class="checkbox-group-flex">
-                      <input type="checkbox" id="show-huid-checkbox" checked>
-                      <label for="show-huid-checkbox">Print HUID (Hallmark Unique Identification)</label>
+                      <input type="checkbox" id="show-plating-checkbox" checked>
+                      <label for="show-plating-checkbox">Print Plating & Base Material</label>
                     </div>
                   </div>
                 </div>
@@ -496,31 +495,29 @@
 
                   <!-- Right Wing (Item Metadata & Pricing) -->
                   <div class="tag-wing tag-wing-right">
-                    <div class="tag-desc-title" id="tag-desc-title">Gold Chain 22K</div>
+                    <div class="tag-desc-title" id="tag-desc-title">Floral Kundan Choker</div>
                     
                     <div class="tag-spec-row">
-                      <span class="spec-label">Purity:</span>
-                      <span class="spec-value" id="tag-purity">22K</span>
+                      <span class="spec-label">Category:</span>
+                      <span class="spec-value" id="tag-category">Necklaces</span>
                     </div>
                     
-                    <div class="tag-spec-row">
-                      <span class="spec-label">Gross Wt:</span>
-                      <span class="spec-value" id="tag-gross-wt">25.000 g</span>
+                    <div class="tag-spec-row" id="tag-plating-row">
+                      <span class="spec-label">Plating:</span>
+                      <span class="spec-value" id="tag-plating">Gold-Plated</span>
                     </div>
 
                     <div class="tag-spec-row">
-                      <span class="spec-label">Net Wt:</span>
-                      <span class="spec-value" id="tag-net-wt">24.250 g</span>
+                      <span class="spec-label">Material:</span>
+                      <span class="spec-value" id="tag-material">Brass</span>
                     </div>
 
                     <div class="tag-divider-dotted"></div>
 
                     <div class="tag-spec-row highlight-price" id="tag-mrp-row">
                       <span class="spec-label">MRP:</span>
-                      <span class="spec-value" id="tag-mrp">₹ 1,35,400.00</span>
+                      <span class="spec-value" id="tag-mrp">₹ 1,490.00</span>
                     </div>
-
-                    <div class="tag-huid-code" id="tag-huid-code">HUID: Z89F2A1</div>
                   </div>
 
                 </div>
@@ -621,6 +618,13 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>

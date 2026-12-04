@@ -257,27 +257,26 @@
               <h2 class="card-title">Shipment Details</h2>
               <div class="form-grid">
                 
-                <!-- Supplier Select (Mock Searchable) -->
+                <!-- Supplier Select -->
                 <div class="form-group col-6">
-                  <label for="supplier-input">Supplier <span class="required">*</span></label>
-                  <div class="search-input-wrapper">
-                    <input type="text" id="supplier-input" class="form-control" value="S-00125 | Shree Radhe Jewellers" readonly>
-                    <i data-lucide="search" class="search-icon"></i>
+                  <label for="supplier-select">Supplier <span class="required">*</span></label>
+                  <div class="select-wrapper">
+                    <select id="supplier-select" class="form-control"></select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
                   </div>
                 </div>
 
                 <!-- Invoice No -->
                 <div class="form-group col-3">
                   <label for="invoice-no-input">Invoice No. <span class="required">*</span></label>
-                  <input type="text" id="invoice-no-input" class="form-control" value="INV-4587/24-25">
+                  <input type="text" id="invoice-no-input" class="form-control" value="INV-2026-885">
                 </div>
 
                 <!-- Invoice Date -->
                 <div class="form-group col-3">
                   <label for="invoice-date-input">Invoice Date <span class="required">*</span></label>
                   <div class="date-input-wrapper">
-                    <input type="text" id="invoice-date-input" class="form-control" value="20/05/2025">
-                    <i data-lucide="calendar" class="calendar-icon"></i>
+                    <input type="date" id="invoice-date-input" class="form-control">
                   </div>
                 </div>
 
@@ -362,28 +361,26 @@
                   <thead>
                     <tr>
                       <th class="col-index">#</th>
-                      <th class="col-code">Item Code</th>
-                      <th class="col-desc">Description</th>
-                      <th class="col-purity">Purity</th>
-                      <th class="col-number">Gross Wt. (g)</th>
-                      <th class="col-number">Net Wt. (g)</th>
+                      <th class="col-code">SKU</th>
+                      <th class="col-desc">Product Name</th>
+                      <th class="col-purity">Category / Plating</th>
                       <th class="col-qty">Quantity</th>
-                      <th class="col-number">Rate (₹)</th>
+                      <th class="col-number">Purchase Cost (₹)</th>
+                      <th class="col-number">Landed Cost (₹)</th>
                       <th class="col-number">Amount (₹)</th>
                       <th class="col-actions">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="items-table-body">
-                    <!-- Standard Mock Rows will be rendered dynamically by JS -->
+                    <!-- Rendered dynamically from BOP shared catalogue -->
                   </tbody>
                   <tfoot>
                     <tr>
                       <td colspan="4" class="text-left font-semibold">Total</td>
-                      <td id="table-total-gross" class="text-right font-semibold">0.000 g</td>
-                      <td id="table-total-net" class="text-right font-semibold">0.000 g</td>
-                      <td id="table-total-qty" class="text-right font-semibold">0.000 pcs</td>
+                      <td id="table-total-qty" class="text-right font-semibold">0 pcs</td>
                       <td></td>
-                      <td id="table-total-amount" class="text-right font-semibold">0.00</td>
+                      <td></td>
+                      <td id="table-total-amount" class="text-right font-semibold">₹0.00</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -409,23 +406,25 @@
               <div class="accordion-content" id="advanced-options-content">
                 <div class="advanced-options-grid">
                   <div class="form-group col-4">
-                    <label for="tax-type">Tax Type</label>
+                    <label for="tax-type">Tax Rate</label>
                     <div class="select-wrapper">
                       <select id="tax-type" class="form-control">
-                        <option value="GST18" selected>GST 18% (9% CGST + 9% SGST)</option>
-                        <option value="GST3">GST 3% (Jewelry Special)</option>
-                        <option value="NONE">No Tax</option>
+                        <option value="3" selected>GST 3%</option>
+                        <option value="5">GST 5%</option>
+                        <option value="12">GST 12%</option>
+                        <option value="18">GST 18%</option>
+                        <option value="0">No Tax (0%)</option>
                       </select>
                       <i data-lucide="chevron-down" class="select-chevron"></i>
                     </div>
                   </div>
                   <div class="form-group col-4">
-                    <label for="other-charges">Other Charges (₹)</label>
-                    <input type="number" id="other-charges" class="form-control" value="16250.00" step="100">
+                    <label for="other-charges">Additional Landed Costs (₹)</label>
+                    <input type="number" id="other-charges" class="form-control" value="450" step="50" min="0">
                   </div>
                   <div class="form-group col-4">
                     <label for="discount-pct">Discount (%)</label>
-                    <input type="number" id="discount-pct" class="form-control" value="0.0" step="0.5" max="100">
+                    <input type="number" id="discount-pct" class="form-control" value="0" step="0.5" min="0" max="100">
                   </div>
                 </div>
               </div>
@@ -450,11 +449,11 @@
                 </div>
                 <div class="summary-row">
                   <span class="row-label">Total Quantity</span>
-                  <span class="row-value font-semibold" id="summary-total-qty">0.000</span>
+                  <span class="row-value font-semibold" id="summary-total-qty">0 pcs</span>
                 </div>
                 <div class="summary-row">
-                  <span class="row-label">Total Gross Weight</span>
-                  <span class="row-value font-semibold" id="summary-total-weight">0.000 g</span>
+                  <span class="row-label">Additional Landed Cost</span>
+                  <span class="row-value font-semibold" id="summary-other-charges">₹ 0.00</span>
                 </div>
                 
                 <hr class="summary-divider">
@@ -544,6 +543,13 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>
