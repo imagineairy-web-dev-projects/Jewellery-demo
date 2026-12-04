@@ -157,6 +157,12 @@
         const prod = BOP.getState().products.find(x => x.id === id);
         if (!prod) return;
         const nextStatus = prod.status === 'Active' ? 'Inactive' : 'Active';
+        if (nextStatus === 'Inactive') {
+          const avail = BOP.calculations.getStockSummary(BOP.getState(), { sku: prod.sku }).available;
+          if (avail > 0 && !confirm(`Warning: ${prod.sku} currently has ${avail} available unit(s) in stock. Deactivating will block it from new sales and direct GRNs (existing stock & approved POs remain). Continue?`)) {
+            return;
+          }
+        }
         const res = BOP.transactions.toggleProductStatus(id, nextStatus);
         if (!res.ok) showToast(res.error, 'error');
         else {
@@ -217,6 +223,12 @@
     toggleBtn.textContent = prod.status === 'Active' ? 'Deactivate' : 'Activate';
     toggleBtn.onclick = () => {
       const next = prod.status === 'Active' ? 'Inactive' : 'Active';
+      if (next === 'Inactive') {
+        const avail = BOP.calculations.getStockSummary(BOP.getState(), { sku: prod.sku }).available;
+        if (avail > 0 && !confirm(`Warning: ${prod.sku} currently has ${avail} available unit(s) in stock. Deactivating will block it from new sales and direct GRNs (existing stock & approved POs remain). Continue?`)) {
+          return;
+        }
+      }
       const res = BOP.transactions.toggleProductStatus(prod.id, next);
       if (!res.ok) showToast(res.error, 'error');
       else {
@@ -355,6 +367,9 @@
       closeProductModal();
       renderAll();
       showToast(editingProductId ? `Updated ${res.data.sku}` : `Created ${res.data.sku} (${res.data.name})`);
+      if (Number(res.data.sellingPrice || 0) === 0) {
+        showToast(`Note: ${res.data.sku} has a ₹0.00 reference selling price.`, 'info');
+      }
     });
   }
 })();
