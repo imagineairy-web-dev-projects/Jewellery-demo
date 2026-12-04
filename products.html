@@ -58,7 +58,45 @@
               <span>Barcode</span>
             </a>
           </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
           <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
           <li>
             <a href="#" class="nav-item">
               <i data-lucide="trending-up"></i>
@@ -67,7 +105,33 @@
             </a>
             <ul class="submenu">
               <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
             </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
           </li>
         </ul>
       </nav>
@@ -120,12 +184,15 @@
           </div>
         </div>
 
-        <!-- KPI Strip -->
-        <div class="kpi-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;">
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
           <div class="kpi-card" id="kpi-total-skus">
             <div class="kpi-info">
               <span class="kpi-label">Total Catalogue SKUs</span>
               <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="gem"></i>
             </div>
           </div>
           <div class="kpi-card" id="kpi-active-skus">
@@ -133,11 +200,17 @@
               <span class="kpi-label">Active Products</span>
               <span class="kpi-value">0</span>
             </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
           </div>
           <div class="kpi-card" id="kpi-inactive-skus">
             <div class="kpi-info">
               <span class="kpi-label">Inactive Products</span>
               <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container red">
+              <i data-lucide="pause-circle"></i>
             </div>
           </div>
           <div class="kpi-card" id="kpi-categories-count">
@@ -145,11 +218,14 @@
               <span class="kpi-label">Active Categories</span>
               <span class="kpi-value">0</span>
             </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="folder"></i>
+            </div>
           </div>
         </div>
 
         <!-- Search & Filter Hero -->
-        <div class="search-hero-section">
+        <div class="search-hero-container">
           <div class="search-hero-bar">
             <i data-lucide="search" class="search-hero-icon"></i>
             <input type="text" id="prod-search-input" class="search-hero-input" placeholder="Search by Product Name, SKU, Barcode, Collection, Plating, or Base Material...">
@@ -300,12 +376,12 @@
 
   <!-- Add / Edit Product Modal -->
   <div class="modal-overlay" id="product-modal">
-    <div class="modal-dialog" style="max-width:720px;width:95%;max-height:90vh;overflow-y:auto;">
+    <div class="modal-card checkout-modal-card" style="max-height:90vh;overflow-y:auto;">
       <div class="modal-header">
-        <h3 id="product-modal-title">Add New Product</h3>
+        <h2 id="product-modal-title">Add New Product</h2>
         <button type="button" class="btn-modal-close" id="btn-close-prod-modal"><i data-lucide="x"></i></button>
       </div>
-      <form id="product-form" class="modal-body" style="padding:18px;">
+      <form id="product-form" class="modal-body" style="padding:24px;">
         <div id="prod-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
 
         <div class="form-grid">
