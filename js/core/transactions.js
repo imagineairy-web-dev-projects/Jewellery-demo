@@ -114,6 +114,16 @@
     if (!input || !Array.isArray(input.items) || input.items.length === 0) {
       return fail('At least one product line is required to save a draft GRN.');
     }
+    if (!input.poId && !input.poNumber) {
+      for (let i = 0; i < input.items.length; i++) {
+        const prod = (state.products || []).find(function (p) {
+          return p.sku === input.items[i].sku || p.id === input.items[i].productId;
+        });
+        if (prod && prod.status !== 'Active') {
+          return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
+        }
+      }
+    }
 
     const locationId = input.locationId || 'LOC-WH-01';
     const supplier = (state.suppliers || []).find(function (s) { return s.id === input.supplierId; });
@@ -213,6 +223,16 @@
       for (let i = 0; i < inputOrId.items.length; i++) {
         if (Number(inputOrId.items[i].qty || 0) <= 0) {
           return fail('All GRN items must have a received quantity greater than 0.');
+        }
+        // PR-004: Inactive products cannot be added to NEW direct GRNs,
+        // but existing approved PO lines remain receivable even if deactivated.
+        if (!inputOrId.poId && !inputOrId.poNumber) {
+          const prod = (state.products || []).find(function (p) {
+            return p.sku === inputOrId.items[i].sku || p.id === inputOrId.items[i].productId;
+          });
+          if (prod && prod.status !== 'Active') {
+            return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
+          }
         }
       }
     } else {
@@ -661,6 +681,10 @@
       const line = input.items[i];
       const qty = Number(line.qty || 0);
       if (qty <= 0) return fail('Item quantity must be greater than 0.');
+      const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      if (prod && prod.status !== 'Active') {
+        return fail('Inactive product ' + prod.sku + ' cannot be sold in a new transaction.');
+      }
       const avail = BOP.calculations.getStockSummary(state, { sku: line.sku, locationId: input.locationId }).available;
       if (avail < qty) {
         return fail('Insufficient stock for ' + line.sku + ' at ' + getLocationName(state, input.locationId) + ' (Available: ' + avail + ').');
@@ -1072,7 +1096,276 @@
     return ok(records);
   }
 
+  /**
+   * CM-02: Checks whether a product SKU has any transactional or stock history.
+   */
+  function hasProductTransactionalHistory(state, sku, productId) {
+    const matchItem = function (it) {
+      return it && (it.sku === sku || (productId && it.productId === productId));
+    };
+    if ((state.purchaseOrders || []).some(function (po) { return (po.items || []).some(matchItem); })) return true;
+    if ((state.grns || []).some(function (g) { return (g.items || []).some(matchItem); })) return true;
+    if ((state.sales || []).some(function (s) { return (s.items || []).some(matchItem); })) return true;
+    if ((state.salesReturns || []).some(function (r) { return (r.items || []).some(matchItem); })) return true;
+    if ((state.stockTransfers || []).some(function (t) { return (t.items || []).some(matchItem); })) return true;
+    if ((state.stockMovements || []).some(function (m) { return m.sku === sku; })) return true;
+    if ((state.barcodeRecords || []).some(function (b) { return b.sku === sku; })) return true;
+    if ((state.inventory || []).some(function (inv) {
+      return inv.sku === sku && (
+        Number(inv.available || 0) > 0 ||
+        Number(inv.reserved || 0) > 0 ||
+        Number(inv.inTransit || 0) > 0 ||
+        Number(inv.damaged || 0) > 0 ||
+        Number(inv.hold || 0) > 0
+      );
+    })) return true;
+    return false;
+  }
+
+  /**
+   * CM-02: Create a new product in the shared catalogue.
+   * Mandatory fields (Scope A): Product Name, SKU, Category.
+   * Image, attributes, and prices are optional. Does NOT create inventory or barcodes.
+   */
+  function createProduct(input) {
+    const state = BOP.getState();
+    const name = input && input.name ? String(input.name).trim() : '';
+    const sku = input && input.sku ? String(input.sku).trim() : '';
+    const categoryId = input && input.categoryId ? String(input.categoryId).trim() : '';
+    const categoryNameInput = input && input.category ? String(input.category).trim() : '';
+
+    if (!name) return fail('Product Name is required.');
+    if (!sku) return fail('SKU is required.');
+    if (!categoryId && !categoryNameInput) return fail('Category is required.');
+
+    const dupSku = (state.products || []).find(function (p) {
+      return p.sku.toLowerCase() === sku.toLowerCase();
+    });
+    if (dupSku) {
+      return fail('Duplicate SKU: "' + sku + '" is already assigned to ' + dupSku.name + '.');
+    }
+
+    const cat = (state.categories || []).find(function (c) {
+      return (categoryId && c.id === categoryId) ||
+        (categoryNameInput && c.name.toLowerCase() === categoryNameInput.toLowerCase());
+    });
+    if (!cat) return fail('Selected category does not exist.');
+    if (cat.status !== 'Active') return fail('Category "' + cat.name + '" is Inactive and cannot accept new products.');
+
+    const status = input.status === 'Inactive' ? 'Inactive' : 'Active';
+    const purchaseCost = input.purchaseCost !== undefined && input.purchaseCost !== '' ? Number(input.purchaseCost) : 0;
+    const landedCost = input.landedCost !== undefined && input.landedCost !== '' ? Number(input.landedCost) : purchaseCost;
+    const sellingPrice = input.sellingPrice !== undefined && input.sellingPrice !== '' ? Number(input.sellingPrice) : 0;
+
+    if (isNaN(purchaseCost) || purchaseCost < 0) return fail('Purchase cost must be 0 or greater.');
+    if (isNaN(landedCost) || landedCost < 0) return fail('Landed cost must be 0 or greater.');
+    if (isNaN(sellingPrice) || sellingPrice < 0) return fail('Selling price must be 0 or greater.');
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const id = nextDraftRef(draft, 'PRD', 'PRD', 3);
+      const barcode = input.barcode && String(input.barcode).trim()
+        ? String(input.barcode).trim()
+        : (draft.config.barcodePrefix || 'CJ890') + String(draft.counters.PRD || 1).padStart(4, '0');
+
+      created = {
+        id: id,
+        sku: sku,
+        barcode: barcode,
+        name: name,
+        categoryId: cat.id,
+        category: cat.name,
+        subcategory: input.subcategory ? String(input.subcategory).trim() : '',
+        description: input.description ? String(input.description).trim() : '',
+        baseMaterial: input.baseMaterial ? String(input.baseMaterial).trim() : '',
+        plating: input.plating ? String(input.plating).trim() : '',
+        platingColour: input.platingColour ? String(input.platingColour).trim() : '',
+        finish: input.finish ? String(input.finish).trim() : '',
+        stone: input.stone ? String(input.stone).trim() : '',
+        collection: input.collection ? String(input.collection).trim() : '',
+        variant: input.variant ? String(input.variant).trim() : '',
+        purchaseCost: BOP.calculations.round2(purchaseCost),
+        landedCost: BOP.calculations.round2(landedCost),
+        sellingPrice: BOP.calculations.round2(sellingPrice),
+        image: input.image ? String(input.image).trim() : '',
+        status: status,
+        individualTracking: Boolean(input.individualTracking),
+        reorderLevel: input.reorderLevel !== undefined && input.reorderLevel !== '' ? Math.max(0, Number(input.reorderLevel)) : Number(draft.config.lowStockDefaultThreshold || 5)
+      };
+
+      draft.products.unshift(created);
+
+      addActivity(draft, {
+        type: 'Product',
+        reference: created.sku,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: created.status,
+        summary: 'Created product "' + created.name + '" (' + created.sku + ') in ' + created.category
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-02: Update an existing product.
+   * Blocks SKU modification if product has transactional history (PR-008).
+   */
+  function updateProduct(productId, updates) {
+    const state = BOP.getState();
+    const existing = (state.products || []).find(function (p) {
+      return p.id === productId || p.sku === productId;
+    });
+    if (!existing) return fail('Product not found: ' + productId);
+
+    const name = updates.name !== undefined ? String(updates.name).trim() : existing.name;
+    const sku = updates.sku !== undefined ? String(updates.sku).trim() : existing.sku;
+    if (!name) return fail('Product Name is required.');
+    if (!sku) return fail('SKU is required.');
+
+    if (sku.toLowerCase() !== existing.sku.toLowerCase()) {
+      if (hasProductTransactionalHistory(state, existing.sku, existing.id)) {
+        return fail('SKU cannot be edited because "' + existing.sku + '" already has transactional or stock history.');
+      }
+      const dupSku = (state.products || []).find(function (p) {
+        return p.id !== existing.id && p.sku.toLowerCase() === sku.toLowerCase();
+      });
+      if (dupSku) {
+        return fail('Duplicate SKU: "' + sku + '" is already assigned to ' + dupSku.name + '.');
+      }
+    }
+
+    let cat = (state.categories || []).find(function (c) {
+      if (updates.categoryId) return c.id === updates.categoryId;
+      if (updates.category) return c.name.toLowerCase() === String(updates.category).trim().toLowerCase();
+      return c.id === existing.categoryId || c.name === existing.category;
+    });
+    if (!cat) return fail('Category is required and must exist.');
+    if (cat.status !== 'Active' && cat.id !== existing.categoryId) {
+      return fail('Category "' + cat.name + '" is Inactive.');
+    }
+
+    const status = updates.status !== undefined
+      ? (updates.status === 'Inactive' ? 'Inactive' : 'Active')
+      : existing.status;
+
+    const purchaseCost = updates.purchaseCost !== undefined && updates.purchaseCost !== '' ? Number(updates.purchaseCost) : existing.purchaseCost;
+    const landedCost = updates.landedCost !== undefined && updates.landedCost !== '' ? Number(updates.landedCost) : existing.landedCost;
+    const sellingPrice = updates.sellingPrice !== undefined && updates.sellingPrice !== '' ? Number(updates.sellingPrice) : existing.sellingPrice;
+
+    if (isNaN(purchaseCost) || purchaseCost < 0) return fail('Purchase cost must be 0 or greater.');
+    if (isNaN(landedCost) || landedCost < 0) return fail('Landed cost must be 0 or greater.');
+    if (isNaN(sellingPrice) || sellingPrice < 0) return fail('Selling price must be 0 or greater.');
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.products.find(function (p) { return p.id === existing.id; });
+      target.name = name;
+      target.sku = sku;
+      target.barcode = updates.barcode !== undefined ? String(updates.barcode).trim() : target.barcode;
+      target.categoryId = cat.id;
+      target.category = cat.name;
+      target.subcategory = updates.subcategory !== undefined ? String(updates.subcategory).trim() : target.subcategory;
+      target.description = updates.description !== undefined ? String(updates.description).trim() : target.description;
+      target.baseMaterial = updates.baseMaterial !== undefined ? String(updates.baseMaterial).trim() : target.baseMaterial;
+      target.plating = updates.plating !== undefined ? String(updates.plating).trim() : target.plating;
+      target.platingColour = updates.platingColour !== undefined ? String(updates.platingColour).trim() : target.platingColour;
+      target.finish = updates.finish !== undefined ? String(updates.finish).trim() : target.finish;
+      target.stone = updates.stone !== undefined ? String(updates.stone).trim() : target.stone;
+      target.collection = updates.collection !== undefined ? String(updates.collection).trim() : target.collection;
+      target.variant = updates.variant !== undefined ? String(updates.variant).trim() : target.variant;
+      target.purchaseCost = BOP.calculations.round2(purchaseCost);
+      target.landedCost = BOP.calculations.round2(landedCost);
+      target.sellingPrice = BOP.calculations.round2(sellingPrice);
+      target.image = updates.image !== undefined ? String(updates.image).trim() : target.image;
+      target.status = status;
+      if (updates.individualTracking !== undefined) {
+        target.individualTracking = Boolean(updates.individualTracking);
+      }
+      if (updates.reorderLevel !== undefined && updates.reorderLevel !== '') {
+        target.reorderLevel = Math.max(0, Number(updates.reorderLevel));
+      }
+
+      addActivity(draft, {
+        type: 'Product',
+        reference: target.sku,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: target.status,
+        summary: 'Updated product "' + target.name + '" (' + target.sku + ')'
+      });
+
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-02: Activate or Deactivate a product without affecting inventory or historical records.
+   */
+  function toggleProductStatus(productId, nextStatus) {
+    const state = BOP.getState();
+    const existing = (state.products || []).find(function (p) {
+      return p.id === productId || p.sku === productId;
+    });
+    if (!existing) return fail('Product not found: ' + productId);
+
+    const status = nextStatus === 'Inactive' ? 'Inactive' : 'Active';
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.products.find(function (p) { return p.id === existing.id; });
+      target.status = status;
+      addActivity(draft, {
+        type: 'Product',
+        reference: target.sku,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: status,
+        summary: (status === 'Active' ? 'Activated' : 'Deactivated') + ' product "' + target.name + '" (' + target.sku + ')'
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-02: Create a new Product Category.
+   */
+  function createCategory(input) {
+    const state = BOP.getState();
+    const name = input && input.name ? String(input.name).trim() : '';
+    if (!name) return fail('Category name is required.');
+    const dup = (state.categories || []).find(function (c) {
+      return c.name.toLowerCase() === name.toLowerCase();
+    });
+    if (dup) return fail('Category "' + name + '" already exists.');
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const id = 'CAT-' + String((draft.categories.length || 0) + 1).padStart(2, '0');
+      created = {
+        id: id,
+        name: name,
+        status: 'Active',
+        sortOrder: (draft.categories.length || 0) + 1
+      };
+      draft.categories.push(created);
+    });
+    return ok(created);
+  }
+
   BOP.transactions = {
+    hasProductTransactionalHistory: hasProductTransactionalHistory,
+    createProduct: createProduct,
+    updateProduct: updateProduct,
+    toggleProductStatus: toggleProductStatus,
+    createCategory: createCategory,
     saveDraftGRN: saveDraftGRN,
     completeGRN: completeGRN,
     adjustInventory: adjustInventory,

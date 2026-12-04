@@ -1,6 +1,37 @@
 document.addEventListener('DOMContentLoaded', () => {
+  injectCatalogueNavLink();
   setupSidebarNavigation();
 });
+
+function injectCatalogueNavLink() {
+  const navUl = document.querySelector('.sidebar-nav > ul');
+  if (!navUl) return;
+  if (!navUl.querySelector('a[href="products.html"]')) {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <a href="products.html" class="nav-item">
+        <i data-lucide="gem"></i>
+        <span>Product Catalogue</span>
+      </a>
+    `;
+    const firstLi = navUl.querySelector('li');
+    if (firstLi && firstLi.nextSibling) {
+      navUl.insertBefore(li, firstLi.nextSibling);
+    } else {
+      navUl.appendChild(li);
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
+  const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  if (currentFile === 'products.html') {
+    navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
+      el.classList.remove('active-group', 'active-parent', 'active');
+    });
+    const prodLink = navUl.querySelector('a[href="products.html"]');
+    if (prodLink) prodLink.classList.add('active-parent');
+  }
+}
 
 function setupSidebarNavigation() {
   const menuToggleBtn = document.querySelector('.menu-toggle-btn');
