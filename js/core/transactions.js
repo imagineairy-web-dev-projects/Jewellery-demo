@@ -1161,13 +1161,6 @@
     if (isNaN(landedCost) || landedCost < 0) return fail('Landed cost must be 0 or greater.');
     if (isNaN(sellingPrice) || sellingPrice < 0) return fail('Selling price must be 0 or greater.');
 
-    if (updates.individualTracking !== undefined && Boolean(updates.individualTracking) && !existing.individualTracking) {
-      const stockSummary = BOP.calculations.getStockSummary(state, { sku: existing.sku });
-      if (stockSummary.totalOrg > 0) {
-        return fail('Cannot enable individual-piece tracking while stock (' + stockSummary.totalOrg + ' pcs) exists without unit identities.');
-      }
-    }
-
     let created = null;
     BOP.updateState(function (draft) {
       const id = nextDraftRef(draft, 'PRD', 'PRD', 3);
