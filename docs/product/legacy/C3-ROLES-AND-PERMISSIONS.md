@@ -21,11 +21,11 @@
 |--------|----------|
 | [C1 — Product Definition](./C1-PRODUCT-DEFINITION.md) | Governing scope, principles, operating models |
 | [C2 — Commercial Module Catalogue](./C2-COMMERCIAL-MODULE-CATALOGUE.md) | Business responsibilities and module ownership (M1–M13) |
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Observed role labels and prototype facts |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Who performs which validated workflow |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated capability owners |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | Validated behavioural constraints |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical role names |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Observed role labels and prototype facts |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Who performs which validated workflow |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated capability owners |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | Validated behavioural constraints |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical role names |
 | [Product Documentation Roadmap](./06-PRODUCT-DOCUMENTATION-ROADMAP.md) | Suite structure |
 
 **Evidence markers** (as established in C1):

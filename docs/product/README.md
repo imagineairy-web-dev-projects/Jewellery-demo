@@ -1,0 +1,84 @@
+# BOP Product Documentation
+
+Index of product documentation for the Jewellery-demo / Calcutta Jewellers (CJ) programme.
+
+## Folder map
+
+```
+docs/product/
+├── README.md                 ← you are here
+├── blueprint/                Scope A — interactive CJ prototype (controlling)
+├── cj/                       Scope B — current CJ commercial suite
+│   └── specs/                Module specifications (CM-xx)
+├── layer-0/                  Locked historical demo observation suite
+└── legacy/                   Superseded precious-jewellery commercial docs
+```
+
+---
+
+## Start here (current work)
+
+| Need | Open |
+|------|------|
+| What the **prototype** must do | [blueprint/MASTER-PROTYPE-BLUEPRINT.md](./blueprint/MASTER-PROTYPE-BLUEPRINT.md) |
+| What the **commercial product** is | [cj/CJ-C1-PRODUCT-DEFINITION.md](./cj/CJ-C1-PRODUCT-DEFINITION.md) |
+| Module map (CM-01–CM-16) | [cj/CJ-C2-COMMERCIAL-MODULE-CATALOGUE.md](./cj/CJ-C2-COMMERCIAL-MODULE-CATALOGUE.md) |
+| Roles & permissions | [cj/CJ-C3-ROLES-AND-PERMISSIONS.md](./cj/CJ-C3-ROLES-AND-PERMISSIONS.md) |
+| Prototype vs commercial split | [cj/CJ-PROTOTYPE-VS-COMMERCIAL-SCOPE-MATRIX.md](./cj/CJ-PROTOTYPE-VS-COMMERCIAL-SCOPE-MATRIX.md) |
+| Open CJ questions | [cj/CJ-CLARIFICATION-REGISTER.md](./cj/CJ-CLARIFICATION-REGISTER.md) |
+
+### Module specifications
+
+| Module | Spec |
+|--------|------|
+| CM-02 Product & Catalogue | [cj/specs/CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md](./cj/specs/CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md) |
+| CM-03 Supplier Management | [cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md) |
+| CM-04 Procurement | [cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md](./cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md) |
+| CM-05 Goods Receipt (GRN) | [cj/specs/CJ-SPEC-CM-05-GOODS-RECEIPT.md](./cj/specs/CJ-SPEC-CM-05-GOODS-RECEIPT.md) |
+
+### Cross-module analysis
+
+| Doc | Purpose |
+|-----|---------|
+| CM-01→CM-05 dependencies | [cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md](./cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md) |
+
+---
+
+## `blueprint/` — Scope A controlling
+
+Interactive CJ prototype specification. Governs the current demonstration. Does not replace CJ-C1/CJ-C2 for commercial ERP scope.
+
+---
+
+## `cj/` — Current commercial suite (imitation jewellery)
+
+Authoritative for **Scope B**. Distinguishes reusable core vs CJ configuration. No precious-metal product direction.
+
+---
+
+## `layer-0/` — Locked prototype evidence
+
+Factual record of the earlier 5-screen demo (workflows, capabilities, rules). **Do not rewrite.** Historical domain assumptions (precious jewellery) may conflict with CJ; Blueprint + `cj/` prevail for current work.
+
+| File | Role |
+|------|------|
+| BOP-PRODUCT-INTELLIGENCE.md | Observable demo facts |
+| 03-BUSINESS-WORKFLOW-CATALOGUE.md | Implemented workflows |
+| 04-BUSINESS-CAPABILITY-CATALOGUE.md | Implemented capabilities |
+| 05-BUSINESS-RULES-CATALOGUE.md | Implemented rules (BR-001+) |
+| DOCUMENTATION-CONSISTENCY-REVIEW.md | Canonical prototype terms |
+
+---
+
+## `legacy/` — Historical only
+
+Precious-jewellery C1–C3, module PRDs, SRS, and old documentation roadmap. **Not authoritative for CJ delivery.** Kept for reference and traceability.
+
+---
+
+## Authority reminder
+
+| Scope | Governor |
+|-------|----------|
+| **A** Interactive CJ prototype | `blueprint/` Master Prototype Blueprint |
+| **B** Commercial BOP ERP | `cj/` CJ-C1 + CJ-C2 (+ CJ-C3 for authorization) |

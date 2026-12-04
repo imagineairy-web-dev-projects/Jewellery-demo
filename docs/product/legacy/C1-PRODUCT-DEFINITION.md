@@ -19,11 +19,11 @@ This document draws only on the approved suite and treats it as verified fact:
 
 | Source | Used for |
 |--------|----------|
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Observable prototype facts |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Implemented processes |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Implemented capabilities and named future areas |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | Implemented business behaviour |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terminology |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Observable prototype facts |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Implemented processes |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Implemented capabilities and named future areas |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | Implemented business behaviour |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terminology |
 | [Product Documentation Roadmap](./06-PRODUCT-DOCUMENTATION-ROADMAP.md) | Scope and structure of this document |
 
 **Evidence convention used throughout this document:**
@@ -204,7 +204,7 @@ Assumptions that cannot yet be confirmed for a given customer (for example the e
 
 ## 9. Business Glossary
 
-This section **extends** the locked prototype glossary only where commercial terminology is required. It does **not** redefine canonical terms already fixed in the [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) (e.g. GRN, Receive Goods, GRN List, Inventory Overview, Print Barcode, Quick Sale, Inventory Management, Barcode Management, Sales Management, Inventory Executive, Store Manager, and the locked status values). Those remain authoritative as defined there.
+This section **extends** the locked prototype glossary only where commercial terminology is required. It does **not** redefine canonical terms already fixed in the [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) (e.g. GRN, Receive Goods, GRN List, Inventory Overview, Print Barcode, Quick Sale, Inventory Management, Barcode Management, Sales Management, Inventory Executive, Store Manager, and the locked status values). Those remain authoritative as defined there.
 
 Commercial terms introduced at product-definition level:
 

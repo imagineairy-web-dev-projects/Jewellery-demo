@@ -39,11 +39,11 @@ Sales **triggers** accounting and stock release; it does not perform them.
 | [C3 — Roles & Permissions](./C3-ROLES-AND-PERMISSIONS.md) | Roles interacting with Sales |
 | [PRD-M2 — Inventory Management](./PRD-M2-INVENTORY-MANAGEMENT.md) | Stock availability and Sold outcome boundary |
 | [PRD-M5 — Barcode & Tagging](./PRD-M5-BARCODE-AND-TAGGING.md) | Identity/verification boundary |
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (Quick Sale) |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated Quick Sale process |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated Sales capability |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | Sales rules (BR-034–BR-046) |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (Quick Sale) |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated Quick Sale process |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated Sales capability |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | Sales rules (BR-034–BR-046) |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
 
 **Evidence markers** (as established in C1):
 
@@ -372,7 +372,7 @@ Each requirement: Purpose · Business behaviour · Expected outcome · Precondit
 
 ## 6. Business Rules
 
-Sales rules are owned in Layer 0 [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) as **BR-034 through BR-046** and are **referenced, not redefined**, here.
+Sales rules are owned in Layer 0 [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) as **BR-034 through BR-046** and are **referenced, not redefined**, here.
 
 | Area | Rules | Note |
 |------|-------|------|

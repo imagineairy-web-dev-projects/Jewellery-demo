@@ -24,11 +24,11 @@
 | [C2 — Commercial Module Catalogue](./C2-COMMERCIAL-MODULE-CATALOGUE.md) | M5 purpose, responsibilities, records, boundaries |
 | [C3 — Roles & Permissions](./C3-ROLES-AND-PERMISSIONS.md) | Roles interacting with Barcode & Tagging |
 | [PRD-M2 — Inventory Management](./PRD-M2-INVENTORY-MANAGEMENT.md) | Neighbouring inventory behaviour and boundary |
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (Print Barcode) |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated Print Barcode process |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated Barcode capability |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | Barcode rules (BR-023–BR-033) |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (Print Barcode) |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated Print Barcode process |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Validated Barcode capability |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | Barcode rules (BR-023–BR-033) |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
 
 **Evidence markers** (as established in C1):
 
@@ -326,7 +326,7 @@ Each requirement: Purpose · Business behaviour · Expected outcome · Precondit
 
 ## 6. Business Rules
 
-Barcode & Tagging rules are owned in Layer 0 [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) as **BR-023 through BR-033** and are **referenced, not redefined**, here.
+Barcode & Tagging rules are owned in Layer 0 [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) as **BR-023 through BR-033** and are **referenced, not redefined**, here.
 
 | Area | Rules | Note |
 |------|-------|------|

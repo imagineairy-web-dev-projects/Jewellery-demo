@@ -20,11 +20,11 @@
 | Source | Used for |
 |--------|----------|
 | [C1 — Product Definition](./C1-PRODUCT-DEFINITION.md) | Governing scope, principles, operating models |
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Observable prototype facts |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Implemented processes |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Implemented capabilities |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | Implemented behaviour |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Observable prototype facts |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Implemented processes |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Implemented capabilities |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | Implemented behaviour |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
 | [Product Documentation Roadmap](./06-PRODUCT-DOCUMENTATION-ROADMAP.md) | Suite structure |
 
 **Evidence markers** (as established in C1):
@@ -130,7 +130,7 @@ Own the physical stock reality of the business: recording goods receipt (GRN), a
 - Stock status management (Available, Reserved, Transferred, Sold, Repair, Hold) — **[Validated]**  
 - Stock movement history — **[Validated]**  
 
-(See Layer 0 [Capability](./04-BUSINESS-CAPABILITY-CATALOGUE.md) and [Workflow](./03-BUSINESS-WORKFLOW-CATALOGUE.md) catalogues for validated detail; not repeated here.)
+(See Layer 0 [Capability](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) and [Workflow](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) catalogues for validated detail; not repeated here.)
 
 **Business Records Owned**  
 - Goods Received Note (GRN) and GRN line items  

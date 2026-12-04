@@ -60,11 +60,11 @@ This table governs the remainder of the document. Every requirement below respec
 | [PRD-M2 — Inventory Management](./PRD-M2-INVENTORY-MANAGEMENT.md) | Goods Receipt / PO reference boundary |
 | [PRD-M5 — Barcode & Tagging](./PRD-M5-BARCODE-AND-TAGGING.md) | Identity boundary |
 | [PRD-M6 — Sales Management](./PRD-M6-SALES-MANAGEMENT.md) | Downstream commercial boundary |
-| [Product Intelligence Report](./BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (PO reference on GRN) |
-| [Business Workflow Catalogue](./03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated receipt process referencing an optional PO |
-| [Business Capability Catalogue](./04-BUSINESS-CAPABILITY-CATALOGUE.md) | Confirms procurement is a future product area |
-| [Business Rules Catalogue](./05-BUSINESS-RULES-CATALOGUE.md) | BR-005 (optional PO link on a GRN) |
-| [Documentation Consistency Review](./DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
+| [Product Intelligence Report](../layer-0/BOP-PRODUCT-INTELLIGENCE.md) | Validated prototype facts (PO reference on GRN) |
+| [Business Workflow Catalogue](../layer-0/03-BUSINESS-WORKFLOW-CATALOGUE.md) | Validated receipt process referencing an optional PO |
+| [Business Capability Catalogue](../layer-0/04-BUSINESS-CAPABILITY-CATALOGUE.md) | Confirms procurement is a future product area |
+| [Business Rules Catalogue](../layer-0/05-BUSINESS-RULES-CATALOGUE.md) | BR-005 (optional PO link on a GRN) |
+| [Documentation Consistency Review](../layer-0/DOCUMENTATION-CONSISTENCY-REVIEW.md) | Locked canonical terms |
 
 **Evidence markers** (as established in C1):
 
