@@ -33,7 +33,9 @@
 
   function injectDemoHeaderControls() {
     if (typeof document === 'undefined') return;
-    const headerRight = document.querySelector('.top-header .header-right') || document.querySelector('.pos-header-right');
+    const headerRight = document.querySelector('.header .header-right') ||
+      document.querySelector('.top-header .header-right') ||
+      document.querySelector('.pos-header-right');
     if (!headerRight || document.getElementById('bop-demo-controls')) return;
 
     const wrap = document.createElement('div');
