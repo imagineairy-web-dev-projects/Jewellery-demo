@@ -45,7 +45,7 @@
     if (poSelect) {
       poSelect.innerHTML = '<option value="none">None (Direct Receipt)</option>';
       state.purchaseOrders
-        .filter(po => po.status !== 'Completed')
+        .filter(po => po.status === 'Open' || po.status === 'Partial')
         .forEach(po => {
           const opt = document.createElement('option');
           opt.value = po.id;
@@ -87,6 +87,17 @@
     const state = BOP.getState();
     const params = new URLSearchParams(window.location.search);
     const grnParam = params.get('grn');
+    const poParam = params.get('po');
+
+    if (poParam) {
+      const po = state.purchaseOrders.find(p => p.id === poParam || p.poNumber === poParam);
+      if (po && (po.status === 'Open' || po.status === 'Partial')) {
+        const poSel = document.getElementById('po-select');
+        if (poSel) poSel.value = po.id;
+        loadPoIntoForm(po);
+        return;
+      }
+    }
 
     if (grnParam) {
       const existing = state.grns.find(g => g.id === grnParam || g.grnNumber === grnParam);
@@ -129,6 +140,35 @@
         qty: idx === 0 ? 5 : 4,
         unitCost: p.purchaseCost
       }));
+  }
+
+  function loadPoIntoForm(po) {
+    const state = BOP.getState();
+    const supSelect = document.getElementById('supplier-select');
+    if (supSelect) {
+      if (!Array.from(supSelect.options).some(o => o.value === po.supplierId)) {
+        const opt = document.createElement('option');
+        opt.value = po.supplierId;
+        opt.textContent = `${po.supplierName} (Inactive — PO-linked)`;
+        supSelect.appendChild(opt);
+      }
+      supSelect.value = po.supplierId;
+    }
+    document.getElementById('warehouse-select').value = po.locationId;
+    grnLines = po.items
+      .filter(it => (it.orderedQty - (it.receivedQty || 0)) > 0)
+      .map(it => {
+        const prod = state.products.find(p => p.sku === it.sku);
+        return {
+          productId: it.productId,
+          sku: it.sku,
+          name: it.name,
+          category: prod ? prod.category : '',
+          plating: prod ? prod.plating : '',
+          qty: it.orderedQty - (it.receivedQty || 0),
+          unitCost: it.unitCost
+        };
+      });
   }
 
   function getCalcResult() {
@@ -266,22 +306,7 @@
         const po = state.purchaseOrders.find(p => p.id === poId);
         if (!po) return;
 
-        document.getElementById('supplier-select').value = po.supplierId;
-        document.getElementById('warehouse-select').value = po.locationId;
-        grnLines = po.items
-          .filter(it => (it.orderedQty - (it.receivedQty || 0)) > 0)
-          .map(it => {
-            const prod = state.products.find(p => p.sku === it.sku);
-            return {
-              productId: it.productId,
-              sku: it.sku,
-              name: it.name,
-              category: prod ? prod.category : '',
-              plating: prod ? prod.plating : '',
-              qty: it.orderedQty - (it.receivedQty || 0),
-              unitCost: it.unitCost
-            };
-          });
+        loadPoIntoForm(po);
         renderTable();
         updateSummary();
         showToast(`Loaded pending items from ${po.poNumber}`, 'info');

@@ -81,11 +81,11 @@
     ];
 
     const suppliers = [
-      { id: 'SUP-001', code: 'S-001', name: 'Burrabazar Imitation Crafts', contactPerson: 'Ramesh Agarwal', phone: '9830112233', email: 'orders@burrabazarcrafts.demo', city: 'Kolkata', address: '22 Cotton Street, Burrabazar, Kolkata 700007', paymentTerms: 'Net 15 Days', status: 'Active', openingBalance: 0 },
-      { id: 'SUP-002', code: 'S-002', name: 'Jaipur Kundan House', contactPerson: 'Mahendra Johari', phone: '9829044556', email: 'sales@jaipurkundan.demo', city: 'Jaipur', address: 'Johari Bazaar, Lane 4, Jaipur 302003', paymentTerms: 'Net 30 Days', status: 'Active', openingBalance: 0 },
-      { id: 'SUP-003', code: 'S-003', name: 'Rajkot Brass & Plating Works', contactPerson: 'Kiran Patel', phone: '9825077889', email: 'dispatch@rajkotplating.demo', city: 'Rajkot', address: 'Soni Bazaar Industrial Estate, Rajkot 360001', paymentTerms: 'Net 30 Days', status: 'Active', openingBalance: 0 },
-      { id: 'SUP-004', code: 'S-004', name: 'Zaveri Fashion Findings', contactPerson: 'Nikhil Mehta', phone: '9820133445', email: 'billing@zaverifashion.demo', city: 'Mumbai', address: 'Bhuleshwar Road, Mumbai 400002', paymentTerms: 'Advance / COD', status: 'Active', openingBalance: 0 },
-      { id: 'SUP-005', code: 'S-005', name: 'Shantiniketan Oxidised Studio', contactPerson: 'Tapas Paul', phone: '9434099887', email: 'studio@shantiniketanox.demo', city: 'Bolpur', address: 'Prantik Craft Market, Bolpur 731204', paymentTerms: 'Net 15 Days', status: 'Active', openingBalance: 0 }
+      { id: 'SUP-001', code: 'S-001', name: 'Burrabazar Imitation Crafts', classification: 'Local Wholesaler', contactPerson: 'Ramesh Agarwal', phone: '9830112233', email: 'orders@burrabazarcrafts.demo', city: 'Kolkata', state: 'West Bengal', pin: '700007', address: '22 Cotton Street, Burrabazar, Kolkata 700007', paymentTerms: 'Net 15 Days', paymentDueDays: 15, status: 'Active', notes: 'Primary local bangle and bridal choker supplier' },
+      { id: 'SUP-002', code: 'S-002', name: 'Jaipur Kundan House', classification: 'Regional Manufacturer', contactPerson: 'Mahendra Johari', phone: '9829044556', email: 'sales@jaipurkundan.demo', city: 'Jaipur', state: 'Rajasthan', pin: '302003', address: 'Johari Bazaar, Lane 4, Jaipur 302003', paymentTerms: 'Net 30 Days', paymentDueDays: 30, status: 'Active', notes: 'Kundan and meenakari festive sets' },
+      { id: 'SUP-003', code: 'S-003', name: 'Rajkot Brass & Plating Works', classification: 'Regional Manufacturer', contactPerson: 'Kiran Patel', phone: '9825077889', email: 'dispatch@rajkotplating.demo', city: 'Rajkot', state: 'Gujarat', pin: '360001', address: 'Soni Bazaar Industrial Estate, Rajkot 360001', paymentTerms: 'Net 30 Days', paymentDueDays: 30, status: 'Active', notes: 'Brass base and micron gold-plated lines' },
+      { id: 'SUP-004', code: 'S-004', name: 'Zaveri Fashion Findings', classification: 'National Distributor', contactPerson: 'Nikhil Mehta', phone: '9820133445', email: 'billing@zaverifashion.demo', city: 'Mumbai', state: 'Maharashtra', pin: '400002', address: 'Bhuleshwar Road, Mumbai 400002', paymentTerms: 'Advance / COD', paymentDueDays: 0, status: 'Active', notes: 'AD / CZ and anti-tarnish stainless steel' },
+      { id: 'SUP-005', code: 'S-005', name: 'Shantiniketan Oxidised Studio', classification: 'Artisan Studio', contactPerson: 'Tapas Paul', phone: '9434099887', email: 'studio@shantiniketanox.demo', city: 'Bolpur', state: 'West Bengal', pin: '731204', address: 'Prantik Craft Market, Bolpur 731204', paymentTerms: 'Net 15 Days', paymentDueDays: 15, status: 'Active', notes: 'Oxidised silver-plated boho jewellery' }
     ];
 
     const customers = [
@@ -121,7 +121,14 @@
         supplierName: 'Jaipur Kundan House',
         locationId: 'LOC-WH-01',
         locationName: 'Central Warehouse',
-        status: 'Completed',
+        status: 'Complete',
+        createdByUserId: 'USR-005',
+        createdBy: 'Meera Banerjee',
+        submittedByUserId: 'USR-005',
+        submittedBy: 'Meera Banerjee',
+        approvedByUserId: 'USR-002',
+        approvedBy: 'Debashis Roy',
+        notes: 'Festive kundan restock',
         items: [
           { productId: 'PRD-001', sku: 'NK-1001', name: 'Floral Kundan Choker Necklace', orderedQty: 30, receivedQty: 30, unitCost: 620 },
           { productId: 'PRD-011', sku: 'BG-1011', name: 'Kundan & Pearl Kada Pair', orderedQty: 25, receivedQty: 25, unitCost: 540 },
@@ -141,7 +148,14 @@
         supplierName: 'Rajkot Brass & Plating Works',
         locationId: 'LOC-WH-01',
         locationName: 'Central Warehouse',
-        status: 'Partially Received',
+        status: 'Partial',
+        createdByUserId: 'USR-005',
+        createdBy: 'Meera Banerjee',
+        submittedByUserId: 'USR-005',
+        submittedBy: 'Meera Banerjee',
+        approvedByUserId: null,
+        approvedBy: null,
+        notes: 'First batch received; second batch pending',
         items: [
           { productId: 'PRD-006', sku: 'ER-1006', name: 'Meenakari Dome Jhumka', orderedQty: 50, receivedQty: 30, unitCost: 240 },
           { productId: 'PRD-013', sku: 'BG-1013', name: 'Bengali Sankha-Pola Plated Bangle', orderedQty: 40, receivedQty: 20, unitCost: 260 }
@@ -160,7 +174,14 @@
         supplierName: 'Zaveri Fashion Findings',
         locationId: 'LOC-WH-01',
         locationName: 'Central Warehouse',
-        status: 'Confirmed',
+        status: 'Open',
+        createdByUserId: 'USR-005',
+        createdBy: 'Meera Banerjee',
+        submittedByUserId: 'USR-005',
+        submittedBy: 'Meera Banerjee',
+        approvedByUserId: 'USR-002',
+        approvedBy: 'Debashis Roy',
+        notes: 'AD / CZ party collection order',
         items: [
           { productId: 'PRD-003', sku: 'NK-1003', name: 'AD Emerald Layered Chain', orderedQty: 25, receivedQty: 0, unitCost: 520 },
           { productId: 'PRD-008', sku: 'ER-1008', name: 'AD Solitaire Halo Studs', orderedQty: 40, receivedQty: 0, unitCost: 180 },
@@ -625,7 +646,10 @@
         costingMethod: 'FIFO',
         hoAllocationBasis: 'Equal per Active Store',
         barcodePrefix: 'CJ890',
-        lowStockDefaultThreshold: 5
+        lowStockDefaultThreshold: 5,
+        poApprovalThreshold: 25000,
+        sodMode: 'Standard',
+        cm12Integrated: false
       },
       session: {
         activeLocationId: 'LOC-ST-01',

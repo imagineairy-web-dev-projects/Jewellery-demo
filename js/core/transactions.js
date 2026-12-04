@@ -107,6 +107,41 @@
   }
 
   /**
+   * Shared helper: Validate GRN rules for PO-linked vs Direct GRN.
+   */
+  function validateGrnPreconditions(state, payload) {
+    const isPoLinked = Boolean(payload.poId || payload.poNumber);
+    if (isPoLinked) {
+      const po = (state.purchaseOrders || []).find(function (p) {
+        return p.id === payload.poId || p.poNumber === payload.poNumber;
+      });
+      if (!po) return fail('Linked Purchase Order not found.');
+      if (po.status !== 'Open' && po.status !== 'Partial') {
+        return fail('Cannot receive against PO ' + po.poNumber + ' with status "' + po.status + '".');
+      }
+      // PO-linked GRNs remain permitted even if supplier or product later became Inactive (SR-008, PR-004).
+      return ok(po);
+    }
+
+    // Direct GRN (no PO): requires Active supplier & Active SKUs
+    if (payload.supplierId) {
+      const sup = (state.suppliers || []).find(function (s) { return s.id === payload.supplierId; });
+      if (sup && sup.status !== 'Active') {
+        return fail('Inactive supplier "' + sup.name + '" cannot be used on a new direct GRN.');
+      }
+    }
+    for (let i = 0; i < payload.items.length; i++) {
+      const prod = (state.products || []).find(function (p) {
+        return p.sku === payload.items[i].sku || p.id === payload.items[i].productId;
+      });
+      if (prod && prod.status !== 'Active') {
+        return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
+      }
+    }
+    return ok(null);
+  }
+
+  /**
    * Save or update a Draft GRN (does NOT alter inventory).
    */
   function saveDraftGRN(input) {
@@ -114,16 +149,8 @@
     if (!input || !Array.isArray(input.items) || input.items.length === 0) {
       return fail('At least one product line is required to save a draft GRN.');
     }
-    if (!input.poId && !input.poNumber) {
-      for (let i = 0; i < input.items.length; i++) {
-        const prod = (state.products || []).find(function (p) {
-          return p.sku === input.items[i].sku || p.id === input.items[i].productId;
-        });
-        if (prod && prod.status !== 'Active') {
-          return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
-        }
-      }
-    }
+    const precheck = validateGrnPreconditions(state, input);
+    if (!precheck.ok) return precheck;
 
     const locationId = input.locationId || 'LOC-WH-01';
     const supplier = (state.suppliers || []).find(function (s) { return s.id === input.supplierId; });
@@ -224,19 +251,16 @@
         if (Number(inputOrId.items[i].qty || 0) <= 0) {
           return fail('All GRN items must have a received quantity greater than 0.');
         }
-        // PR-004: Inactive products cannot be added to NEW direct GRNs,
-        // but existing approved PO lines remain receivable even if deactivated.
-        if (!inputOrId.poId && !inputOrId.poNumber) {
-          const prod = (state.products || []).find(function (p) {
-            return p.sku === inputOrId.items[i].sku || p.id === inputOrId.items[i].productId;
-          });
-          if (prod && prod.status !== 'Active') {
-            return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
-          }
-        }
       }
+      const precheck = validateGrnPreconditions(state, inputOrId);
+      if (!precheck.ok) return precheck;
     } else {
       return fail('Invalid GRN input.');
+    }
+
+    if (targetGrn) {
+      const precheckDraft = validateGrnPreconditions(state, targetGrn);
+      if (!precheckDraft.ok) return precheckDraft;
     }
 
     let completedGrn = null;
@@ -327,24 +351,29 @@
         });
       }
 
-      // Update linked PO fulfillment if applicable
+      // Update linked PO fulfillment if applicable — derived from completed GRNs
       if (grn.poId || grn.poNumber) {
         const po = draft.purchaseOrders.find(function (p) {
           return p.id === grn.poId || p.poNumber === grn.poNumber;
         });
         if (po) {
+          const completedForPo = draft.grns.filter(function (g) {
+            return g.status === 'Completed' && (g.poId === po.id || g.poNumber === po.poNumber);
+          });
           let allFulfilled = true;
           let anyReceived = false;
           for (let j = 0; j < po.items.length; j++) {
             const poLine = po.items[j];
-            const match = grn.items.find(function (gi) { return gi.sku === poLine.sku; });
-            if (match) {
-              poLine.receivedQty = Number(poLine.receivedQty || 0) + match.qty;
+            let sumRec = 0;
+            for (let k = 0; k < completedForPo.length; k++) {
+              const gMatch = (completedForPo[k].items || []).find(function (gi) { return gi.sku === poLine.sku; });
+              if (gMatch) sumRec += Number(gMatch.qty || 0);
             }
+            poLine.receivedQty = sumRec;
             if (poLine.receivedQty > 0) anyReceived = true;
             if (poLine.receivedQty < poLine.orderedQty) allFulfilled = false;
           }
-          po.status = allFulfilled ? 'Completed' : (anyReceived ? 'Partially Received' : po.status);
+          po.status = allFulfilled ? 'Complete' : (anyReceived ? 'Partial' : po.status);
         }
       }
 
@@ -1367,12 +1396,579 @@
     return ok(created);
   }
 
+  // =========================================================================
+  // CM-03 — SUPPLIER MANAGEMENT
+  // =========================================================================
+
+  function isValidEmail(email) {
+    if (!email) return true;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim());
+  }
+
+  /**
+   * CM-03: Create a new supplier.
+   * Mandatory: Supplier Name + Status (default Active). All other fields optional.
+   */
+  function createSupplier(input) {
+    const state = BOP.getState();
+    const name = input && input.name ? String(input.name).trim() : '';
+    if (!name) return fail('Supplier Name is required.');
+
+    const status = input && input.status === 'Inactive' ? 'Inactive' : 'Active';
+    const code = input && input.code ? String(input.code).trim() : '';
+    const email = input && input.email ? String(input.email).trim() : '';
+    const dueDays = input && input.paymentDueDays !== undefined && input.paymentDueDays !== ''
+      ? Number(input.paymentDueDays) : null;
+
+    if (code) {
+      const dupCode = (state.suppliers || []).find(function (s) {
+        return s.code && s.code.toLowerCase() === code.toLowerCase();
+      });
+      if (dupCode) return fail('Duplicate Supplier Code: "' + code + '" already exists.');
+    }
+    if (!isValidEmail(email)) return fail('Invalid email format.');
+    if (dueDays !== null && (isNaN(dueDays) || dueDays < 0)) {
+      return fail('Payment due days must be 0 or greater.');
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const id = nextDraftRef(draft, 'SUP', 'SUP', 3);
+      const finalCode = code || ('S-' + String(draft.counters.SUP || 1).padStart(3, '0'));
+      created = {
+        id: id,
+        code: finalCode,
+        name: name,
+        classification: input.classification ? String(input.classification).trim() : '',
+        contactPerson: input.contactPerson ? String(input.contactPerson).trim() : '',
+        phone: input.phone ? String(input.phone).trim() : '',
+        email: email,
+        address: input.address ? String(input.address).trim() : '',
+        city: input.city ? String(input.city).trim() : '',
+        state: input.state ? String(input.state).trim() : '',
+        pin: input.pin ? String(input.pin).trim() : '',
+        paymentTerms: input.paymentTerms ? String(input.paymentTerms).trim() : '',
+        paymentDueDays: dueDays,
+        status: status,
+        notes: input.notes ? String(input.notes).trim() : ''
+      };
+      draft.suppliers.unshift(created);
+
+      addActivity(draft, {
+        type: 'Supplier',
+        reference: created.code,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: created.status,
+        summary: 'Created supplier "' + created.name + '" (' + created.code + ')'
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-03: Update an existing supplier.
+   */
+  function updateSupplier(supplierId, updates) {
+    const state = BOP.getState();
+    const existing = (state.suppliers || []).find(function (s) {
+      return s.id === supplierId || s.code === supplierId;
+    });
+    if (!existing) return fail('Supplier not found: ' + supplierId);
+
+    const name = updates.name !== undefined ? String(updates.name).trim() : existing.name;
+    if (!name) return fail('Supplier Name is required.');
+
+    const code = updates.code !== undefined ? String(updates.code).trim() : existing.code;
+    if (code) {
+      const dupCode = (state.suppliers || []).find(function (s) {
+        return s.id !== existing.id && s.code && s.code.toLowerCase() === code.toLowerCase();
+      });
+      if (dupCode) return fail('Duplicate Supplier Code: "' + code + '" already exists.');
+    }
+
+    const email = updates.email !== undefined ? String(updates.email).trim() : existing.email;
+    if (!isValidEmail(email)) return fail('Invalid email format.');
+
+    const dueDays = updates.paymentDueDays !== undefined
+      ? (updates.paymentDueDays === '' || updates.paymentDueDays === null ? null : Number(updates.paymentDueDays))
+      : existing.paymentDueDays;
+    if (dueDays !== null && (isNaN(dueDays) || dueDays < 0)) {
+      return fail('Payment due days must be 0 or greater.');
+    }
+
+    const status = updates.status !== undefined
+      ? (updates.status === 'Inactive' ? 'Inactive' : 'Active')
+      : existing.status;
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.suppliers.find(function (s) { return s.id === existing.id; });
+      target.name = name;
+      if (code) target.code = code;
+      if (updates.classification !== undefined) target.classification = String(updates.classification).trim();
+      if (updates.contactPerson !== undefined) target.contactPerson = String(updates.contactPerson).trim();
+      if (updates.phone !== undefined) target.phone = String(updates.phone).trim();
+      target.email = email;
+      if (updates.address !== undefined) target.address = String(updates.address).trim();
+      if (updates.city !== undefined) target.city = String(updates.city).trim();
+      if (updates.state !== undefined) target.state = String(updates.state).trim();
+      if (updates.pin !== undefined) target.pin = String(updates.pin).trim();
+      if (updates.paymentTerms !== undefined) target.paymentTerms = String(updates.paymentTerms).trim();
+      target.paymentDueDays = dueDays;
+      target.status = status;
+      if (updates.notes !== undefined) target.notes = String(updates.notes).trim();
+
+      addActivity(draft, {
+        type: 'Supplier',
+        reference: target.code,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: target.status,
+        summary: 'Updated supplier "' + target.name + '" (' + target.code + ')'
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-03: Activate or Deactivate a supplier.
+   */
+  function toggleSupplierStatus(supplierId, nextStatus) {
+    const state = BOP.getState();
+    const existing = (state.suppliers || []).find(function (s) {
+      return s.id === supplierId || s.code === supplierId;
+    });
+    if (!existing) return fail('Supplier not found: ' + supplierId);
+
+    const status = nextStatus === 'Inactive' ? 'Inactive' : 'Active';
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.suppliers.find(function (s) { return s.id === existing.id; });
+      target.status = status;
+      addActivity(draft, {
+        type: 'Supplier',
+        reference: target.code,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: status,
+        summary: (status === 'Active' ? 'Activated' : 'Deactivated') + ' supplier "' + target.name + '" (' + target.code + ')'
+      });
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * CM-03: Supplier Balance Presentation (SR-005).
+   * CM-12 is sole source of truth. When CM-12 is not integrated, returns explicit Unavailable state.
+   */
+  function getSupplierBalanceState(supplierId) {
+    const state = BOP.getState();
+    if (!state.config || !state.config.cm12Integrated) {
+      return {
+        available: false,
+        balance: null,
+        label: 'Unavailable — Not yet integrated (CM-12)'
+      };
+    }
+    const sup = (state.suppliers || []).find(function (s) { return s.id === supplierId; });
+    if (!sup) return { available: false, balance: null, label: 'Unavailable' };
+    const billed = (state.grns || [])
+      .filter(function (g) { return g.supplierId === supplierId && g.status === 'Completed'; })
+      .reduce(function (sum, g) { return sum + Number(g.totalAmount || 0); }, 0);
+    const paid = (state.payments || [])
+      .filter(function (p) { return p.partyId === supplierId && p.type === 'Supplier Payment'; })
+      .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
+    const bal = BOP.calculations.round2(billed - paid);
+    return {
+      available: true,
+      balance: bal,
+      label: BOP.calculations.formatCurrency(bal)
+    };
+  }
+
+  // =========================================================================
+  // CM-04 — PROCUREMENT MANAGEMENT (PURCHASE ORDERS)
+  // =========================================================================
+
+  function canApprovePO(user) {
+    if (!user) return false;
+    return user.roleCode === 'BR-01' || user.roleCode === 'BR-03' || user.roleCode === 'BR-04';
+  }
+
+  function validatePoPayload(state, input) {
+    if (!input || !input.supplierId) return fail('Supplier is required.');
+    const supplier = (state.suppliers || []).find(function (s) { return s.id === input.supplierId; });
+    if (!supplier) return fail('Selected supplier not found.');
+    if (supplier.status !== 'Active') {
+      return fail('Inactive supplier "' + supplier.name + '" cannot be selected for a new PO.');
+    }
+
+    if (!Array.isArray(input.items) || input.items.length === 0) {
+      return fail('At least one product line is required.');
+    }
+
+    for (let i = 0; i < input.items.length; i++) {
+      const line = input.items[i];
+      const qty = Number(line.orderedQty !== undefined ? line.orderedQty : line.qty || 0);
+      const cost = Number(line.unitCost !== undefined ? line.unitCost : 0);
+      if (isNaN(qty) || qty <= 0) return fail('Ordered quantity must be greater than 0.');
+      if (isNaN(cost) || cost < 0) return fail('Purchase cost must be 0 or greater.');
+
+      const prod = (state.products || []).find(function (p) {
+        return p.sku === line.sku || p.id === line.productId;
+      });
+      if (!prod) return fail('Product SKU not found: ' + (line.sku || line.productId));
+      if (prod.status !== 'Active') {
+        return fail('Inactive product "' + prod.sku + '" cannot be added to a new PO line.');
+      }
+    }
+    return ok(supplier);
+  }
+
+  function buildPoItemsAndTotals(state, rawItems, taxRatePct) {
+    let subtotal = 0;
+    const items = rawItems.map(function (it) {
+      const prod = state.products.find(function (p) { return p.sku === it.sku || p.id === it.productId; });
+      const orderedQty = Number(it.orderedQty !== undefined ? it.orderedQty : it.qty);
+      const unitCost = BOP.calculations.round2(Number(it.unitCost !== undefined ? it.unitCost : (prod ? prod.purchaseCost : 0)));
+      const lineAmount = BOP.calculations.round2(orderedQty * unitCost);
+      subtotal = BOP.calculations.round2(subtotal + lineAmount);
+      return {
+        productId: prod.id,
+        sku: prod.sku,
+        name: prod.name,
+        orderedQty: orderedQty,
+        receivedQty: 0,
+        unitCost: unitCost,
+        lineAmount: lineAmount
+      };
+    });
+    const taxRate = taxRatePct !== undefined ? Number(taxRatePct) : Number(state.config.defaultTaxRatePct || 3);
+    const taxAmount = BOP.calculations.round2((subtotal * taxRate) / 100);
+    const totalAmount = BOP.calculations.round2(subtotal + taxAmount);
+    return { items: items, subtotal: subtotal, taxRate: taxRate, taxAmount: taxAmount, totalAmount: totalAmount };
+  }
+
+  /**
+   * CM-04: Create a Draft Purchase Order (does NOT alter inventory).
+   */
+  function createPurchaseOrder(input) {
+    const state = BOP.getState();
+    const check = validatePoPayload(state, input);
+    if (!check.ok) return check;
+    const supplier = check.data;
+    const locationId = input.locationId || 'LOC-WH-01';
+    const userId = input.userId || (state.session && state.session.activeUserId) || 'USR-005';
+    const user = (state.users || []).find(function (u) { return u.id === userId; });
+    const calc = buildPoItemsAndTotals(state, input.items, input.taxRate);
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const poNumber = nextDraftRef(draft, 'PO-2026', 'PO-2026', 4);
+      created = {
+        id: poNumber,
+        poNumber: poNumber,
+        date: input.date || todayISO(),
+        expectedDate: input.expectedDate || '',
+        supplierId: supplier.id,
+        supplierName: supplier.name,
+        locationId: locationId,
+        locationName: getLocationName(draft, locationId),
+        status: 'Draft',
+        createdByUserId: userId,
+        createdBy: user ? user.name : 'Procurement User',
+        submittedByUserId: null,
+        submittedBy: null,
+        approvedByUserId: null,
+        approvedBy: null,
+        notes: input.notes ? String(input.notes).trim() : '',
+        items: calc.items,
+        subtotal: calc.subtotal,
+        taxRate: calc.taxRate,
+        taxAmount: calc.taxAmount,
+        totalAmount: calc.totalAmount
+      };
+      draft.purchaseOrders.unshift(created);
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: created.poNumber,
+        date: created.date,
+        locationId: created.locationId,
+        locationName: created.locationName,
+        status: 'Draft',
+        summary: 'Created Draft PO for ' + supplier.name + ' (' + BOP.calculations.formatCurrency(created.totalAmount) + ')'
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-04: Edit a Draft or Rejected Purchase Order.
+   */
+  function updatePurchaseOrder(poId, updates) {
+    const state = BOP.getState();
+    const existing = (state.purchaseOrders || []).find(function (p) {
+      return p.id === poId || p.poNumber === poId;
+    });
+    if (!existing) return fail('Purchase Order not found: ' + poId);
+    if (existing.status !== 'Draft' && existing.status !== 'Rejected') {
+      return fail('Only Draft or Rejected Purchase Orders can be edited (current: ' + existing.status + ').');
+    }
+
+    const merged = {
+      supplierId: updates.supplierId || existing.supplierId,
+      items: updates.items || existing.items,
+      taxRate: updates.taxRate !== undefined ? updates.taxRate : existing.taxRate
+    };
+    const check = validatePoPayload(state, merged);
+    if (!check.ok) return check;
+    const supplier = check.data;
+    const calc = buildPoItemsAndTotals(state, merged.items, merged.taxRate);
+    const locationId = updates.locationId || existing.locationId;
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.purchaseOrders.find(function (p) { return p.id === existing.id; });
+      target.supplierId = supplier.id;
+      target.supplierName = supplier.name;
+      target.locationId = locationId;
+      target.locationName = getLocationName(draft, locationId);
+      if (updates.expectedDate !== undefined) target.expectedDate = updates.expectedDate;
+      if (updates.notes !== undefined) target.notes = String(updates.notes).trim();
+      target.items = calc.items;
+      target.subtotal = calc.subtotal;
+      target.taxRate = calc.taxRate;
+      target.taxAmount = calc.taxAmount;
+      target.totalAmount = calc.totalAmount;
+      if (target.status === 'Rejected') target.status = 'Draft';
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: target.poNumber,
+        date: todayISO(),
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: target.status,
+        summary: 'Updated PO ' + target.poNumber + ' (' + BOP.calculations.formatCurrency(target.totalAmount) + ')'
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-04: Submit / Confirm a Draft PO.
+   * Above configured demo threshold -> Pending Approval; at/below -> Open.
+   * Never alters inventory.
+   */
+  function submitPurchaseOrder(poId, submitterUserId) {
+    const state = BOP.getState();
+    const existing = (state.purchaseOrders || []).find(function (p) {
+      return p.id === poId || p.poNumber === poId;
+    });
+    if (!existing) return fail('Purchase Order not found: ' + poId);
+    if (existing.status !== 'Draft') {
+      return fail('Only Draft POs can be submitted (current: ' + existing.status + ').');
+    }
+
+    const check = validatePoPayload(state, existing);
+    if (!check.ok) return check;
+
+    const uid = submitterUserId || (state.session && state.session.activeUserId) || 'USR-005';
+    const user = (state.users || []).find(function (u) { return u.id === uid; });
+    const threshold = Number((state.config && state.config.poApprovalThreshold) || 25000);
+    const needsApproval = Number(existing.totalAmount || 0) > threshold;
+    const nextStatus = needsApproval ? 'Pending Approval' : 'Open';
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.purchaseOrders.find(function (p) { return p.id === existing.id; });
+      target.status = nextStatus;
+      target.submittedByUserId = uid;
+      target.submittedBy = user ? user.name : 'Procurement User';
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: target.poNumber,
+        date: todayISO(),
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: nextStatus,
+        summary: 'Submitted PO ' + target.poNumber + ' → ' + nextStatus + (needsApproval ? ' (exceeds demo threshold)' : '')
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-04: Approve a Pending Approval PO (CJ-C3 authority + SoD-02).
+   */
+  function approvePurchaseOrder(poId, approverUserId, opts) {
+    const state = BOP.getState();
+    const o = opts || {};
+    const existing = (state.purchaseOrders || []).find(function (p) {
+      return p.id === poId || p.poNumber === poId;
+    });
+    if (!existing) return fail('Purchase Order not found: ' + poId);
+    if (existing.status !== 'Pending Approval') {
+      return fail('Only Pending Approval POs can be approved (current: ' + existing.status + ').');
+    }
+
+    const uid = approverUserId || (state.session && state.session.activeUserId);
+    const approver = (state.users || []).find(function (u) { return u.id === uid; });
+    if (!approver || !canApprovePO(approver)) {
+      return fail('Role permission denied: only BR-01 (Owner), BR-03 (Operations Manager), or scoped BR-04 (Store Manager) can approve POs.');
+    }
+    if (approver.roleCode === 'BR-04' && existing.locationId !== approver.defaultLocationId) {
+      return fail('Scoped approval (Appr*): Store Manager can only approve POs for their assigned store (' + approver.defaultLocationId + ').');
+    }
+
+    const submitterId = existing.submittedByUserId || existing.createdByUserId;
+    const isSameActor = Boolean(submitterId && uid === submitterId);
+    const sodMode = (state.config && state.config.sodMode) || 'Standard';
+
+    if (isSameActor) {
+      if (sodMode !== 'Relaxed') {
+        return fail('Segregation of duties (SoD-02): PO creator/submitter cannot approve their own PO.');
+      }
+      if (!o.selfApproveReason || !String(o.selfApproveReason).trim()) {
+        return fail('Relaxed-mode self-approval requires a documented exception reason.');
+      }
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.purchaseOrders.find(function (p) { return p.id === existing.id; });
+      target.status = 'Open';
+      target.approvedByUserId = approver.id;
+      target.approvedBy = approver.name;
+      if (isSameActor) {
+        target.selfApprovedException = true;
+        target.selfApproveReason = String(o.selfApproveReason).trim();
+      }
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: target.poNumber,
+        date: todayISO(),
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: 'Open',
+        summary: 'Approved PO ' + target.poNumber + ' by ' + approver.name + (isSameActor ? ' [SELF-APPROVED EXCEPTION: ' + target.selfApproveReason + ']' : '')
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-04: Reject a Pending Approval PO.
+   */
+  function rejectPurchaseOrder(poId, approverUserId, reason) {
+    const state = BOP.getState();
+    const existing = (state.purchaseOrders || []).find(function (p) {
+      return p.id === poId || p.poNumber === poId;
+    });
+    if (!existing) return fail('Purchase Order not found: ' + poId);
+    if (existing.status !== 'Pending Approval') {
+      return fail('Only Pending Approval POs can be rejected.');
+    }
+
+    const uid = approverUserId || (state.session && state.session.activeUserId);
+    const approver = (state.users || []).find(function (u) { return u.id === uid; });
+    if (!approver || !canApprovePO(approver)) {
+      return fail('Role permission denied: only authorised approvers can reject POs.');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.purchaseOrders.find(function (p) { return p.id === existing.id; });
+      target.status = 'Rejected';
+      target.rejectionReason = reason ? String(reason).trim() : 'Rejected by approver';
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: target.poNumber,
+        date: todayISO(),
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: 'Rejected',
+        summary: 'Rejected PO ' + target.poNumber + ' (' + target.rejectionReason + ')'
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-04: Cancel a PO (only permitted when zero receipts have occurred).
+   */
+  function cancelPurchaseOrder(poId, reason, userId) {
+    const state = BOP.getState();
+    const existing = (state.purchaseOrders || []).find(function (p) {
+      return p.id === poId || p.poNumber === poId;
+    });
+    if (!existing) return fail('Purchase Order not found: ' + poId);
+    if (existing.status === 'Complete' || existing.status === 'Partial' || existing.status === 'Cancelled') {
+      return fail('Cannot cancel PO in "' + existing.status + '" status.');
+    }
+    const anyReceived = (existing.items || []).some(function (it) { return Number(it.receivedQty || 0) > 0; });
+    if (anyReceived) {
+      return fail('Cannot cancel PO because goods have already been received against it.');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.purchaseOrders.find(function (p) { return p.id === existing.id; });
+      target.status = 'Cancelled';
+      target.cancellationReason = reason ? String(reason).trim() : 'Cancelled';
+
+      addActivity(draft, {
+        type: 'Purchase Order',
+        reference: target.poNumber,
+        date: todayISO(),
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: 'Cancelled',
+        summary: 'Cancelled PO ' + target.poNumber + ' (' + target.cancellationReason + ')'
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
   BOP.transactions = {
     hasProductTransactionalHistory: hasProductTransactionalHistory,
     createProduct: createProduct,
     updateProduct: updateProduct,
     toggleProductStatus: toggleProductStatus,
     createCategory: createCategory,
+    createSupplier: createSupplier,
+    updateSupplier: updateSupplier,
+    toggleSupplierStatus: toggleSupplierStatus,
+    getSupplierBalanceState: getSupplierBalanceState,
+    createPurchaseOrder: createPurchaseOrder,
+    updatePurchaseOrder: updatePurchaseOrder,
+    submitPurchaseOrder: submitPurchaseOrder,
+    approvePurchaseOrder: approvePurchaseOrder,
+    rejectPurchaseOrder: rejectPurchaseOrder,
+    cancelPurchaseOrder: cancelPurchaseOrder,
     saveDraftGRN: saveDraftGRN,
     completeGRN: completeGRN,
     adjustInventory: adjustInventory,

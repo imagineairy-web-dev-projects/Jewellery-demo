@@ -23,13 +23,20 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
+  // Wire Suppliers & Purchase links across all pages
+  navUl.querySelectorAll('a.nav-item').forEach(a => {
+    const label = a.textContent.trim();
+    if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
+    if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
+  });
+
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'purchase_orders.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });
-    const prodLink = navUl.querySelector('a[href="products.html"]');
-    if (prodLink) prodLink.classList.add('active-parent');
+    const activeLink = navUl.querySelector(`a[href="${currentFile}"]`);
+    if (activeLink) activeLink.classList.add('active-parent');
   }
 }
 

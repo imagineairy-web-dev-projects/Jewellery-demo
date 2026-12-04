@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Purchase Orders (CM-04) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .po-badge-draft { background-color: #F1F5F9; color: #475569; }
+    .po-badge-pending { background-color: #FEF3C7; color: #92400E; }
+    .po-badge-rejected { background-color: #FEE2E2; color: #991B1B; }
+    .po-badge-open { background-color: #DBEAFE; color: #1E40AF; }
+    .po-badge-partial { background-color: #FFEDD5; color: #C2410C; }
+    .po-badge-complete { background-color: #DCFCE7; color: #166534; }
+    .po-badge-cancelled { background-color: #E2E8F0; color: #64748B; text-decoration: line-through; }
+
+    .po-lines-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .po-lines-table th { text-align: left; padding: 6px 8px; background: #F8FAFC; color: #64748B; font-weight: 600; border-bottom: 1px solid #E2E8F0; }
+    .po-lines-table td { padding: 7px 8px; border-bottom: 1px solid #F1F5F9; color: #1E293B; vertical-align: middle; }
+    .po-lines-table th.num, .po-lines-table td.num { text-align: right; }
+
+    .po-notice-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-top: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .po-readonly-banner {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E40AF;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .po-grn-ref-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .po-builder-row {
+      display: grid;
+      grid-template-columns: 2.2fr 0.8fr 1fr 0.9fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .po-builder-header {
+      display: grid;
+      grid-template-columns: 2.2fr 0.8fr 1fr 0.9fr auto;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748B;
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+    .btn-danger-outline {
+      background: #FFFFFF;
+      border: 1px solid #FCA5A5;
+      color: #B91C1C;
+    }
+    .btn-danger-outline:hover {
+      background: #FEE2E2;
+    }
+    .btn-success {
+      background: #16A34A;
+      color: #FFFFFF;
+      border-color: #16A34A;
+    }
+    .btn-success:hover {
+      background: #15803D;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="products.html" class="nav-item">
+              <i data-lucide="gem"></i>
+              <span>Product Catalogue</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="purchase_orders.html" class="nav-item active-parent">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="suppliers.html" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Procurement</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Purchase Orders (CM-04)</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar" id="header-user-avatar">MB</div>
+            <div class="user-info">
+              <span class="user-name" id="header-user-name">Meera Banerjee</span>
+              <span class="user-role" id="header-user-role">Procurement Executive (BR-06)</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Purchase Orders</h1>
+            <span class="status-badge open po-badge-open" id="po-sod-badge">SoD-02: Standard</span>
+          </div>
+          <div class="title-actions" style="align-items:center;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label for="po-persona-select" style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Demo Persona:</label>
+              <select id="po-persona-select" class="form-control" style="min-width:230px;font-size:12px;padding:6px 10px;"></select>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-new-po">
+              <i data-lucide="plus"></i>
+              <span>New Purchase Order</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="po-readonly-banner" id="po-readonly-banner">
+          <i data-lucide="shield-alert" style="width:16px;height:16px;flex-shrink:0;"></i>
+          <span id="po-readonly-text">View-only role active: creating, editing, approving, or cancelling POs is restricted.</span>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-total-pos">
+            <div class="kpi-info">
+              <span class="kpi-label">Total POs</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="file-text"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-open-partial-pos">
+            <div class="kpi-info">
+              <span class="kpi-label">Open / Partial POs</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="package-open"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-pending-pos">
+            <div class="kpi-info">
+              <span class="kpi-label">Pending Approval</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container" style="background:#FEF3C7;color:#D97706;">
+              <i data-lucide="clock"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-open-commitment">
+            <div class="kpi-info">
+              <span class="kpi-label">Open Commitment Value</span>
+              <span class="kpi-value">₹0.00</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="indian-rupee"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Hero -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="po-search-input" class="search-hero-input" placeholder="Search by PO Number, Supplier Name, or Notes...">
+            <select id="po-filter-status" class="form-control" style="max-width:190px;">
+              <option value="ALL">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Pending Approval">Pending Approval</option>
+              <option value="Open">Open</option>
+              <option value="Partial">Partial</option>
+              <option value="Complete">Complete</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="layout-grid">
+
+          <!-- Left Column: PO Register Table -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="po-table">
+                  <thead>
+                    <tr>
+                      <th>PO Number</th>
+                      <th>Date</th>
+                      <th class="text-left">Supplier</th>
+                      <th class="text-left">Destination</th>
+                      <th class="col-number">Lines / Qty (Ord / Rec)</th>
+                      <th class="col-number">Total Amount</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="po-table-body">
+                    <!-- Rendered dynamically by purchase_orders.js -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-empty-state" id="po-empty-state" style="display:none;">
+                <p>No purchase orders match your current search or filters.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: PO Detail Panel -->
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="po-detail-panel">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;">
+                <div>
+                  <span class="detail-barcode" id="detail-po-number">—</span>
+                  <h2 class="detail-name" id="detail-po-supplier" style="margin:2px 0;">Select a Purchase Order</h2>
+                  <span style="font-size:12px;color:#64748B;" id="detail-po-location">—</span>
+                </div>
+                <span class="status-badge po-badge-draft" id="detail-po-status">—</span>
+              </div>
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Order Metadata</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Order Date</span>
+                    <span class="tile-value" id="detail-po-date">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Expected Delivery</span>
+                    <span class="tile-value" id="detail-po-expected">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Created By</span>
+                    <span class="tile-value" id="detail-po-created-by">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Submitted By</span>
+                    <span class="tile-value" id="detail-po-submitted-by">—</span>
+                  </div>
+                  <div class="spec-tile" style="grid-column: span 2;">
+                    <span class="tile-label">Approved By</span>
+                    <span class="tile-value" id="detail-po-approved-by">—</span>
+                  </div>
+                </div>
+                <div id="detail-po-notes-wrap" style="margin-top:8px;font-size:12px;color:#475569;background:#F8FAFC;padding:8px 10px;border-radius:6px;border:1px solid #E2E8F0;">
+                  <strong>Notes:</strong> <span id="detail-po-notes">—</span>
+                </div>
+                <div id="detail-po-reason-wrap" style="display:none;margin-top:8px;font-size:12px;color:#991B1B;background:#FEE2E2;padding:8px 10px;border-radius:6px;border:1px solid #FCA5A5;">
+                  <strong id="detail-po-reason-label">Reason:</strong> <span id="detail-po-reason-text"></span>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Line Items & Fulfilment</h4>
+                <div style="overflow-x:auto;">
+                  <table class="po-lines-table">
+                    <thead>
+                      <tr>
+                        <th>SKU / Product</th>
+                        <th class="num">Ord</th>
+                        <th class="num">Rec</th>
+                        <th class="num">Out</th>
+                        <th class="num">Cost</th>
+                        <th class="num">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detail-po-lines-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Totals & Approval Policy</h4>
+                <div class="pricing-rows">
+                  <div class="pricing-row">
+                    <span>Subtotal:</span>
+                    <span id="detail-po-subtotal">₹0.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span id="detail-po-tax-label">Tax (3%):</span>
+                    <span id="detail-po-tax">₹0.00</span>
+                  </div>
+                  <div class="pricing-row highlight">
+                    <span>Grand Total:</span>
+                    <span id="detail-po-total">₹0.00</span>
+                  </div>
+                </div>
+                <div class="po-notice-box" id="detail-threshold-notice">
+                  <i data-lucide="info" style="width:15px;height:15px;flex-shrink:0;margin-top:1px;"></i>
+                  <span id="detail-threshold-text">Demo Approval Threshold: POs above ₹25,000.00 require approval (CJ-C3 & SoD-02).</span>
+                </div>
+              </div>
+
+              <!-- Contextual Lifecycle Actions -->
+              <div id="detail-po-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;"></div>
+
+              <hr class="summary-divider">
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Linked Completed GRNs</h4>
+                <div id="detail-po-grns-list" style="font-size:12px;color:#64748B;">No completed GRNs linked yet.</div>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create / Edit PO Modal -->
+  <div class="modal-overlay" id="po-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:780px;max-height:92vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="po-modal-title">Create Purchase Order</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-po-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="po-form" class="modal-body" style="padding:24px;">
+        <div id="po-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+
+        <div class="form-grid">
+          <div class="form-group col-6">
+            <label for="f-po-supplier">Supplier (Active Only) <span class="required">*</span></label>
+            <select id="f-po-supplier" class="form-control"></select>
+          </div>
+          <div class="form-group col-6">
+            <label for="f-po-location">Destination Location <span class="required">*</span></label>
+            <select id="f-po-location" class="form-control"></select>
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-po-expected">Expected Delivery Date</label>
+            <input type="date" id="f-po-expected" class="form-control">
+          </div>
+          <div class="form-group col-8">
+            <label for="f-po-notes">Notes</label>
+            <input type="text" id="f-po-notes" class="form-control" placeholder="e.g. Festive kundan restock...">
+          </div>
+        </div>
+
+        <hr class="summary-divider" style="margin:14px 0;">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h4 style="margin:0;font-size:13px;font-weight:600;color:#1E293B;">PO Line Items (Active SKUs Only)</h4>
+          <button type="button" class="btn btn-outline" id="btn-add-po-line" style="padding:5px 10px;font-size:12px;">
+            <i data-lucide="plus" style="width:14px;height:14px;"></i>
+            <span>Add Line</span>
+          </button>
+        </div>
+
+        <div class="po-builder-header">
+          <span>Product / SKU</span>
+          <span>Qty (&gt; 0)</span>
+          <span>Unit Cost (₹)</span>
+          <span style="text-align:right;">Line Total</span>
+          <span></span>
+        </div>
+        <div id="po-lines-builder"></div>
+
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px 16px;margin-top:12px;">
+          <div class="pricing-rows">
+            <div class="pricing-row">
+              <span>Subtotal:</span>
+              <span id="f-po-subtotal">₹0.00</span>
+            </div>
+            <div class="pricing-row">
+              <span id="f-po-tax-label">Estimated Tax (3%):</span>
+              <span id="f-po-tax">₹0.00</span>
+            </div>
+            <div class="pricing-row highlight">
+              <span>Estimated Grand Total:</span>
+              <span id="f-po-total">₹0.00</span>
+            </div>
+          </div>
+          <div style="font-size:11px;color:#64748B;margin-top:6px;" id="f-po-threshold-hint"></div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-po-modal">Cancel</button>
+          <button type="button" class="btn btn-outline" id="btn-save-po-draft">Save as Draft</button>
+          <button type="button" class="btn btn-primary" id="btn-save-po-submit">Save &amp; Submit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+
+  <!-- App Logic -->
+  <script src="sidebar.js"></script>
+  <script src="purchase_orders.js"></script>
+</body>
+</html>
