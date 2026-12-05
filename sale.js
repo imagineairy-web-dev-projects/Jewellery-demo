@@ -262,7 +262,14 @@
       document.getElementById('cust-profile-loyalty').textContent = cust.tier || 'Walk-in';
       document.getElementById('cust-profile-phone').textContent = cust.phone || '—';
       document.getElementById('cust-profile-last-visit').textContent = cust.city || 'Kolkata';
-      document.getElementById('cust-profile-balance').textContent = '₹ 0.00';
+      const balEl = document.getElementById('cust-profile-balance');
+      if (balEl) {
+        if (cust.id && BOP.transactions && typeof BOP.transactions.getCustomerBalanceState === 'function') {
+          balEl.textContent = BOP.transactions.getCustomerBalanceState(cust.id).label;
+        } else {
+          balEl.textContent = '—';
+        }
+      }
       document.getElementById('cust-profile-wishlist').textContent = cust.address || 'Walk-in Sale';
     };
 
@@ -273,9 +280,15 @@
           const q = searchInput.value.trim().toLowerCase();
           if (!q) return;
           const match = BOP.getState().customers.find(c =>
-            c.name.toLowerCase().includes(q) || (c.phone && c.phone.includes(q))
+            (c.name && c.name.toLowerCase().includes(q)) ||
+            (c.phone && c.phone.includes(q)) ||
+            (c.code && c.code.toLowerCase().includes(q))
           );
           if (match) {
+            if (match.status !== 'Active') {
+              showToast(`Customer "${match.name}" is Inactive and cannot be selected on a new sale (CR-002). You can proceed as Walk-in.`, 'error');
+              return;
+            }
             applyCustomer(match);
             showToast(`Selected customer: ${match.name}`);
           } else {

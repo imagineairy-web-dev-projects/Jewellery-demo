@@ -1491,6 +1491,15 @@
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return fail('Cart is empty. Add at least one product.');
     }
+    if (input.customerId) {
+      const selectedCust = (state.customers || []).find(function (c) { return c.id === input.customerId; });
+      if (!selectedCust) {
+        return fail('Selected customer not found: ' + input.customerId);
+      }
+      if (selectedCust.status !== 'Active') {
+        return fail('Inactive customer "' + selectedCust.name + '" cannot be selected as registered buyer on a new sale (CR-002). Proceed as Walk-in or activate customer.');
+      }
+    }
     if (input.invoiceNumber) {
       const dup = (state.sales || []).find(function (s) { return s.invoiceNumber === input.invoiceNumber; });
       if (dup) return fail('Duplicate invoice reference: ' + input.invoiceNumber);
@@ -2658,6 +2667,370 @@
   }
 
   // =========================================================================
+  // CM-09 — CUSTOMER MANAGEMENT
+  // =========================================================================
+
+  function resolveCustomerActor(state, input) {
+    const users = state.users || [];
+    const activeUserId = (input && input.actorUserId) || (state.session && state.session.activeUserId) || 'USR-003';
+    const activeUser = users.find(function (u) { return u.id === activeUserId; }) || null;
+    const roleCode = (input && input.actorRoleId) || (activeUser && activeUser.roleCode) || 'BR-04';
+    const actorName = (input && input.actorName) || (activeUser && activeUser.name) || roleCode;
+    return {
+      userId: activeUser ? activeUser.id : activeUserId,
+      roleCode: roleCode,
+      name: actorName
+    };
+  }
+
+  function assertCustomerOpsPermission(actorRoleId, actionLabel) {
+    if (actorRoleId === 'BR-06') {
+      return fail('Role BR-06 (Procurement Executive) has None access on CM-09 Customer Management.');
+    }
+    if (['BR-07', 'BR-04'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is View-only on CM-09 Customer Management (BR-07 / BR-04 Ops required for ' + actionLabel + ').');
+    }
+    return ok(true);
+  }
+
+  function canViewCustomers(actorRoleId) {
+    return actorRoleId !== 'BR-06';
+  }
+
+  /**
+   * CM-09 (§11.1): Create Customer
+   * Mandatory: Name + Status (Active/Inactive, default Active).
+   * Contact, address, and customer reference are optional (reference unique when provided).
+   */
+  function createCustomer(input) {
+    const state = BOP.getState();
+    const actor = resolveCustomerActor(state, input);
+    const perm = assertCustomerOpsPermission(actor.roleCode, 'Create Customer');
+    if (!perm.ok) return perm;
+
+    const name = input && input.name ? String(input.name).trim() : '';
+    if (!name) return fail('Customer Name is required (CV-001).');
+
+    let status = 'Active';
+    if (input && input.status !== undefined && input.status !== '') {
+      if (input.status !== 'Active' && input.status !== 'Inactive') {
+        return fail('Customer Status must be Active or Inactive (CV-003).');
+      }
+      status = input.status;
+    }
+
+    const code = input && input.code ? String(input.code).trim() : '';
+    if (code) {
+      const dupCode = (state.customers || []).find(function (c) {
+        return c.code && c.code.toLowerCase() === code.toLowerCase();
+      });
+      if (dupCode) return fail('Duplicate Customer Reference: "' + code + '" already exists (CV-002).');
+    }
+
+    const email = input && input.email ? String(input.email).trim() : '';
+    if (!isValidEmail(email)) return fail('Invalid email format (CV-004).');
+
+    let creditLimit = null;
+    if (input && input.creditLimit !== undefined && input.creditLimit !== '' && input.creditLimit !== null) {
+      creditLimit = Number(input.creditLimit);
+      if (isNaN(creditLimit) || creditLimit < 0) {
+        return fail('Provisional credit limit must be 0 or greater (CV-005).');
+      }
+    }
+
+    const dupName = (state.customers || []).find(function (c) {
+      return c.name && c.name.trim().toLowerCase() === name.toLowerCase();
+    });
+
+    let created = null;
+    const now = todayISO();
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.customers)) draft.customers = [];
+      const id = nextDraftRef(draft, 'CUS', 'CUS', 3);
+      created = {
+        id: id,
+        code: code,
+        name: name,
+        contactName: input && input.contactName ? String(input.contactName).trim() : '',
+        phone: input && input.phone ? String(input.phone).trim() : '',
+        email: email,
+        address: input && input.address ? String(input.address).trim() : '',
+        city: input && input.city ? String(input.city).trim() : '',
+        state: input && input.state ? String(input.state).trim() : '',
+        pin: input && input.pin ? String(input.pin).trim() : '',
+        preferredLocationId: input && input.preferredLocationId ? String(input.preferredLocationId).trim() : '',
+        creditLimit: creditLimit,
+        status: status,
+        notes: input && input.notes ? String(input.notes).trim() : '',
+        createdAt: now,
+        createdBy: actor.name + ' (' + actor.roleCode + ')',
+        updatedAt: now,
+        updatedBy: actor.name + ' (' + actor.roleCode + ')'
+      };
+      draft.customers.unshift(created);
+
+      addActivity(draft, {
+        type: 'Customer',
+        reference: created.code || created.id,
+        date: now,
+        locationId: created.preferredLocationId || 'HEAD_OFFICE',
+        locationName: getLocationName(draft, created.preferredLocationId || 'HEAD_OFFICE'),
+        status: created.status,
+        summary: 'Created customer "' + created.name + '" (' + (created.code || created.id) + ') by ' + actor.roleCode
+      });
+    });
+
+    const res = ok(created);
+    if (dupName) {
+      res.warning = 'Possible duplicate customer name "' + name + '" (matches ' + (dupName.code || dupName.id) + '). Soft warning only — BR-04 oversight applies for merge/override.';
+    }
+    return res;
+  }
+
+  /**
+   * CM-09 (§11.1): Update Customer
+   * Retains historical sale/return/payment references unchanged.
+   */
+  function updateCustomer(customerId, updates) {
+    const state = BOP.getState();
+    const actor = resolveCustomerActor(state, updates);
+    const perm = assertCustomerOpsPermission(actor.roleCode, 'Update Customer');
+    if (!perm.ok) return perm;
+
+    const existing = (state.customers || []).find(function (c) {
+      return c.id === customerId || (c.code && c.code === customerId);
+    });
+    if (!existing) return fail('Customer not found: ' + customerId);
+
+    const name = updates && updates.name !== undefined ? String(updates.name).trim() : existing.name;
+    if (!name) return fail('Customer Name is required (CV-001).');
+
+    const code = updates && updates.code !== undefined ? String(updates.code).trim() : (existing.code || '');
+    if (code) {
+      const dupCode = (state.customers || []).find(function (c) {
+        return c.id !== existing.id && c.code && c.code.toLowerCase() === code.toLowerCase();
+      });
+      if (dupCode) return fail('Duplicate Customer Reference: "' + code + '" already exists (CV-002).');
+    }
+
+    const email = updates && updates.email !== undefined ? String(updates.email).trim() : (existing.email || '');
+    if (!isValidEmail(email)) return fail('Invalid email format (CV-004).');
+
+    let status = existing.status;
+    if (updates && updates.status !== undefined) {
+      if (updates.status !== 'Active' && updates.status !== 'Inactive') {
+        return fail('Customer Status must be Active or Inactive (CV-003).');
+      }
+      status = updates.status;
+    }
+
+    let creditLimit = existing.creditLimit !== undefined ? existing.creditLimit : null;
+    if (updates && updates.creditLimit !== undefined) {
+      if (updates.creditLimit === '' || updates.creditLimit === null) {
+        creditLimit = null;
+      } else {
+        creditLimit = Number(updates.creditLimit);
+        if (isNaN(creditLimit) || creditLimit < 0) {
+          return fail('Provisional credit limit must be 0 or greater (CV-005).');
+        }
+      }
+    }
+
+    let updated = null;
+    const now = todayISO();
+    BOP.updateState(function (draft) {
+      const target = draft.customers.find(function (c) { return c.id === existing.id; });
+      target.name = name;
+      target.code = code;
+      if (updates && updates.contactName !== undefined) target.contactName = String(updates.contactName).trim();
+      if (updates && updates.phone !== undefined) target.phone = String(updates.phone).trim();
+      target.email = email;
+      if (updates && updates.address !== undefined) target.address = String(updates.address).trim();
+      if (updates && updates.city !== undefined) target.city = String(updates.city).trim();
+      if (updates && updates.state !== undefined) target.state = String(updates.state).trim();
+      if (updates && updates.pin !== undefined) target.pin = String(updates.pin).trim();
+      if (updates && updates.preferredLocationId !== undefined) target.preferredLocationId = String(updates.preferredLocationId).trim();
+      target.creditLimit = creditLimit;
+      target.status = status;
+      if (updates && updates.notes !== undefined) target.notes = String(updates.notes).trim();
+      target.updatedAt = now;
+      target.updatedBy = actor.name + ' (' + actor.roleCode + ')';
+
+      addActivity(draft, {
+        type: 'Customer',
+        reference: target.code || target.id,
+        date: now,
+        locationId: target.preferredLocationId || 'HEAD_OFFICE',
+        locationName: getLocationName(draft, target.preferredLocationId || 'HEAD_OFFICE'),
+        status: target.status,
+        summary: 'Updated customer "' + target.name + '" (' + (target.code || target.id) + ') by ' + actor.roleCode
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-09 (§11.2): Activate / Deactivate Customer
+   * Target status must differ from current. Historical records remain untouched; walk-in sales remain allowed.
+   */
+  function toggleCustomerStatus(customerId, nextStatus, options) {
+    const state = BOP.getState();
+    const actor = resolveCustomerActor(state, options);
+    const perm = assertCustomerOpsPermission(actor.roleCode, 'Activate / Deactivate Customer');
+    if (!perm.ok) return perm;
+
+    const existing = (state.customers || []).find(function (c) {
+      return c.id === customerId || (c.code && c.code === customerId);
+    });
+    if (!existing) return fail('Customer not found: ' + customerId);
+
+    if (nextStatus !== 'Active' && nextStatus !== 'Inactive') {
+      return fail('Customer Status must be Active or Inactive (CV-003).');
+    }
+    if (nextStatus === existing.status) {
+      return fail('Customer "' + existing.name + '" is already ' + existing.status + '.');
+    }
+
+    const openRefs = (state.sales || []).filter(function (s) {
+      return s.customerId === existing.id && (s.status === 'Held' || s.status === 'Estimate');
+    });
+
+    let updated = null;
+    const now = todayISO();
+    const reason = options && options.reason ? String(options.reason).trim() : '';
+    BOP.updateState(function (draft) {
+      const target = draft.customers.find(function (c) { return c.id === existing.id; });
+      target.status = nextStatus;
+      target.updatedAt = now;
+      target.updatedBy = actor.name + ' (' + actor.roleCode + ')';
+      if (reason) target.statusReason = reason;
+
+      addActivity(draft, {
+        type: 'Customer',
+        reference: target.code || target.id,
+        date: now,
+        locationId: target.preferredLocationId || 'HEAD_OFFICE',
+        locationName: getLocationName(draft, target.preferredLocationId || 'HEAD_OFFICE'),
+        status: nextStatus,
+        summary: (nextStatus === 'Active' ? 'Activated' : 'Deactivated') + ' customer "' + target.name + '" (' + (target.code || target.id) + ')' + (reason ? ' — ' + reason : '') + ' by ' + actor.roleCode
+      });
+      updated = target;
+    });
+
+    const res = ok(updated);
+    if (nextStatus === 'Inactive' && openRefs.length > 0) {
+      res.warning = 'Customer "' + updated.name + '" deactivated while ' + openRefs.length + ' open estimate/held sale(s) reference this customer.';
+    }
+    return res;
+  }
+
+  /**
+   * CM-09 (CR-006): Outstanding balance visibility panel.
+   * CM-12 is the sole source of truth. Never return unverified 0 when CM-12 is not integrated.
+   */
+  function getCustomerBalanceState(customerId) {
+    const state = BOP.getState();
+    if (!state.config || !state.config.cm12Integrated) {
+      return {
+        available: false,
+        balance: null,
+        label: 'Unavailable — Not yet integrated (CM-12)'
+      };
+    }
+    const cust = (state.customers || []).find(function (c) { return c.id === customerId; });
+    if (!cust) return { available: false, balance: null, label: 'Unavailable' };
+
+    const billed = (state.sales || [])
+      .filter(function (s) { return s.customerId === customerId && s.status === 'Completed'; })
+      .reduce(function (sum, s) { return sum + Number(s.grandTotal || s.netSales || 0); }, 0);
+    const paid = (state.payments || [])
+      .filter(function (p) { return p.partyId === customerId && (p.type === 'Sales Receipt' || p.type === 'Customer Receipt'); })
+      .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
+    const returned = (state.salesReturns || [])
+      .filter(function (r) { return r.customerId === customerId && (!r.status || r.status === 'Completed'); })
+      .reduce(function (sum, r) { return sum + Number(r.totalRefundAmount || r.netReturnAmount || 0); }, 0);
+    const bal = BOP.calculations.round2(billed - paid - returned);
+    return {
+      available: true,
+      balance: bal,
+      label: BOP.calculations.formatCurrency(bal)
+    };
+  }
+
+  /**
+   * CM-09 (CR-007): Composed purchase & return history read model (no shadow ledger).
+   */
+  function getCustomerHistory(customerId) {
+    const state = BOP.getState();
+    const purchases = (state.sales || [])
+      .filter(function (s) { return s.customerId === customerId; })
+      .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    const returns = (state.salesReturns || [])
+      .filter(function (r) { return r.customerId === customerId; })
+      .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    const refunds = (state.payments || [])
+      .filter(function (p) { return p.partyId === customerId && (p.type === 'Sales Refund' || p.type === 'Sales Receipt' || p.type === 'Customer Receipt'); })
+      .sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+
+    const totalSpent = purchases
+      .filter(function (s) { return s.status === 'Completed'; })
+      .reduce(function (sum, s) { return sum + Number(s.grandTotal || s.netSales || 0); }, 0);
+    const totalReturned = returns
+      .filter(function (r) { return !r.status || r.status === 'Completed'; })
+      .reduce(function (sum, r) { return sum + Number(r.totalRefundAmount || r.netReturnAmount || 0); }, 0);
+
+    return {
+      purchases: purchases,
+      returns: returns,
+      refunds: refunds,
+      purchaseCount: purchases.length,
+      returnCount: returns.length,
+      totalSpent: BOP.calculations.round2(totalSpent),
+      totalReturned: BOP.calculations.round2(totalReturned)
+    };
+  }
+
+  /**
+   * CM-09 (WF-CM09-06 / CR-012): Soft / simulate duplicate handling only.
+   * Sensitive merges/overrides require BR-04 (Store Manager). Never rewrites historical sales/AR.
+   */
+  function simulateCustomerDuplicateMerge(sourceCustomerId, targetCustomerId, options) {
+    const state = BOP.getState();
+    const actor = resolveCustomerActor(state, options);
+    if (actor.roleCode !== 'BR-04') {
+      return fail('Sensitive merge/override simulation requires BR-04 (Store Manager) authority (CR-012).');
+    }
+    const src = (state.customers || []).find(function (c) { return c.id === sourceCustomerId; });
+    const tgt = (state.customers || []).find(function (c) { return c.id === targetCustomerId; });
+    if (!src || !tgt) return fail('Both source and target customer records must exist.');
+    if (src.id === tgt.id) return fail('Source and target customer cannot be the same record.');
+
+    const now = todayISO();
+    const note = (options && options.note) ? String(options.note).trim() : ('Simulated duplicate review: keep ' + tgt.id + ', review ' + src.id + ' (Scope A non-destructive simulation; historical sales untouched)');
+    BOP.updateState(function (draft) {
+      addActivity(draft, {
+        type: 'Customer',
+        reference: (tgt.code || tgt.id) + ' ← ' + (src.code || src.id),
+        date: now,
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: 'Simulated',
+        summary: note + ' by ' + actor.roleCode
+      });
+    });
+
+    return ok({
+      simulated: true,
+      sourceId: src.id,
+      targetId: tgt.id,
+      approverRole: actor.roleCode,
+      note: note
+    });
+  }
+
+  // =========================================================================
   // CM-04 — PROCUREMENT MANAGEMENT (PURCHASE ORDERS)
   // =========================================================================
 
@@ -3322,6 +3695,13 @@
     updateSupplier: updateSupplier,
     toggleSupplierStatus: toggleSupplierStatus,
     getSupplierBalanceState: getSupplierBalanceState,
+    canViewCustomers: canViewCustomers,
+    createCustomer: createCustomer,
+    updateCustomer: updateCustomer,
+    toggleCustomerStatus: toggleCustomerStatus,
+    getCustomerBalanceState: getCustomerBalanceState,
+    getCustomerHistory: getCustomerHistory,
+    simulateCustomerDuplicateMerge: simulateCustomerDuplicateMerge,
     createPurchaseOrder: createPurchaseOrder,
     updatePurchaseOrder: updatePurchaseOrder,
     submitPurchaseOrder: submitPurchaseOrder,

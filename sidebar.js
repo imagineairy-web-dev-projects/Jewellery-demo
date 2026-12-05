@@ -27,6 +27,7 @@ function injectCatalogueNavLink() {
   navUl.querySelectorAll('a.nav-item').forEach(a => {
     const label = a.textContent.trim();
     if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
+    if (label === 'Customers') a.setAttribute('href', 'customers.html');
     if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
     if (label === 'Stock Transfer') a.setAttribute('href', 'stock_operations.html?tab=transfers');
     if (label === 'Stock Count') a.setAttribute('href', 'stock_operations.html?tab=counts');
@@ -51,7 +52,7 @@ function injectCatalogueNavLink() {
   }
 
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });

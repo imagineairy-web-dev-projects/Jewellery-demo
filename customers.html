@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Management (CM-09) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="customers.html" class="nav-item active-parent">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="suppliers.html" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="files"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Sales &amp; CRM</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Customers (CM-09)</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">AS</div>
+            <div class="user-info">
+              <span class="user-name">Ananya Sen</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+
+        <!-- Role Banner (for View-only / BR-06 None) -->
+        <div id="cm09-role-banner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;font-size:13px;"></div>
+
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Customer Management</h1>
+            <span class="status-badge completed">Buyer Master</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;align-items:center;">
+            <button class="btn btn-outline" id="btn-simulate-merge" type="button" style="display:none;">
+              <i data-lucide="git-merge"></i>
+              <span>Simulate Merge Review</span>
+            </button>
+            <button class="btn btn-primary" id="btn-add-customer" type="button">
+              <i data-lucide="plus"></i>
+              <span>Add Customer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-total-customers">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Customers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="users"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-active-customers">
+            <div class="kpi-info">
+              <span class="kpi-label">Active Customers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-inactive-customers">
+            <div class="kpi-info">
+              <span class="kpi-label">Inactive Customers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container red">
+              <i data-lucide="pause-circle"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-registered-sales">
+            <div class="kpi-info">
+              <span class="kpi-label">Registered Sales (CM-10)</span>
+              <span class="kpi-value">₹0.00</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="indian-rupee"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Hero -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="customer-search-input" class="search-hero-input" placeholder="Search by Customer Name, Reference Code, Phone, Email, or City..." autocomplete="off">
+            <div class="filter-group" style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="chip-btn active" data-status-filter="ALL">All</button>
+              <button type="button" class="chip-btn" data-status-filter="Active">Active</button>
+              <button type="button" class="chip-btn" data-status-filter="Inactive">Inactive</button>
+            </div>
+          </div>
+          <div style="margin-top:6px;font-size:12px;color:#64748B;">
+            Walk-in counter sales do not require a Customer record (CR-003). <span id="customer-count-label" style="float:right;font-weight:500;">0 customers</span>
+          </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="layout-grid">
+
+          <!-- Left Column: Customer Directory Table -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="customers-table">
+                  <thead>
+                    <tr>
+                      <th class="col-barcode">Ref / ID</th>
+                      <th class="col-desc">Customer Name</th>
+                      <th class="col-purity">Phone / Email</th>
+                      <th class="col-category">City</th>
+                      <th class="col-category">Sales</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customers-table-body">
+                    <!-- Rendered dynamically by customers.js -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-empty-state" id="customers-empty-state" style="display:none;">
+                <p>No customers match your current search or filters.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Customer Profile Panel -->
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="customer-detail-card">
+              <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
+                <div style="width:48px;height:48px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#475569;">
+                  <i data-lucide="user-check"></i>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <span class="detail-barcode" id="detail-cust-code">—</span>
+                  <h2 class="detail-name" id="detail-cust-name" style="margin:2px 0;">Select a Customer</h2>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                    <span class="status-badge completed" id="detail-cust-status" style="display:none;">Active</span>
+                    <span id="detail-cust-location" style="font-size:12px;color:#64748B;">Org-wide</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="detail-empty-state" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
+                Click any customer row to view profile, composed sales/return history, and CM-12 balance visibility.
+              </div>
+
+              <div id="detail-cust-content" style="display:none;">
+                <div class="detail-specs-section">
+                  <h4 class="detail-section-title">Contact &amp; Buyer Profile</h4>
+                  <div class="specs-grid">
+                    <div class="spec-tile">
+                      <span class="tile-label">Contact Person</span>
+                      <span class="tile-value" id="detail-cust-contact">—</span>
+                    </div>
+                    <div class="spec-tile">
+                      <span class="tile-label">Phone</span>
+                      <span class="tile-value" id="detail-cust-phone">—</span>
+                    </div>
+                    <div class="spec-tile">
+                      <span class="tile-label">Email</span>
+                      <span class="tile-value" id="detail-cust-email" style="word-break:break-word;">—</span>
+                    </div>
+                    <div class="spec-tile">
+                      <span class="tile-label">Credit Limit (Provisional)</span>
+                      <span class="tile-value" id="detail-cust-credit-limit">Not set</span>
+                    </div>
+                  </div>
+                  <div style="margin-top:10px;font-size:12.5px;color:#334155;line-height:1.45;">
+                    <div><strong style="color:#64748B;font-weight:500;">Address:</strong> <span id="detail-cust-address">—</span></div>
+                    <div style="margin-top:4px;font-size:11.5px;color:#64748B;" id="detail-cust-audit">—</div>
+                  </div>
+                </div>
+
+                <hr class="summary-divider">
+
+                <!-- CR-006: Outstanding Balance Visibility (CM-12 sole source of truth) -->
+                <div style="margin-bottom:14px;">
+                  <h4 class="detail-section-title">Outstanding Balance (CM-12)</h4>
+                  <div id="detail-cust-balance-box" style="padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12.5px;color:#475569;">
+                    Unavailable — Not yet integrated (CM-12)
+                  </div>
+                </div>
+
+                <hr class="summary-divider">
+
+                <!-- CR-007: Composed Purchase & Return History -->
+                <div style="margin-bottom:14px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <h4 class="detail-section-title" style="margin:0;">Composed History (CM-10 / CM-12)</h4>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;text-align:center;">
+                      <div style="font-size:11px;color:#64748B;">Purchases</div>
+                      <div style="font-weight:700;font-size:14px;" id="detail-cust-sale-count">0</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;text-align:center;">
+                      <div style="font-size:11px;color:#64748B;">Returns</div>
+                      <div style="font-weight:700;font-size:14px;" id="detail-cust-return-count">0</div>
+                    </div>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;text-align:center;">
+                      <div style="font-size:11px;color:#64748B;">Net Spend</div>
+                      <div style="font-weight:700;font-size:13px;" id="detail-cust-total-spend">₹0.00</div>
+                    </div>
+                  </div>
+                  <div id="detail-cust-history-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+                </div>
+
+                <div class="action-buttons-stack" style="display:flex;gap:8px;">
+                  <button type="button" class="btn btn-outline" id="detail-btn-edit" style="flex:1;">Edit Customer</button>
+                  <button type="button" class="btn btn-outline" id="detail-btn-toggle" style="flex:1;">Deactivate</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Customer Modal -->
+  <div class="modal-overlay" id="customer-modal">
+    <div class="modal-card checkout-modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="customer-modal-title">Add Customer</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-cust-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="customer-form" class="modal-body" style="padding:24px;">
+        <div id="cust-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+
+        <div class="form-grid">
+          <div class="form-group col-6">
+            <label for="cust-name">Customer Name <span class="required">*</span></label>
+            <input type="text" id="cust-name" class="form-control" required placeholder="e.g. Sreemoyee Chatterjee">
+          </div>
+          <div class="form-group col-3">
+            <label for="cust-status">Status <span class="required">*</span></label>
+            <select id="cust-status" class="form-control">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="form-group col-3">
+            <label for="cust-code">Customer Ref</label>
+            <input type="text" id="cust-code" class="form-control" placeholder="Optional (e.g. C-021)">
+          </div>
+
+          <div class="form-group col-4">
+            <label for="cust-contact">Contact Person</label>
+            <input type="text" id="cust-contact" class="form-control" placeholder="Optional">
+          </div>
+          <div class="form-group col-4">
+            <label for="cust-phone">Phone</label>
+            <input type="text" id="cust-phone" class="form-control" placeholder="e.g. 9831200199">
+          </div>
+          <div class="form-group col-4">
+            <label for="cust-email">Email</label>
+            <input type="email" id="cust-email" class="form-control" placeholder="buyer@example.com">
+          </div>
+
+          <div class="form-group col-6">
+            <label for="cust-address">Address</label>
+            <input type="text" id="cust-address" class="form-control" placeholder="Street / Area">
+          </div>
+          <div class="form-group col-3">
+            <label for="cust-city">City</label>
+            <input type="text" id="cust-city" class="form-control" placeholder="e.g. Kolkata">
+          </div>
+          <div class="form-group col-3">
+            <label for="cust-pin">PIN</label>
+            <input type="text" id="cust-pin" class="form-control" placeholder="e.g. 700016">
+          </div>
+
+          <div class="form-group col-4">
+            <label for="cust-state">State</label>
+            <input type="text" id="cust-state" class="form-control" placeholder="e.g. West Bengal">
+          </div>
+          <div class="form-group col-4">
+            <label for="cust-location">Preferred Location</label>
+            <select id="cust-location" class="form-control">
+              <option value="">Org-wide (No preference)</option>
+            </select>
+          </div>
+          <div class="form-group col-4">
+            <label for="cust-credit-limit">Credit Limit (Provisional — CJ-35)</label>
+            <input type="number" id="cust-credit-limit" class="form-control" min="0" step="100" placeholder="Informational only">
+          </div>
+
+          <div class="form-group col-12">
+            <label for="cust-notes">Notes</label>
+            <textarea id="cust-notes" class="form-control" rows="2" placeholder="Optional buyer notes..."></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-cust-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-customer">Save Customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Soft Duplicate Merge Simulation Modal (WF-CM09-06 / BR-04) -->
+  <div class="modal-overlay" id="merge-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Simulate Duplicate Review (BR-04)</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-merge-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="merge-form" class="modal-body" style="padding:24px;">
+        <p style="font-size:12.5px;color:#475569;margin-bottom:12px;">
+          Scope A soft simulation only (CR-012): logs a BR-04 review note without rewriting historical sales or AR records.
+        </p>
+        <div id="merge-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+        <div class="form-group">
+          <label for="merge-source">Duplicate Record to Review</label>
+          <select id="merge-source" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="merge-target">Primary Record to Keep</label>
+          <select id="merge-target" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="merge-note">BR-04 Review Note</label>
+          <input type="text" id="merge-note" class="form-control" placeholder="e.g. Suspected duplicate reviewed; keep primary Active">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-merge-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Log Simulated Review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+
+  <!-- App Logic -->
+  <script src="sidebar.js"></script>
+  <script src="customers.js"></script>
+</body>
+</html>
