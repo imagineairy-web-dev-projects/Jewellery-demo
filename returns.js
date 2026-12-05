@@ -135,6 +135,14 @@
       };
       actions.appendChild(compBtn);
       actions.appendChild(cancelBtn);
+    } else if (st === 'Completed') {
+      const refLink = document.createElement('a');
+      refLink.className = 'btn btn-outline';
+      refLink.style.flex = '1';
+      refLink.style.textAlign = 'center';
+      refLink.href = 'payments.html?tab=refunds';
+      refLink.textContent = 'View Refund Details (CM-12)';
+      actions.appendChild(refLink);
     }
   }
 

@@ -20,7 +20,7 @@ Integrate modules through shared business state and transaction contracts withou
 
 - Before dependent module coding when contracts are unclear
 - After Frontend / Business Logic slices that touch `js/core/*`
-- When cross-module workflows (e.g. PO -> GRN -> inventory) are affected — noting CM-05 freeze
+- When cross-module workflows (e.g. PO -> GRN -> inventory) are affected — only for PO Approved specs
 
 ## Required inputs
 
@@ -41,7 +41,7 @@ Integrate modules through shared business state and transaction contracts withou
 ## Constraints
 
 - Antigravity owns final integration
-- Do not implement CM-05 posting changes while frozen
+- Do not implement changes for unapproved specs (e.g., CM-12 while awaiting PO approval)
 - Do not duplicate supplier/product/PO ledgers
 
 ## Expected output

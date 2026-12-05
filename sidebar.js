@@ -78,13 +78,48 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
+  // Ensure Accounts is a consistent dropdown across all pages
+  const accountsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => {
+    const sp = a.querySelector('span');
+    return sp && sp.textContent.trim() === 'Accounts';
+  });
+  if (accountsLink && accountsLink.parentElement && !accountsLink.parentElement.querySelector('.submenu')) {
+    if (!accountsLink.querySelector('.chevron-icon')) {
+      const chev = document.createElement('i');
+      chev.setAttribute('data-lucide', 'chevron-down');
+      chev.className = 'chevron-icon';
+      accountsLink.appendChild(chev);
+    }
+    const sub = document.createElement('ul');
+    sub.className = 'submenu';
+    sub.innerHTML = `
+      <li><a href="payments.html?tab=overview" class="submenu-item">Financial Overview</a></li>
+      <li><a href="payments.html?tab=payments" class="submenu-item">Payment Register</a></li>
+      <li><a href="payments.html?tab=receivables" class="submenu-item">Customer Receivables</a></li>
+      <li><a href="payments.html?tab=payables" class="submenu-item">Supplier Payables</a></li>
+      <li><a href="payments.html?tab=expenses" class="submenu-item">Expense Register</a></li>
+      <li><a href="payments.html?tab=refunds" class="submenu-item">Refund Register</a></li>
+      <li><a href="payments.html?tab=cash" class="submenu-item">Store Cash Summary</a></li>
+    `;
+    accountsLink.parentElement.appendChild(sub);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });
-    const activeLink = navUl.querySelector(`a[href="${currentFile}"]`);
-    if (activeLink) activeLink.classList.add('active-parent');
+    if (currentFile === 'payments.html' && accountsLink) {
+      accountsLink.classList.add('active-parent');
+      accountsLink.parentElement.classList.add('active-group');
+      const tabParam = new URLSearchParams(window.location.search).get('tab') || 'overview';
+      const subItem = accountsLink.parentElement.querySelector(`a[href="payments.html?tab=${tabParam}"]`);
+      if (subItem) subItem.classList.add('active');
+    } else {
+      const activeLink = navUl.querySelector(`a[href="${currentFile}"]`);
+      if (activeLink) activeLink.classList.add('active-parent');
+    }
   }
 }
 

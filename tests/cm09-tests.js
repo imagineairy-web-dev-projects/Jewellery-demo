@@ -132,17 +132,17 @@ runTest('4. Composed Purchase & Return History read model (AC-7, CR-007)', () =>
 });
 
 runTest('5. Outstanding balance visibility follows CM-12 sole source of truth (AC-8, CR-006)', () => {
-  // Default seed has cm12Integrated: false
+  // When CM-12 is integrated, returns numeric balance
+  const balAvail = BOP.transactions.getCustomerBalanceState('CUS-001');
+  assert.strictEqual(balAvail.available, true);
+  assert.strictEqual(typeof balAvail.balance, 'number');
+
+  // When CM-12 is not integrated, must not show unverified 0
+  BOP.updateState(draft => { draft.config.cm12Integrated = false; });
   const balUnavail = BOP.transactions.getCustomerBalanceState('CUS-001');
   assert.strictEqual(balUnavail.available, false);
   assert.strictEqual(balUnavail.balance, null);
   assert.ok(balUnavail.label.includes('Unavailable'), 'Must not show unverified 0 when CM-12 not integrated');
-
-  // When CM-12 is integrated, returns numeric balance
-  BOP.updateState(draft => { draft.config.cm12Integrated = true; });
-  const balAvail = BOP.transactions.getCustomerBalanceState('CUS-001');
-  assert.strictEqual(balAvail.available, true);
-  assert.strictEqual(typeof balAvail.balance, 'number');
 });
 
 runTest('6. Roles & permissions follow CJ-C3 (BR-07/BR-04 Ops, BR-06 None, Auditor View-only) (AC-9)', () => {

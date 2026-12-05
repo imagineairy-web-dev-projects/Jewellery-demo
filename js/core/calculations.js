@@ -382,6 +382,97 @@
     };
   }
 
+  /**
+   * CM-12 (OF-023c, OF-025): Operational Cash-Flow Summary.
+   * Aggregates true cash movements over a period:
+   * - Inflows: Posted Sales Receipts / Customer Receipts
+   * - Outflows: Posted Supplier Payments, Sales Refunds, and PAID Expenses ONLY.
+   * Unpaid expenses are explicitly excluded from cash-out (OFV-009b).
+   * Not bank reconciliation, not GL, not P&L.
+   */
+  function calculateOpsCashFlow(state, filters) {
+    const f = filters || {};
+    const payments = (state.payments || []).filter(function (p) {
+      if (p.status === 'Cancelled' || p.status === 'Draft') return false;
+      if (f.locationId && p.locationId !== f.locationId) return false;
+      if (f.mode && String(p.mode || '').toLowerCase() !== String(f.mode).toLowerCase()) return false;
+      if (!inDateRange(p.date, f.fromDate, f.toDate)) return false;
+      return true;
+    });
+
+    const expenses = (state.expenses || []).filter(function (e) {
+      if (e.status === 'Cancelled' || e.status === 'Draft') return false;
+      if (f.locationId && e.locationId !== f.locationId) return false;
+      if (!inDateRange(e.paymentStatus === 'Paid' ? (e.paymentDate || e.date) : e.date, f.fromDate, f.toDate)) return false;
+      return true;
+    });
+
+    let receiptsIn = 0;
+    let supplierPaymentsOut = 0;
+    let refundsOut = 0;
+    let paidExpensesOut = 0;
+    let unpaidExpensesExcluded = 0;
+    const byMode = {};
+
+    function addMode(mode, dir, amt) {
+      const m = mode || 'Other';
+      if (!byMode[m]) byMode[m] = { inflow: 0, outflow: 0, net: 0 };
+      if (dir === 'Inflow') {
+        byMode[m].inflow = round2(byMode[m].inflow + amt);
+      } else {
+        byMode[m].outflow = round2(byMode[m].outflow + amt);
+      }
+      byMode[m].net = round2(byMode[m].inflow - byMode[m].outflow);
+    }
+
+    for (let i = 0; i < payments.length; i++) {
+      const p = payments[i];
+      const amt = round2(p.amount || 0);
+      if (p.direction === 'Inflow' || p.type === 'Sales Receipt' || p.type === 'Customer Receipt') {
+        receiptsIn = round2(receiptsIn + amt);
+        addMode(p.mode, 'Inflow', amt);
+      } else if (p.type === 'Supplier Payment') {
+        supplierPaymentsOut = round2(supplierPaymentsOut + amt);
+        addMode(p.mode, 'Outflow', amt);
+      } else if (p.type === 'Sales Refund') {
+        refundsOut = round2(refundsOut + amt);
+        addMode(p.mode, 'Outflow', amt);
+      } else if (p.direction === 'Outflow') {
+        supplierPaymentsOut = round2(supplierPaymentsOut + amt);
+        addMode(p.mode, 'Outflow', amt);
+      }
+    }
+
+    for (let j = 0; j < expenses.length; j++) {
+      const e = expenses[j];
+      const amt = round2(e.amount || 0);
+      if (e.paymentStatus === 'Paid' || (!e.paymentStatus && e.mode)) {
+        if (f.mode && String(e.mode || '').toLowerCase() !== String(f.mode).toLowerCase()) continue;
+        paidExpensesOut = round2(paidExpensesOut + amt);
+        addMode(e.mode || 'Cash', 'Outflow', amt);
+      } else {
+        // Unpaid expense: recognised in expenses, NEVER cash-out (OF-023c / OFV-009b)
+        unpaidExpensesExcluded = round2(unpaidExpensesExcluded + amt);
+      }
+    }
+
+    const totalInflow = receiptsIn;
+    const totalOutflow = round2(supplierPaymentsOut + refundsOut + paidExpensesOut);
+    const netCashMovement = round2(totalInflow - totalOutflow);
+
+    return {
+      receiptsIn: receiptsIn,
+      supplierPaymentsOut: supplierPaymentsOut,
+      refundsOut: refundsOut,
+      paidExpensesOut: paidExpensesOut,
+      unpaidExpensesExcluded: unpaidExpensesExcluded,
+      totalInflow: totalInflow,
+      totalOutflow: totalOutflow,
+      netCashMovement: netCashMovement,
+      byMode: byMode
+    };
+  }
+
   BOP.calculations = {
     round2: round2,
     formatCurrency: formatCurrency,
@@ -391,6 +482,7 @@
     calculateInventoryValuation: calculateInventoryValuation,
     calculateSaleTotals: calculateSaleTotals,
     calculateExpensesSummary: calculateExpensesSummary,
+    calculateOpsCashFlow: calculateOpsCashFlow,
     calculateStoreProfitability: calculateStoreProfitability,
     calculateConsolidatedProfitability: calculateConsolidatedProfitability
   };

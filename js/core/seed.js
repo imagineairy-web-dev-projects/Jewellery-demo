@@ -586,24 +586,30 @@
     ];
 
     const payments = [
-      { id: 'PAY-001', paymentNumber: 'PAY-2026-0001', date: '2026-11-26', type: 'Supplier Payment', direction: 'Outflow', partyId: 'SUP-002', partyName: 'Jaipur Kundan House', referenceNumber: 'GRN-2026-0001', locationId: 'HEAD_OFFICE', mode: 'Bank Transfer', amount: 54768 },
-      { id: 'PAY-002', paymentNumber: 'PAY-2026-0002', date: '2026-12-01', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-001', partyName: 'Sreemoyee Chatterjee', referenceNumber: 'INV-2026-0001', locationId: 'LOC-ST-01', mode: 'UPI', amount: 4120 },
-      { id: 'PAY-003', paymentNumber: 'PAY-2026-0003', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-003', partyName: 'Indrani Basu', referenceNumber: 'INV-2026-0002', locationId: 'LOC-ST-01', mode: 'Card', amount: 4000 },
-      { id: 'PAY-004', paymentNumber: 'PAY-2026-0004', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-003', partyName: 'Indrani Basu', referenceNumber: 'INV-2026-0002', locationId: 'LOC-ST-01', mode: 'Cash', amount: 1665 },
-      { id: 'PAY-005', paymentNumber: 'PAY-2026-0005', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-002', partyName: 'Priyanka Saha', referenceNumber: 'INV-2026-0003', locationId: 'LOC-ST-02', mode: 'UPI', amount: 2513.2 },
-      { id: 'PAY-006', paymentNumber: 'PAY-2026-0006', date: '2026-12-03', type: 'Sales Receipt', direction: 'Inflow', partyId: null, partyName: 'Walk-in Customer', referenceNumber: 'INV-2026-0004', locationId: 'LOC-ST-03', mode: 'Cash', amount: 3471.1 },
-      { id: 'PAY-007', paymentNumber: 'PAY-2026-0007', date: '2026-12-03', type: 'Sales Refund', direction: 'Outflow', partyId: 'CUS-001', partyName: 'Sreemoyee Chatterjee', referenceNumber: 'RET-2026-0001', locationId: 'LOC-ST-01', mode: 'UPI', amount: 669.5 },
-      { id: 'PAY-008', paymentNumber: 'PAY-2026-0008', date: '2026-12-04', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-005', partyName: 'Arpita Mukherjee', referenceNumber: 'INV-2026-0005', locationId: 'LOC-ST-04', mode: 'Card', amount: 2472 }
+      { id: 'PAY-001', paymentNumber: 'PAY-2026-0001', date: '2026-11-26', type: 'Supplier Payment', direction: 'Outflow', partyId: 'SUP-002', partyName: 'Jaipur Kundan House', referenceNumber: 'GRN-2026-0001', locationId: 'HEAD_OFFICE', mode: 'Bank Transfer', amount: 54768, status: 'Posted', sourceModule: 'CM-12', recordedBy: 'Nandini Sen (BR-08)' },
+      { id: 'PAY-002', paymentNumber: 'PAY-2026-0002', date: '2026-12-01', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-001', partyName: 'Sreemoyee Chatterjee', referenceNumber: 'INV-2026-0001', locationId: 'LOC-ST-01', mode: 'UPI', amount: 4120, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' },
+      { id: 'PAY-003', paymentNumber: 'PAY-2026-0003', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-003', partyName: 'Indrani Basu', referenceNumber: 'INV-2026-0002', locationId: 'LOC-ST-01', mode: 'Card', amount: 4000, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' },
+      { id: 'PAY-004', paymentNumber: 'PAY-2026-0004', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-003', partyName: 'Indrani Basu', referenceNumber: 'INV-2026-0002', locationId: 'LOC-ST-01', mode: 'Cash', amount: 1665, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' },
+      { id: 'PAY-005', paymentNumber: 'PAY-2026-0005', date: '2026-12-02', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-002', partyName: 'Priyanka Saha', referenceNumber: 'INV-2026-0003', locationId: 'LOC-ST-02', mode: 'UPI', amount: 2513.2, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' },
+      { id: 'PAY-006', paymentNumber: 'PAY-2026-0006', date: '2026-12-03', type: 'Sales Receipt', direction: 'Inflow', partyId: null, partyName: 'Walk-in Customer', referenceNumber: 'INV-2026-0004', locationId: 'LOC-ST-03', mode: 'Cash', amount: 3471.1, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' },
+      { id: 'PAY-007', paymentNumber: 'PAY-2026-0007', date: '2026-12-03', type: 'Sales Refund', direction: 'Outflow', partyId: 'CUS-001', partyName: 'Sreemoyee Chatterjee', referenceNumber: 'RET-2026-0001', originalInvoiceNumber: 'INV-2026-0001', locationId: 'LOC-ST-01', mode: 'UPI', amount: 669.5, status: 'Posted', sourceModule: 'CM-12', revenueAdjustment: 0, refundDetails: { returnNumber: 'RET-2026-0001', invoiceNumber: 'INV-2026-0001', isCashMovementOnly: true }, recordedBy: 'Nandini Sen (BR-08)' },
+      { id: 'PAY-008', paymentNumber: 'PAY-2026-0008', date: '2026-12-04', type: 'Sales Receipt', direction: 'Inflow', partyId: 'CUS-005', partyName: 'Arpita Mukherjee', referenceNumber: 'INV-2026-0005', locationId: 'LOC-ST-04', mode: 'Card', amount: 2472, status: 'Posted', sourceModule: 'CM-10', recordedBy: 'Rohan Chatterjee (BR-07)' }
+    ];
+
+    const supplierPayables = [
+      { id: 'SPAY-2026-0001', payableNumber: 'SPAY-2026-0001', date: '2026-11-25', supplierId: 'SUP-002', supplierName: 'Jaipur Kundan House', grnId: 'GRN-001', grnNumber: 'GRN-2026-0001', amount: 54768, status: 'Posted', sourceModule: 'CM-05', perUnitBasisConfirmed: true, recordedBy: 'System (CM-05 -> CM-12)' },
+      { id: 'SPAY-2026-0002', payableNumber: 'SPAY-2026-0002', date: '2026-11-30', supplierId: 'SUP-003', supplierName: 'Rajkot Brass & Plating Works', grnId: 'GRN-002', grnNumber: 'GRN-2026-0002', amount: 13522, status: 'Posted', sourceModule: 'CM-05', perUnitBasisConfirmed: true, recordedBy: 'System (CM-05 -> CM-12)' }
     ];
 
     const expenses = [
-      { id: 'EXP-001', expenseNumber: 'EXP-2026-0001', date: '2026-12-01', scope: 'Store', locationId: 'LOC-ST-01', locationName: 'Park Street Store', category: 'Packaging', description: 'Velvet jewellery pouches & branded bags', amount: 850, mode: 'Cash', recordedBy: 'Ananya Sen' },
-      { id: 'EXP-002', expenseNumber: 'EXP-2026-0002', date: '2026-12-01', scope: 'Store', locationId: 'LOC-ST-01', locationName: 'Park Street Store', category: 'Utilities', description: 'Display lighting & electricity bill', amount: 1200, mode: 'UPI', recordedBy: 'Ananya Sen' },
-      { id: 'EXP-003', expenseNumber: 'EXP-2026-0003', date: '2026-12-02', scope: 'Store', locationId: 'LOC-ST-02', locationName: 'Salt Lake Store', category: 'Maintenance', description: 'Glass showcase cleaning & hinge repair', amount: 450, mode: 'Cash', recordedBy: 'Sourav Chatterjee' },
-      { id: 'EXP-004', expenseNumber: 'EXP-2026-0004', date: '2026-12-02', scope: 'Store', locationId: 'LOC-ST-03', locationName: 'Gariahat Store', category: 'Packaging', description: 'Gift boxes & barcode hang-tags', amount: 620, mode: 'UPI', recordedBy: 'Rituparna Das' },
-      { id: 'EXP-005', expenseNumber: 'EXP-2026-0005', date: '2026-12-03', scope: 'Store', locationId: 'LOC-ST-04', locationName: 'New Town Store', category: 'Transport', description: 'Local courier for display stands', amount: 380, mode: 'Cash', recordedBy: 'Arjun Mukherjee' },
-      { id: 'EXP-006', expenseNumber: 'EXP-2026-0006', date: '2026-12-01', scope: 'Head Office', locationId: 'HEAD_OFFICE', locationName: 'Head Office', category: 'Marketing', description: 'Winter wedding social media campaign', amount: 2400, mode: 'Bank Transfer', recordedBy: 'Kaushik Mitra' },
-      { id: 'EXP-007', expenseNumber: 'EXP-2026-0007', date: '2026-12-02', scope: 'Head Office', locationId: 'HEAD_OFFICE', locationName: 'Head Office', category: 'Transport', description: 'Central warehouse inter-store van hire', amount: 1100, mode: 'Bank Transfer', recordedBy: 'Debashis Roy' }
+      { id: 'EXP-001', expenseNumber: 'EXP-2026-0001', date: '2026-12-01', scope: 'Store', locationId: 'LOC-ST-01', locationName: 'Park Street Store', category: 'Packaging', description: 'Velvet jewellery pouches & branded bags', amount: 850, status: 'Posted', paymentStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-01', recordedBy: 'Ananya Sen', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-01', actor: 'Ananya Sen', at: '2026-12-01' }] },
+      { id: 'EXP-002', expenseNumber: 'EXP-2026-0002', date: '2026-12-01', scope: 'Store', locationId: 'LOC-ST-01', locationName: 'Park Street Store', category: 'Utilities', description: 'Display lighting & electricity bill', amount: 1200, status: 'Posted', paymentStatus: 'Paid', mode: 'UPI', paymentDate: '2026-12-01', recordedBy: 'Ananya Sen', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'UPI', paymentDate: '2026-12-01', actor: 'Ananya Sen', at: '2026-12-01' }] },
+      { id: 'EXP-003', expenseNumber: 'EXP-2026-0003', date: '2026-12-02', scope: 'Store', locationId: 'LOC-ST-02', locationName: 'Salt Lake Store', category: 'Maintenance', description: 'Glass showcase cleaning & hinge repair', amount: 450, status: 'Posted', paymentStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-02', recordedBy: 'Sourav Chatterjee', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-02', actor: 'Sourav Chatterjee', at: '2026-12-02' }] },
+      { id: 'EXP-004', expenseNumber: 'EXP-2026-0004', date: '2026-12-02', scope: 'Store', locationId: 'LOC-ST-03', locationName: 'Gariahat Store', category: 'Packaging', description: 'Gift boxes & barcode hang-tags', amount: 620, status: 'Posted', paymentStatus: 'Paid', mode: 'UPI', paymentDate: '2026-12-02', recordedBy: 'Rituparna Das', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'UPI', paymentDate: '2026-12-02', actor: 'Rituparna Das', at: '2026-12-02' }] },
+      { id: 'EXP-005', expenseNumber: 'EXP-2026-0005', date: '2026-12-03', scope: 'Store', locationId: 'LOC-ST-04', locationName: 'New Town Store', category: 'Transport', description: 'Local courier for display stands', amount: 380, status: 'Posted', paymentStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-03', recordedBy: 'Arjun Mukherjee', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'Cash', paymentDate: '2026-12-03', actor: 'Arjun Mukherjee', at: '2026-12-03' }] },
+      { id: 'EXP-006', expenseNumber: 'EXP-2026-0006', date: '2026-12-01', scope: 'Head Office', locationId: 'HEAD_OFFICE', locationName: 'Head Office', category: 'Marketing', description: 'Winter wedding social media campaign', amount: 2400, status: 'Posted', paymentStatus: 'Paid', mode: 'Bank Transfer', paymentDate: '2026-12-01', recordedBy: 'Kaushik Mitra', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'Bank Transfer', paymentDate: '2026-12-01', actor: 'Kaushik Mitra', at: '2026-12-01' }] },
+      { id: 'EXP-007', expenseNumber: 'EXP-2026-0007', date: '2026-12-02', scope: 'Head Office', locationId: 'HEAD_OFFICE', locationName: 'Head Office', category: 'Transport', description: 'Central warehouse inter-store van hire', amount: 1100, status: 'Posted', paymentStatus: 'Paid', mode: 'Bank Transfer', paymentDate: '2026-12-02', recordedBy: 'Debashis Roy', auditHistory: [{ action: 'CREATED', toStatus: 'Paid', mode: 'Bank Transfer', paymentDate: '2026-12-02', actor: 'Debashis Roy', at: '2026-12-02' }] },
+      { id: 'EXP-008', expenseNumber: 'EXP-2026-0008', date: '2026-12-04', scope: 'Store', locationId: 'LOC-ST-01', locationName: 'Park Street Store', category: 'Utilities', description: 'Monthly internet & POS broadband bill (Unpaid)', amount: 950, status: 'Posted', paymentStatus: 'Unpaid', mode: null, paymentDate: null, recordedBy: 'Nandini Sen', auditHistory: [{ action: 'CREATED', toStatus: 'Unpaid', mode: null, paymentDate: null, actor: 'Nandini Sen', at: '2026-12-04' }] }
     ];
 
     const barcodeRecords = [
@@ -652,8 +658,13 @@
         barcodePrefix: 'CJ890',
         lowStockDefaultThreshold: 5,
         poApprovalThreshold: 25000,
+        expenseApprovalThreshold: 10000,
+        refundApprovalThreshold: 5000,
+        supplierPaymentApprovalThreshold: 25000,
+        paymentModes: ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'],
         sodMode: 'Standard',
-        cm12Integrated: false
+        cm12Integrated: true,
+        grnContributesPayable: true
       },
       pricingPolicy: {
         normalDiscountLimitPct: 15,
@@ -675,7 +686,8 @@
         'HOLD-2026': 0,
         'RET-2026': 1,
         'PAY-2026': 8,
-        'EXP-2026': 7,
+        'EXP-2026': 8,
+        'SPAY-2026': 2,
         'ACT': 8,
         'BC': 2,
         'MOV': 5,
@@ -706,6 +718,7 @@
       priceHistory: [],
       salesReturns: salesReturns,
       payments: payments,
+      supplierPayables: supplierPayables,
       expenses: expenses,
       activityHistory: activityHistory,
       notifications: []

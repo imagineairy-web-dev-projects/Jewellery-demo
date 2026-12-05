@@ -176,8 +176,14 @@ test('8. Preserve supplier history (POs and GRNs remain readable)', () => {
 
 test('9. getSupplierBalanceState() returns unavailable state when CM-12 is not integrated (cm12Integrated === false)', () => {
   BOP.resetDemoData();
-  assert.strictEqual(BOP.getState().config.cm12Integrated, false);
+  // When CM-12 is integrated, returns numeric balance
+  assert.strictEqual(BOP.getState().config.cm12Integrated, true);
+  const balAvail = BOP.transactions.getSupplierBalanceState('SUP-002');
+  assert.strictEqual(balAvail.available, true);
+  assert.strictEqual(typeof balAvail.balance, 'number');
 
+  // When CM-12 is not integrated, returns explicit Unavailable (never unverified 0)
+  BOP.updateState(draft => { draft.config.cm12Integrated = false; });
   const bal = BOP.transactions.getSupplierBalanceState('SUP-002');
   assert.strictEqual(bal.available, false);
   assert.strictEqual(bal.balance, null);

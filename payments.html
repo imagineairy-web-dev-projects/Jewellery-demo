@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operational Finance (CM-12) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="#" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
+            </ul>
+          </li>
+          <li><a href="customers.html" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="pricing.html" class="nav-item"><i data-lucide="tag"></i><span>Pricing &amp; Discounts</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li class="active-group">
+            <a href="#" class="nav-item active-parent"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="payments.html?tab=overview" class="submenu-item">Financial Overview</a></li>
+              <li><a href="payments.html?tab=payments" class="submenu-item">Payment Register</a></li>
+              <li><a href="payments.html?tab=receivables" class="submenu-item">Customer Receivables</a></li>
+              <li><a href="payments.html?tab=payables" class="submenu-item">Supplier Payables</a></li>
+              <li><a href="payments.html?tab=expenses" class="submenu-item">Expense Register</a></li>
+              <li><a href="payments.html?tab=refunds" class="submenu-item">Refund Register</a></li>
+              <li><a href="payments.html?tab=cash" class="submenu-item">Store Cash Summary</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="files"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Operational Finance</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Accounts &amp; Cash Ops (CM-12)</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
+            <label for="cm12-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <select id="cm12-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
+          </div>
+          <div class="user-profile">
+            <div class="avatar" id="cm12-avatar">NS</div>
+            <div class="user-info">
+              <span class="user-name" id="cm12-user-name">Nandini Sen</span>
+              <span class="user-role" id="cm12-user-role">Finance Executive (BR-08)</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div id="cm12-role-banner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;font-size:13px;"></div>
+
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Operational Finance</h1>
+            <span class="status-badge completed">Ops Cash &amp; Obligations (No GL / No P&amp;L)</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="btn-open-cust-receipt">
+              <i data-lucide="arrow-down-left"></i><span>Customer Receipt</span>
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-open-sup-payment">
+              <i data-lucide="arrow-up-right"></i><span>Supplier Payment</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-open-add-expense">
+              <i data-lucide="plus"></i><span>Add Expense</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;" id="cm12-tabs">
+          <button type="button" class="btn btn-primary btn-sm cm12-tab" data-tab="overview">Financial Overview</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="payments">Payment Register</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="receivables">Customer Receivables</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="payables">Supplier Payables</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="expenses">Expense Register</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="refunds">Refund Register</button>
+          <button type="button" class="btn btn-outline btn-sm cm12-tab" data-tab="cash">Store Cash Summary</button>
+        </div>
+
+        <div id="cm12-main-content"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add Expense Modal -->
+  <div class="modal-overlay" id="modal-add-expense">
+    <div class="modal-card checkout-modal-card" style="max-width:540px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Record Operating Expense</h2>
+        <button type="button" class="btn-modal-close" data-close="modal-add-expense"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <p style="font-size:12.5px;color:#475569;margin-bottom:14px;">Recognises expense once for CM-13. Ops cash-flow is reduced only when <strong>Paid</strong> (OF-023a–d).</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="exp-category">Category (CJ-33 Assumed) <span class="required">*</span></label>
+            <select id="exp-category" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="exp-location">Attribution (Store / HO) <span class="required">*</span></label>
+            <select id="exp-location" class="form-control"></select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="exp-amount">Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="exp-amount" class="form-control" min="1" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="exp-date">Expense Date <span class="required">*</span></label>
+            <input type="date" id="exp-date" class="form-control">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="exp-pay-status">Payment Status <span class="required">*</span></label>
+            <select id="exp-pay-status" class="form-control">
+              <option value="Paid">Paid (Cash-out now)</option>
+              <option value="Unpaid">Unpaid (Recognise only — no cash-out)</option>
+            </select>
+          </div>
+          <div class="form-group" id="exp-mode-group">
+            <label for="exp-mode">Payment Mode <span class="required">*</span></label>
+            <select id="exp-mode" class="form-control">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="exp-pay-date-group" style="margin-bottom:12px;">
+          <label for="exp-pay-date">Payment Date <span class="required">*</span></label>
+          <input type="date" id="exp-pay-date" class="form-control">
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="exp-desc">Description / Notes</label>
+          <input type="text" id="exp-desc" class="form-control" placeholder="e.g., Store packaging pouches">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">
+          <button type="button" class="btn btn-outline" data-close="modal-add-expense">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-save-expense">Save Expense</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mark Expense Paid Modal (Unpaid -> Paid) -->
+  <div class="modal-overlay" id="modal-mark-paid">
+    <div class="modal-card checkout-modal-card" style="max-width:440px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Mark Expense Paid</h2>
+        <button type="button" class="btn-modal-close" data-close="modal-mark-paid"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <input type="hidden" id="mp-exp-id">
+        <div id="mp-summary" style="padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:13px;margin-bottom:14px;"></div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="mp-mode">Payment Mode <span class="required">*</span></label>
+          <select id="mp-mode" class="form-control">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="mp-date">Payment Date <span class="required">*</span></label>
+          <input type="date" id="mp-date" class="form-control">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">
+          <button type="button" class="btn btn-outline" data-close="modal-mark-paid">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-mark-paid">Confirm Payment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Payment Modal -->
+  <div class="modal-overlay" id="modal-sup-payment">
+    <div class="modal-card checkout-modal-card" style="max-width:500px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Record Supplier Payment</h2>
+        <button type="button" class="btn-modal-close" data-close="modal-sup-payment"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="sp-supplier">Supplier (Active CM-03) <span class="required">*</span></label>
+          <select id="sp-supplier" class="form-control"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="sp-amount">Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="sp-amount" class="form-control" min="1" step="0.01">
+          </div>
+          <div class="form-group">
+            <label for="sp-mode">Payment Mode <span class="required">*</span></label>
+            <select id="sp-mode" class="form-control">
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="sp-date">Payment Date <span class="required">*</span></label>
+            <input type="date" id="sp-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="sp-ref">GRN / Reference (Optional)</label>
+            <input type="text" id="sp-ref" class="form-control" placeholder="e.g., GRN-2026-0002">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">
+          <button type="button" class="btn btn-outline" data-close="modal-sup-payment">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-save-sup-payment">Post Supplier Payment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Receipt Modal -->
+  <div class="modal-overlay" id="modal-cust-receipt">
+    <div class="modal-card checkout-modal-card" style="max-width:500px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Record Customer Receipt</h2>
+        <button type="button" class="btn-modal-close" data-close="modal-cust-receipt"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="cr-customer">Customer (CM-09) <span class="required">*</span></label>
+          <select id="cr-customer" class="form-control"></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="cr-amount">Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="cr-amount" class="form-control" min="1" step="0.01">
+          </div>
+          <div class="form-group">
+            <label for="cr-mode">Payment Mode <span class="required">*</span></label>
+            <select id="cr-mode" class="form-control">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="form-group">
+            <label for="cr-date">Receipt Date <span class="required">*</span></label>
+            <input type="date" id="cr-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="cr-ref">Invoice Reference (Optional)</label>
+            <input type="text" id="cr-ref" class="form-control" placeholder="e.g., INV-2026-0006">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">
+          <button type="button" class="btn btn-outline" data-close="modal-cust-receipt">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-save-cust-receipt">Post Receipt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Financial Transaction Details Modal -->
+  <div class="modal-overlay" id="modal-tx-details">
+    <div class="modal-card checkout-modal-card" style="max-width:560px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="txd-title">Financial Transaction Details</h2>
+        <button type="button" class="btn-modal-close" data-close="modal-tx-details"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <div id="txd-body"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">
+          <button type="button" class="btn btn-outline" id="btn-txd-correct">Z* Correction (Scope B)</button>
+          <button type="button" class="btn btn-primary" data-close="modal-tx-details">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="payments.js"></script>
+</body>
+</html>

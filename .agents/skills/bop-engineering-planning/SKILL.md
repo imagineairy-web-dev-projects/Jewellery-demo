@@ -26,7 +26,7 @@ Plan implementation and agent delegation from an approved module specification.
 - Approved spec path
 - Scope Matrix obligations for the module
 - Dependency / shared-contract notes
-- Current freeze list (CM-05 frozen until approved)
+- Current unapproved/blocked specs in `BOP-PROJECT-CONTROL.md` (e.g., CM-12)
 
 ## Execution procedure
 
@@ -36,14 +36,13 @@ Plan implementation and agent delegation from an approved module specification.
 4. Sequence tasks (foundation -> UI -> transactions -> integration -> QA).
 5. List integration risks and Open clarifications that constrain demos.
 6. Define QA expectations (suites + browser scenarios).
-7. Publish plan for Engineering Lead sign-off.
-8. Automatically update `docs/governance/BOP-PROJECT-CONTROL.md` (Section C `Scope A impl status` -> `Implementation Planned` and Section H `Agent Activity`).
+7. Publish plan for Engineering Lead sign-off (defer `BOP-PROJECT-CONTROL.md` update to final implementation/QA completion unless an exceptional governance event requires an earlier update).
 
 ## Constraints
 
 - No coding in this skill
 - No scope expansion
-- Respect CM-05 freeze
+- Respect unapproved-spec blocks (check `BOP-PROJECT-CONTROL.md`)
 
 ## Expected output
 

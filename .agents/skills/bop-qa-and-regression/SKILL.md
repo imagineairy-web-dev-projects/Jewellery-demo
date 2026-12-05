@@ -36,7 +36,7 @@ Test modules and business workflows; record evidence for the completion report.
 4. Run or smoke regression on adjacent approved modules.
 5. Check persistence/reset if in scope.
 6. Record **only** what was run in the completion report template (`docs/governance/REPORTING-TEMPLATES.md`).
-7. Automatically update `docs/governance/BOP-PROJECT-CONTROL.md` (Section C `QA evidence` and `Scope A impl status`, plus Section F if risks/issues changed) with the recorded results.
+7. Update `docs/governance/BOP-PROJECT-CONTROL.md` once at final implementation and QA completion (Section C `QA evidence` and `Scope A impl status`, plus Section F if risks/issues changed) with the recorded results.
 
 ## Constraints
 

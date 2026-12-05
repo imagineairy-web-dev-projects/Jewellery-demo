@@ -5,7 +5,7 @@ Portable instructions for running specialised engineering roles without native A
 ## 1. Start a task
 
 1. Confirm the module’s **specification is Product Owner Approved** (see `BOP-PROJECT-CONTROL.md`).
-2. If the module is **CM-05**, stop — implementation is frozen until spec approval.
+2. If the module’s spec is not PO Approved (e.g. **CM-12**), stop — implementation is not authorised.
 3. Copy or `@`-attach:
    - One **agent** playbook from `agents/`
    - One **skill** playbook from `skills/`
@@ -24,9 +24,7 @@ Portable instructions for running specialised engineering roles without native A
 
 ## 3. Current authorised work
 
-- **CM-02:** acceptance track (QA evidence + independent review → PO)
-- **CM-03 / CM-04:** implementation against approved specs
-- **CM-05:** specification by Cursor only; **no AG feature implementation**
+Check `docs/governance/BOP-PROJECT-CONTROL.md` for live module status (CM-01–CM-10 are PO Accepted including CM-05; CM-11 is Acceptance Pending; CM-12 is awaiting PO Approval and not authorised for implementation).
 
 ## 4. Finish a task
 

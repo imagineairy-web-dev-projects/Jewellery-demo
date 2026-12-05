@@ -6,8 +6,8 @@
 **Audience:** Product Owner, UX, Engineering (Antigravity), QA  
 **Role:** Product Strategist  
 **Date:** 5 December 2026  
-**Status:** Ready for Product Owner Review — **NOT Product Owner Approved**  
-**Revision note:** Spec Reviewer Major + Minors closed (5 December 2026): §13.1 consume-side Assumed **minimum payloads** (mirror CM-10; OFV-001 points here); §11.1–§11.5 = CJ-C1 §9 maps / §11.6 = coordination only; AC4 CM-12-observable no second revenue cut; refund Appr locus (CM-10 capture / CM-12 execute); Scope A no silent overwrite vs Scope B Z\*; CM-04 optional upstream of CM-05→payable. Spec Reviewer **Pass with notes**. **Not Product Owner Approved.** **Implementation not authorised.** **Approved CM-01–CM-11 bodies and CJ-C\* governors were not amended.** No application code.
+**Status:** Product Owner Approved (5 December 2026)  
+**Revision note:** Final pre-PO clarification (5 December 2026): (1) GRN→payable multiplies **per-unit** receipt cost × (Accepted+Damaged+Hold) — not an already-extended line total; numerical example under **OF-012a**; (2) **Unpaid→Paid** expense transition posts cash-out **once**, records mode/date/actor/audit, does **not** re-recognise expense. Spec Reviewer re-review **Pass with notes**; cosmetic Minors closed. Prior expense≠cash and GRN→payable refinements retained. **Product Owner Approved 5 December 2026** (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes; refinements closed). CM-12 implementation authorised (Implementation Planned). **Approved CM-01–CM-11 bodies and CJ-C\* governors were not amended.** No application code.
 
 **Purpose:** Define implementation-ready business requirements for **operational money movement and obligations** — payment receipts, customer receivables, supplier payables and payments, cash refunds, expenses, and operational cash-flow views — without becoming a general-ledger suite, owning inventory cost/valuation, or owning store P&L formulas.
 
@@ -132,8 +132,9 @@ It answers: *What money moved, what is still owed by customers or to suppliers, 
 | **Customer receivable** | Operational outstanding customer balance (sole SoT for CM-09 panel) |
 | **Supplier payable** | Operational outstanding supplier balance (sole SoT for CM-03 panel) |
 | **Refund** | Cash returned to a customer from return or over-payment — cash movement record; Refund Details / Refund Register |
-| **Expense** | Operating cost against store or head office (not COGS) |
-| **Ops cash-flow view** | Period aggregation of receipts, supplier payments, refunds, expenses — management view, not bank recon |
+| **Expense** | Operating-cost **recognition** against store or head office (not COGS; not automatically a cash movement) |
+| **Expense payment fields (Scope A)** | When status = **Paid**: payment mode + payment date on the **same expense record** (cash-out fact) — **not** a separate expense-payment document / AP engine |
+| **Ops cash-flow view** | Period aggregation of **cash movements** (receipts, supplier payments, refunds, **Paid** expense cash-outs) — management view, not bank recon; **Unpaid** expenses excluded |
 
 ### 4.2 Consumes (does not own)
 
@@ -200,7 +201,7 @@ It answers: *What money moved, what is still owed by customers or to suppliers, 
 | **Customer Receivables** | Required (basic) | Outstanding view by customer; links to sale/receipt; **no** credit-account product while CJ-27 Open |
 | **Supplier Payables** | Required (basic) | Outstanding view by supplier; obligation from configured GRN contribution |
 | **Supplier Payments** | Required (basic) | Record payment reducing payable |
-| **Expense Register / Add Expense** | Required | Store and HO expenses; categories (**CJ-33 Assumed**) |
+| **Expense Register / Add Expense** | Required | Store and HO expense recognition; payment status Unpaid/Paid; categories (**CJ-33 Assumed**); no expense-AP engine |
 | **Store Cash / Payment Summary** | Required | Period cash in/out by mode / store — ops view |
 | **Refund Register / Refund Details** | Required | Cash refunds linked to returns (Blueprint M10 Refund Details lives here) |
 | **Financial Transaction Details** | Required | Drill into receipt / payment / refund / expense |
@@ -250,25 +251,44 @@ Authorised user (BR-08 FinOps; Appr if above threshold)
 
 Maps to **this spec §11.3** (Record Supplier Payment).
 
-### WF-CM12-04 Record expense
+### WF-CM12-04 Record expense (recognition; optional pay at create)
 
 ```
 Authorised user (BR-08 FinOps; BR-04 expense* per matrix; Appr if above threshold)
-→ Add Expense: category (CJ-33 Assumed), amount, store or HO attribution, date, notes
-→ Save; Expense Register lists entry
-→ Do NOT treat as inventory cost / COGS
+→ Add Expense: category (CJ-33 Assumed), amount, store or HO attribution, expense date, notes
+→ Set payment status: Unpaid OR Paid
+   - If Paid at create: capture payment mode + payment date (required); cash-out once
+   - If Unpaid: do NOT require payment mode/date; do NOT post a cash movement
+→ Save; Expense Register lists entry (recognition fact for CM-13 — once)
+→ Ops cash-flow includes this expense ONLY when Paid (cash-out)
+→ Do NOT treat as inventory cost / COGS; do NOT invent expense-payables / AP engine
 → HO → store allocation method remains Open (CJ-32) — record attribution only
 ```
 
 Maps to **this spec §11.4** (Record Expense).
 
+### WF-CM12-04a Mark Unpaid expense as Paid (subsequent payment)
+
+```
+Authorised user opens an existing Posted expense with payment status = Unpaid
+→ Mark Paid: capture payment mode + payment date (required)
+→ Record actor (who) and when; append audit history (Unpaid → Paid)
+→ Post ops cash-out **exactly once** for this expense amount
+→ Do NOT create a second expense recognition / do NOT double-feed CM-13 expense amount
+→ Reject if already Paid (no second cash-out)
+```
+
+Maps to **this spec §11.4** (Record Expense — payment-status transition) + **OF-023d**.
+
 ### WF-CM12-05 Recognise supplier payable from GRN (configured)
 
 ```
-CM-05 Completes GRN (receipt costs recorded for CM-07)
-→ CM-12 recognises / increases Supplier payable obligation as configured [Assumed basic]
+CM-05 Completes GRN (per-unit receipt costs + Accepted/Damaged/Hold qty posted to CM-07)
+→ CM-12 recognises / increases Supplier payable once per GRN completion [Assumed Scope A amount — §11.5 / OF-012a]
+→ Amount = Σ over GRN lines of (per-unit receipt cost × qty in Accepted + Damaged + Hold as posted)
+   — NOT (already-extended line total × qty)
 → CM-03 outstanding panel reads CM-12 balance (never unverified 0)
-→ CM-05 does not store a payables ledger
+→ CM-05 does not store a payables ledger; no supplier invoice-matching engine
 ```
 
 Maps to **this spec §11.5** (Recognise Supplier Payable Obligation).
@@ -278,7 +298,8 @@ Maps to **this spec §11.5** (Recognise Supplier Payable Obligation).
 ```
 Authorised viewer (per CJ-C3)
 → Open Customer Receivables / Supplier Payables / Store Cash Summary / Financial Overview
-→ Inspect outstanding and period movements
+→ Inspect outstanding and period cash movements
+→ Unpaid expenses visible on Expense Register / Overview expense facts — NOT as cash-out in Store Cash Summary
 → Drill to Financial Transaction Details
 → No GL journals; no bank recon; no invented credit-sale screens
 ```
@@ -329,6 +350,7 @@ Blueprint M12 (+ M10 Refund Details ownership) names are authoritative for Scope
 | **OF-010** | **CM-09** displays customer outstanding from **CM-12 only**, or explicit **Unavailable / Not yet integrated** — never unverified **0** as confirmed balance. |
 | **OF-011** | **CM-03** displays supplier outstanding from **CM-12 only**, or explicit unavailable — never unverified **0**. |
 | **OF-012** | **CM-05** may **contribute** supplier payable obligation on Completed GRN; CM-05 does **not** own the payables ledger. |
+| **OF-012a** | **Assumed Scope A GRN→payable amount (**[Assumed]** / Provisional):** On each Completed GRN that contributes obligation, payable increase = Σ over GRN lines of (**per-unit receipt cost** × **qty posted for that line to Available (Accepted) + Damaged + Hold**). The cost factor is the **per-unit** receipt-cost value recorded on the Completed CM-05 GRN line (or equivalent unit rate derived for that line) — **not** an already-extended line total (unit cost × qty already multiplied). When CM-05 split is unused, qty = qty received posted to Available. Authoritative amount/qty source = **Completed CM-05 GRN receipt facts** (not PO price, not later CM-07 revaluation). **Damaged** and **Hold** qty still increase payable under this Assumed (goods received from supplier) unless a later Open policy closes otherwise. Idempotent once per GRN completion. **Do not invent** supplier invoice-matching, three-way match, or debit-note engines. **Numerical example (acceptance):** Line A — per-unit receipt cost ₹100; Accepted 7, Damaged 2, Hold 1 → payable for line = 100 × (7+2+1) = **₹1,000**. If the GRN already shows an extended line total of ₹1,000, CM-12 must **not** compute 1,000 × 10. |
 | **OF-013** | Supplier **payment terms and advances** depth remains **Open** (**CJ-34**). Scope A supports **basic** payables and payments only — do not invent advance engines as closed law. |
 | **OF-014** | Payment modes are configurable (cash, card, UPI, bank, other). **Old-gold / scrap exchange** modes are **forbidden**. |
 | **OF-015** | **Split payments** (multiple modes on one sale) are supported in Scope A. |
@@ -340,8 +362,12 @@ Blueprint M12 (+ M10 Refund Details ownership) names are authoritative for Scope
 | **OF-021** | **BR-08** may **execute** refunds; the same Finance user must not also supply the independent approval for that refund when SoD requires one. |
 | **OF-022** | Above-threshold **expense** and **exceptional financial corrections** require Appr per CJ-C3; corrections are audited — **no silent overwrite** of completed finance documents. |
 | **OF-023** | Expense categories follow **CJ-33 Assumed** demo set (rent, salaries ops, utilities, packaging, transport, marketing, maintenance, other) until confirmed. |
+| **OF-023a** | **Expense recognition ≠ cash movement:** Recording an expense creates an operating-cost fact (CM-12 owns the expense; **CM-13** owns P&L formulas that consume it). It does **not** by itself reduce ops cash. |
+| **OF-023b** | Scope A expense **payment status** ∈ {**Unpaid**, **Paid**}. **Paid** requires **payment mode** + **payment date**. **Unpaid** forbids inventing an expense-payables / AP sub-ledger engine — unpaid is a status on the expense record only. |
+| **OF-023c** | Ops **cash-flow summary** includes expense cash-out **only for Paid** expenses (and other true cash movements: receipts, supplier payments, refunds). **Unpaid** expenses must **not** reduce the operational cash-flow summary. |
+| **OF-023d** | **Unpaid → Paid transition:** An already-recognised **Unpaid** Posted expense may later be marked **Paid** on the **same** expense record. Required: payment mode, payment date, actor (who), when. Append audit history of the status change. Post ops **cash-out exactly once**. Do **not** create a second expense recognition or second CM-13 expense amount. Reject transition if already **Paid** (no duplicate cash-out). Still **not** an expense-AP engine. |
 | **OF-024** | HO vs store expense **attribution** is recorded in Scope A; **allocation method** into store P&L remains **Open** (**CJ-32**) — do not invent a silent allocation formula as closed law. |
-| **OF-025** | Ops **cash-flow view** aggregates recorded movements over a period — **not** bank reconciliation and **not** a GL trial balance. |
+| **OF-025** | Ops **cash-flow view** aggregates **cash movements** over a period (receipts in; supplier payments out; cash refunds out; **Paid** expense cash-outs) — **not** bank reconciliation, **not** a GL trial balance, and **not** unpaid expense recognition. |
 | **OF-026** | Full GL, payroll, and external accounting feed productisation remain out / **Open** (**CJ-37**) — do not invent as Scope A law. |
 | **OF-027** | Walk-in sales: receipts and refunds may reference walk-in marker; customer receivable for walk-in without Customer ID is **[Provisional]** limited (outstanding view tied to invoice) — do not invent a walk-in credit account. |
 
@@ -370,7 +396,12 @@ Numeric thresholds remain **Open** (**CJ-41**). SoD mode remains **Open** (**CJ-
 | **OFV-006** | Refund Appr rejected if approver = refund executor when separation required (**OF-020** / **OF-021**). |
 | **OFV-007** | Duplicate settlement/refund post for an already successfully coordinated Completed CM-10 document rejected (**OF-019**). |
 | **OFV-008** | Supplier payment without supplier identity (CM-03) rejected. |
-| **OFV-009** | Expense without category / amount / attribution (store or HO) rejected. |
+| **OFV-009** | Expense without category / amount / attribution (store or HO) / expense date rejected. |
+| **OFV-009a** | Expense with payment status **Paid** (at create or via Unpaid→Paid) rejected without payment mode and payment date (**OF-023b** / **OF-023d**). |
+| **OFV-009b** | Ops cash-flow calculation that would treat **Unpaid** expense amount as cash-out rejected (**OF-023c**). |
+| **OFV-009c** | Invented expense-payables / expense-AP engine features rejected in Scope A (**OF-023b**). |
+| **OFV-009d** | Unpaid→Paid rejected if expense missing/not Posted, already Paid, or would double cash-out / double expense recognition (**OF-023d**). |
+| **OFV-012a** | GRN payable recognition rejected if Completed GRN link missing, supplier missing, or amount cannot be derived from Assumed **per-unit** contract (**OF-012a**); rejected if computed by multiplying an already-extended line total by qty again; second recognition for same GRN completion rejected (idempotent). |
 | **OFV-010** | Edit of inventory cost / valuation from CM-12 surfaces rejected (read-only context only). |
 | **OFV-011** | Silent overwrite of completed receipt / payment / refund / expense rejected — use governed correction / Z\*. |
 | **OFV-012** | Invented bank-reconciliation or GL journal suite features rejected in Scope A. |
@@ -468,16 +499,16 @@ Transaction documented: **Record Expense**.
 |---------|-------------------------------|
 | **1. Transaction name** | Record Expense |
 | **2. Owning module** | **CM-12** |
-| **3. Business purpose** | Record an operating expense against a store or head office so profitability inputs exist without treating the expense as inventory cost |
-| **4. Preconditions** | Authorised user; category from Assumed set (**CJ-33**); amount &gt; 0; store or HO attribution; Appr if above threshold |
+| **3. Business purpose** | **Recognise** an operating expense against a store or head office (and optionally record that it was **Paid**) so CM-13 has expense inputs without treating the expense as inventory cost or inventing an expense-AP engine |
+| **4. Preconditions** | **Create:** authorised user; category (**CJ-33**); amount &gt; 0; store or HO attribution; expense date; payment status Unpaid or Paid; if Paid → mode + payment date. **Unpaid→Paid:** existing Posted Unpaid expense; mode + payment date; actor. Appr if above threshold |
 | **5. Permissions** | **BR-08** FinOps; **BR-04** expense\*; Appr **BR-03** / **BR-01** when required |
-| **6. Validations** | **§9** OFV-002, OFV-009–011: category/amount/attribution present; no inventory-cost edit; no silent overwrite |
-| **7. State transitions** | None → **Posted** expense (optional Draft → Posted **[Provisional]**) |
-| **8. Affected records** | Expense; Expense Register; ops cash-flow if cash expense; CM-13 expense input facts |
+| **6. Validations** | **§9** OFV-002, OFV-009–009d, OFV-011: create fields; Paid requires mode+date; Unpaid→Paid once only; no double recognition/cash-out; no inventory-cost edit; no expense-AP engine |
+| **7. State transitions** | None → **Posted** recognition with status **Unpaid** or **Paid**. Later: **Unpaid → Paid** on same record (**OF-023d**). Already **Paid** → no further Paid transition |
+| **8. Affected records** | Expense (same record); Expense Register; ops cash-flow on Paid (create or transition) **once**; CM-13 expense recognition **once** at create (Unpaid→Paid does not re-post expense amount) |
 | **9. Inventory impact** | **None** |
-| **10. Financial impact** | Operating expense (store or HO). **Not** COGS. Allocation of HO into store P&L remains **Open** (**CJ-32**) — attribution recorded only |
-| **11. Audit requirements** | Who/when; category; amount; store vs HO; Appr id if used |
-| **12. Reversal / correction rules** | Governed correction/Z\*; no silent rewrite; do not invent closed HO allocation law |
+| **10. Financial impact** | **Expense recognition once** at create for CM-13. **Cash out once** when first becoming **Paid** (at create or via Unpaid→Paid). **Not** COGS. Unpaid does **not** reduce ops cash-flow. No expense-payables ledger. HO→store allocation **Open** (**CJ-32**) |
+| **11. Audit requirements** | Create: who/when; category; amount; store vs HO; expense date; initial payment status; if Paid: mode + payment date. Transition: who marked Paid; when; mode; payment date; prior status Unpaid |
+| **12. Reversal / correction rules** | Governed correction/Z\*; no silent rewrite; no second Paid cash-out; do not invent HO allocation law or expense-AP matching |
 
 ### 11.5 Recognise Supplier Payable Obligation
 
@@ -487,16 +518,16 @@ Transaction documented: **Recognise Supplier Payable Obligation**.
 |---------|------------------------------------------------------|
 | **1. Transaction name** | Recognise Supplier Payable Obligation |
 | **2. Owning module** | **CM-12** |
-| **3. Business purpose** | Reflect that the business owes a supplier after goods receipt (as configured), without CM-05 keeping a payables ledger |
-| **4. Preconditions** | Completed **CM-05** GRN with supplier and receipt-cost context; configuration enables obligation contribution **[Assumed]** basic |
+| **3. Business purpose** | Reflect that the business owes a supplier after goods receipt (as configured), without CM-05 keeping a payables ledger and without a supplier invoice-matching engine |
+| **4. Preconditions** | Completed **CM-05** GRN with supplier and recorded receipt-cost + qty buckets; configuration enables obligation contribution **[Assumed]** basic |
 | **5. Permissions** | System/configured post from CM-05 completion; FinOps oversight **BR-08**; Procurement views payables |
-| **6. Validations** | GRN Completed once; supplier present; no duplicate obligation for same GRN completion (**idempotent**); amount basis from receipt costs **[Assumed]** |
+| **6. Validations** | GRN Completed once; supplier present; no duplicate obligation for same GRN completion (**idempotent**); amount derivable per **OF-012a** (**OFV-012a**) |
 | **7. State transitions** | Payable balance **increases** (or payable document **Posted**) linked to GRN |
 | **8. Affected records** | Supplier payable; CM-03 outstanding visibility |
 | **9. Inventory impact** | **None** (stock/cost basis already CM-05 → CM-07) |
-| **10. Financial impact** | Supplier payable obligation up; **inventory cost ownership remains CM-07** |
-| **11. Audit requirements** | GRN link; supplier; amount; who/when of source completion; CM-12 recognition time |
-| **12. Reversal / correction rules** | Align to governed GRN correction paths; no silent payable rewrite; richer matching **[Scope B]** / **CJ-34** |
+| **10. Financial impact** | Supplier payable obligation up by **Assumed** amount (**OF-012a**): Σ (**per-unit** receipt cost × Accepted/Available + Damaged + Hold qty) — not extended-total × qty. **Inventory cost ownership remains CM-07**. Not a cash movement |
+| **11. Audit requirements** | GRN link; supplier; calculated amount; qty/cost basis summary; who/when of source completion; CM-12 recognition time |
+| **12. Reversal / correction rules** | Align to governed GRN correction paths; no silent payable rewrite; **no** invoice-matching engine; richer terms/matching **[Scope B]** / **CJ-34** |
 
 ### 11.6 Coordinated settlement with CM-10 **[Confirmed]** integrity / **[Assumed]** cross-module contract
 
@@ -530,7 +561,9 @@ Optional [Provisional]: Draft → Posted | Cancelled (no cash effect)
 | Posted | Cash and/or obligation effect applied once |
 | Cancelled Draft | No finance effect |
 
-Completed/Posted finance documents are not silently overwritten (**OF-022**). Scope A = **block silent overwrite** + audited reject of illegal edits (**OFV-011**). Fuller governed Z\* / adjusting **correction procedure** depth remains **[Scope B]** (AC 29) unless a thin correction map is later authorised.
+Completed/Posted finance documents are not silently overwritten (**OF-022**). Scope A = **block silent overwrite** + audited reject of illegal edits (**OFV-011**). Fuller governed Z\* / adjusting **correction procedure** depth remains **[Scope B]** (AC 30) unless a thin correction map is later authorised.
+
+**Expense payment-status overlay (Posted expense):** **Unpaid** | **Paid** on the same expense record (**OF-023b/d**). Unpaid→Paid posts cash-out once; does not create a second Posted expense.
 
 ### 12.2 Customer receivable / supplier payable (operational balance)
 
@@ -558,7 +591,7 @@ Richer ageing, credit-account, and instalment states remain **[Open]** (**CJ-27*
 | **CM-14** | May present cash/outstanding packs without redefining CM-12 ownership |
 | **CM-16** | Payment-mode / threshold / SoD hooks — **[Assumed]** where SPEC absent |
 
-**Dependency honesty:** **CJ-SPEC-CM-10** is Product Owner Approved and already documents **Assumed** CM-12 trigger minimums (§13.1) and coordination (§11.6). This specification (still **In Progress**) defines the target **CM-12 ownership** and settlement contracts. Until **Product Owner Approved**, do not treat this draft as authorising Antigravity CM-12 build or as silently amending approved CM-10 / CM-09 / CM-05 wording.
+**Dependency honesty:** **CJ-SPEC-CM-10** is Product Owner Approved and already documents **Assumed** CM-12 trigger minimums (§13.1) and coordination (§11.6). This specification is **Product Owner Approved** and defines the target **CM-12 ownership** and settlement contracts. Antigravity may plan/implement CM-12 (**Implementation Planned**; not Accepted). Do not silently amend approved CM-10 / CM-09 / CM-05 wording.
 
 **Shared foundation:** CM-12 is sole cash/AR/AP/refund/expense authority when present; CM-10 is sole sale/return document authority; CM-07 is sole inventory cost authority; CM-13 is sole P&L formula authority; masters never store shadow ledgers.
 
@@ -644,6 +677,13 @@ Cross-module packs → **CM-14**.
 | GRN complete then supplier payment | Payable up then down; CM-03 shows CM-12 balance |
 | CM-05 present but payable contribution deferred | Do not invent balances inside CM-05; show unavailable on CM-03 until CM-12 posts |
 | HO expense recorded | Stored with HO attribution; allocation into store P&L Open (**CJ-32**) |
+| Unpaid expense recorded | Expense Register + CM-13 recognition **once**; **ops cash-flow unchanged** |
+| Paid at create | Expense recognition once + cash-out once (mode + payment date) |
+| Unpaid → later Paid | Same expense; audit who/when; mode + payment date; cash-out **once**; **no** second CM-13 expense amount |
+| Already-Paid marked Paid again | Rejected — no second cash-out |
+| GRN with Accepted + Damaged + Hold | Payable ↑ by Assumed Σ **per-unit cost** × (Accepted+Damaged+Hold); e.g. ₹100 × 10 = ₹1,000 — not ₹1,000 × 10 |
+| Extended line total misused as unit cost | Reject / correct — must not double-multiply (**OF-012a** / **OFV-012a**) |
+| GRN split unused (all Available) | Payable ↑ by Assumed Σ **per-unit cost** × qty received |
 | Multi-tender split | Multiple mode lines on one sale receipt set; still no old-gold |
 | Over-payment refund | Cash refund allowed as over-pay path **[Provisional]** depth; still ≠ revenue cut |
 | Franchise / multi-entity ledgers | Escalate — do not invent while org model Opens remain |
@@ -661,8 +701,10 @@ Cross-module packs → **CM-14**.
 5. Credit-note / store-credit product path is **not** offered while **CJ-27 Open**.  
 6. **CM-09** / **CM-03** outstanding panels show CM-12 balances when present, else explicit **Unavailable / Not yet integrated** — never unverified zero as confirmed.  
 7. **Supplier payment** can be recorded and reduces supplier payable (basic).  
-8. **Expense** can be recorded with Assumed categories (**CJ-33**) and store or HO attribution; expense ≠ inventory cost.  
-9. Completed GRN may **contribute** payable obligation to CM-12 as configured; CM-05 does not own payables.  
+8. **Expense recognition** can be recorded with Assumed categories (**CJ-33**), store or HO attribution, expense date, and payment status **Unpaid** or **Paid**; expense ≠ inventory cost; CM-12 owns expense; **CM-13** owns P&L formulas.  
+8a. **Paid** (at create or via Unpaid→Paid) requires payment mode + payment date and appears as cash-out in ops cash-flow **once**; **Unpaid** does **not** reduce ops cash-flow; no expense-AP engine (**OF-023a–d**).  
+8b. **Unpaid→Paid:** existing Unpaid expense can be marked Paid with mode, payment date, actor, and audit history; cash-out once; expense **not** recognised a second time for CM-13; **already-Paid** transition rejected (**OF-023d** / **OFV-009d**).  
+9. Completed GRN may **contribute** payable obligation to CM-12 as configured; amount follows **Assumed** **OF-012a** = Σ (**per-unit** receipt cost × Accepted+Damaged+Hold qty), e.g. ₹100 × 10 = ₹1,000 not ₹1,000 × 10; CM-05 does not own payables; no invoice-matching engine.  
 10. Inventory cost is **read-only** if shown; cannot be edited in CM-12.  
 11. No P&L formula ownership / net-sales engine inside CM-12 (**CM-13**).  
 12. No full GL or bank-reconciliation suite.  
@@ -714,6 +756,13 @@ Split by **Clarification Register** (and CJ-C3 appendix where noted). Do **not**
 | **CJ-33** | Expense categories used by CJ? | Category list | Use Assumed demo set (rent, salaries ops, utilities, packaging, transport, marketing, maintenance, other) |
 | **CJ-36** | P&L tax presentation / refund vs revenue? | Finance report risk | Net sales exclude tax; sales returns reduce revenue; **refunds cash only — no second revenue cut** |
 
+**Additional Assumed Scope A contracts (not Register IDs — do not invent Register closures):**
+
+| Topic | Safe Scope A behaviour |
+|-------|------------------------|
+| Expense recognition vs cash | Unpaid/Paid; Paid needs mode+date; Unpaid→Paid once with audit; unpaid excluded from ops cash-flow (**OF-023a–d**) |
+| GRN→payable amount | **OF-012a** — **per-unit** receipt cost × (Accepted+Damaged+Hold); never extended-total × qty; no invoice-matching |
+
 None of the above clarifications are closed by this specification.
 
 ---
@@ -732,6 +781,8 @@ None of the above clarifications are closed by this specification.
 | Credit limits not enforced beyond view | **[Open]** CJ-35 |
 | Basic supplier payables/payments; terms/advances Open | **[Open]** CJ-34 |
 | Expense categories Assumed demo set | **[Assumed]** CJ-33 |
+| Expense recognition ≠ cash; Unpaid→Paid once; Paid needs mode+date+actor audit | **[Assumed]** Scope A integrity (C1 §8 cash≠expense; Unpaid/Paid discipline — not a Register closure) |
+| GRN→payable = **per-unit** receipt cost × (Accepted+Damaged+Hold) | **[Assumed]** / **[Provisional]** Scope A (OF-012a) — not closed Open policy |
 | HO allocation method Open | **[Open]** CJ-32 |
 | Inventory cost read-only from CM-07 | **[Confirmed]** |
 | CM-05 contributes payable obligation; does not own ledger | **[Confirmed]** CJ-C2 / CJ-SPEC-CM-05 |
@@ -739,7 +790,7 @@ None of the above clarifications are closed by this specification.
 | BR-08 primary; SoD-03 / SoD-03a for refunds | **[Confirmed]** CJ-C3 intent |
 | SoD mode / threshold numbers Open | **[Open]** CJ-39, CJ-41, CJ-42 |
 | No GL / bank recon / payroll | **[Confirmed]** |
-| Ready for Product Owner Review — implementation not authorised until PO Approved | **[Confirmed]** programme status |
+| Product Owner Approved — Scope A Implementation Planned (not Accepted) | **[Confirmed]** programme status |
 
 ---
 
@@ -752,11 +803,12 @@ None of the above clarifications are closed by this specification.
 - Record refund Appr id from CM-10 capture path; enforce executor ≠ independent approver on CM-12 execute (**SoD-03**).  
 - Expose outstanding balances as **sole SoT** for CM-09 / CM-03 panels (or explicit unavailable).  
 - Accept configured payable contribution from Completed **CM-05** GRNs (CM-04 optional upstream of that GRN); keep inventory cost **read-only** from CM-07.  
-- Feed expenses to CM-13 without owning net-sales/P&L formulas.  
+- Feed **expense recognition** to CM-13 **once** at create; support Unpaid→Paid with mode/date/actor/audit; cash-out **once**; never double-recognise expense.  
+- On Completed GRN contribution, compute payable once per **OF-012a** using **per-unit** cost × qty buckets; never multiply extended totals by qty again; never invent invoice-matching.  
 - Scope A: block silent overwrite; fuller Z\* correction procedure = Scope B.  
 - Simulate BR-08 FinOps and SoD-03 refund separation; label demo thresholds while **CJ-41 Open**.  
 - Surface CJ-27/32/34/35/37/39/41/42 as **Open** and CJ-33/36 as **Assumed** — do not hard-code final credit, allocation, advance, or SoD-mode law.  
-- **CM-12 implementation is not authorised** until this specification is **Product Owner Approved**.
+- CM-12 is **Product Owner Approved**; Antigravity may plan/implement against this specification (**Implementation Planned**; not module Accepted).
 
 ---
 
@@ -764,13 +816,13 @@ None of the above clarifications are closed by this specification.
 
 | Item | Status |
 |------|--------|
-| CJ-SPEC-CM-12 | **Ready for Product Owner Review** — **NOT Product Owner Approved** |
-| Spec Reviewer review | **Pass with notes**; Major + Minors closed |
-| Ready for Product Owner Review? | **Yes** |
+| CJ-SPEC-CM-12 | **Product Owner Approved** (5 December 2026) |
+| Spec Reviewer review | Final clarification re-review **Pass with notes**; cosmetic Minors closed |
+| Ready for Product Owner Review? | **Yes** — closed by PO Approval |
 | CJ-C1/C2/C3 / Blueprint / Clarification Register modified? | No |
 | CJ-SPEC-CM-01–CM-11 bodies modified? | No |
 | Application code modified? | No |
-| CM-12 implementation authorised? | **No** |
+| CM-12 implementation authorised? | **Yes** — Product Owner Approved; Scope A **Implementation Planned** |
 
 ---
 
@@ -778,22 +830,20 @@ None of the above clarifications are closed by this specification.
 
 | Field | Value |
 |-------|-------|
-| Specification name / version | CJ-SPEC-CM-12 — Operational Finance; 5 December 2026 (Ready for Product Owner Review) |
+| Specification name / version | CJ-SPEC-CM-12 — Operational Finance; 5 December 2026 (Product Owner Approved) |
 | Modules covered | CM-12 |
 | Documents referenced | Blueprint M12 / M10 Refund Details / Scenario D payment / Scenario F refund; CJ-C1 §3.1 / §8 / §9; CJ-C2 CM-12 (+ CM-10/05/07/09/13/04 boundaries); CJ-C3 CM-12 matrix + BR-08 + SoD-03/03a; Scope Matrix CM-12; Clarification Register Open CJ-27/32/34/35/37 + Assumed CJ-33/36 + programme Open CJ-39/41/42; CJ-SPEC-CM-10/09/03/05/07/01/11 handoffs |
-| Self-review result | Spec Reviewer **Pass with notes**; Major + Minors closed — Ready for Product Owner Review (**not** PO Approved) |
+| Self-review result | Spec Reviewer final-clarification re-review **Pass with notes**; cosmetic Minors closed; Product Owner Approved 5 December 2026 |
 | Dependencies | CM-01 store context; CM-10 triggers + §11.6 coordination (approved SPEC); CM-09/CM-03 outstanding visibility; CM-04 optional → CM-05 payable contribution; CM-07 cost read-only; CM-13 P&L consumer Assumed; CM-16 hooks Assumed |
 | Unresolved decisions | **Open:** CJ-27, CJ-32, CJ-34, CJ-35, CJ-37, CJ-39, CJ-41, CJ-42 · **Assumed:** CJ-33, CJ-36 (safe Scope A behaviours stated; none closed; no invented credit-sale/credit-note UX, sale-blocking limits, advance engines, HO allocation law, GL/bank recon, or final SoD/threshold law) |
 | Acceptance criteria | §18 — M12 surfaces; Scenario D receipt + Scenario F cash refund (CM-12-observable); AR/AP visibility; expense; payable from GRN; CJ-C1 §9 maps §11.1–§11.5 + §11.6 coordination; SoD-03; §13.1 payload; do-not-invent Opens |
-| Readiness status | **Ready for Product Owner Review** — **NOT** Product Owner Approved; implementation **not** authorised |
+| Readiness status | **Product Owner Approved** (5 December 2026); Antigravity may plan/implement CM-12 (**Implementation Planned**; not Accepted) |
 
 ### Notes
-- Spec Reviewer Pass with notes; Major + Minors closed 5 December 2026.  
-- Status is Ready for Product Owner Review — **not** Product Owner Approved.  
-- CM-12 implementation **not** authorised.  
+- Product Owner Approved 5 December 2026 (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes; refinements closed).  
+- CM-12 implementation authorised — Scope A **Implementation Planned** (not Accepted).  
 - Approved CM-01–CM-11 bodies and CJ-C\* governors were **not** amended; no Open/Assumed clarifications closed.  
-- No application code.  
-- CM-11 remains **Product Owner Approved** / **Implementation Planned**.
+- No application code.
 
 ---
 

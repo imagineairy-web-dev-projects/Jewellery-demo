@@ -3,8 +3,8 @@ name: bop-module-implementation
 description: >-
   Implement an approved module specification in the Scope A stack (HTML, CSS,
   Vanilla JS) within assigned file ownership. Use after an agreed engineering plan
-  for Frontend Developer or Business Logic Developer task slices (CM-02 acceptance
-  fixes, CM-03/CM-04 implementation; never CM-05 while frozen).
+  for Frontend Developer or Business Logic Developer task slices against a
+  Product Owner Approved CJ-SPEC.
 ---
 
 # BOP Module Implementation
@@ -23,7 +23,7 @@ Implement an approved module specification in the Scope A stack (HTML, CSS, Vani
 
 - After an agreed engineering plan
 - For Frontend Developer and/or Business Logic Developer task slices
-- Active modules: CM-02 acceptance fixes; CM-03 / CM-04 implementation
+- Active modules: any module with a Product Owner Approved `CJ-SPEC` (check `BOP-PROJECT-CONTROL.md`)
 
 ## Required inputs
 
@@ -35,7 +35,7 @@ Implement an approved module specification in the Scope A stack (HTML, CSS, Vani
 ## Execution procedure
 
 1. Re-confirm spec approval and that the module is not frozen.
-2. Read owned files and shared core contracts before editing.
+2. Search for target symbols/rules first and read only ~50–150 line slices of `js/core/transactions.js` or `js/core/seed.js` (never read in full without documented reason).
 3. Implement only the assigned acceptance criteria.
 4. Reuse existing patterns; avoid unrelated refactors.
 5. Keep page logic aligned with shared state/transactions.
@@ -45,7 +45,7 @@ Implement an approved module specification in the Scope A stack (HTML, CSS, Vani
 ## Constraints
 
 - Stack: HTML / CSS / Vanilla JS prototype — no production ERP migration
-- No CM-05 feature implementation while frozen
+- No implementation against unapproved specs (e.g., CM-12 while awaiting PO approval)
 - No undocumented business-rule changes
 - No edits outside ownership without Engineering Lead reassignment
 

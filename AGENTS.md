@@ -36,4 +36,4 @@ Portable playbooks (not native IDE config): `docs/governance/antigravity/`
 
 - Cursor: no application code.
 - Antigravity: no independent product scope redefinition.
-- CM-05 implementation frozen until the CM-05 specification is Product Owner Approved.
+- Only implement modules whose specification is Product Owner Approved (see `docs/governance/BOP-PROJECT-CONTROL.md`; e.g., CM-05 is PO Approved & Accepted, while CM-12 is awaiting PO Approval and not authorised).

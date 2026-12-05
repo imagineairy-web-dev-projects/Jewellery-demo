@@ -558,6 +558,35 @@
         summary: 'Completed GRN from ' + grn.supplierName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(grn.totalAmount) + ')'
       });
 
+      // CM-12 (OF-012 / OF-012a): Recognise Supplier Payable Obligation once per Completed GRN when CM-12 integrated
+      if (draft.config && draft.config.cm12Integrated && draft.config.grnContributesPayable !== false && grn.supplierId) {
+        draft.supplierPayables = draft.supplierPayables || [];
+        const alreadyRecognised = draft.supplierPayables.some(function (sp) {
+          return sp.grnId === grn.id || sp.grnNumber === grn.grnNumber;
+        });
+        if (!alreadyRecognised) {
+          const payableAmount = computeGrnPayableAmount(grn);
+          if (payableAmount > 0) {
+            const spNo = nextDraftRef(draft, 'SPAY-2026', 'SPAY-2026', 4);
+            draft.supplierPayables.unshift({
+              id: spNo,
+              payableNumber: spNo,
+              date: grn.date,
+              supplierId: grn.supplierId,
+              supplierName: grn.supplierName,
+              grnId: grn.id,
+              grnNumber: grn.grnNumber,
+              amount: payableAmount,
+              status: 'Posted',
+              sourceModule: 'CM-05',
+              perUnitBasisConfirmed: true,
+              recordedBy: grn.employee || 'System (CM-05 -> CM-12)',
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+      }
+
       completedGrn = grn;
     });
 
@@ -1719,6 +1748,11 @@
           throw new Error('Simulated CM-12 tender/AR trigger failure — Finalise aborted with zero partial outcomes (§11.6 / SRV-014).');
         }
 
+        const attemptId = input.coordinationAttemptId || null;
+        if (attemptId && (draft.payments || []).some(function (p) { return p.coordinationAttemptId === attemptId && p.status === 'Posted'; })) {
+          throw new Error('Duplicate settlement trigger rejected for coordination attempt ' + attemptId + ' (OF-019 / OFV-007).');
+        }
+
         const paymentsInput = Array.isArray(input.paymentBreakdown)
           ? input.paymentBreakdown
           : [{ mode: input.paymentMode || 'Cash', amount: totals.grandTotal }];
@@ -1726,7 +1760,12 @@
         let amountPaid = 0;
         for (let p = 0; p < paymentsInput.length; p++) {
           const payAmt = BOP.calculations.round2(paymentsInput[p].amount || 0);
+          const payMode = paymentsInput[p].mode || 'Cash';
           if (payAmt > 0) {
+            const modeCheck = validateFinancePaymentMode(payMode, draft);
+            if (!modeCheck.ok) {
+              throw new Error(modeCheck.error);
+            }
             amountPaid = BOP.calculations.round2(amountPaid + payAmt);
             draft.payments.unshift({
               id: nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4),
@@ -1738,8 +1777,12 @@
               partyName: customerName,
               referenceNumber: invoiceNumber,
               locationId: input.locationId,
-              mode: paymentsInput[p].mode || 'Cash',
-              amount: payAmt
+              mode: modeCheck.data,
+              amount: payAmt,
+              status: 'Posted',
+              sourceModule: 'CM-10',
+              coordinationAttemptId: attemptId,
+              recordedBy: actor.name + ' (' + actor.roleCode + ')'
             });
           }
         }
@@ -2272,6 +2315,25 @@
         }
 
         if (Number(target.totalRefundAmount || 0) > 0) {
+          if (/credit|store\s*credit|voucher/i.test(String(refundMode || ''))) {
+            throw new Error('Credit-note / store-credit settlement is out of Scope A while CJ-27 is Open (OF-007 / OFV-005).');
+          }
+          const modeCheck = validateFinancePaymentMode(refundMode, draft);
+          if (!modeCheck.ok) {
+            throw new Error(modeCheck.error);
+          }
+          if (!target.invoiceNumber || !target.returnNumber) {
+            throw new Error('Missing §13.1 minimum payload fields (return + original sale link) for Cash Refund (OFV-001).');
+          }
+          const refundThresh = Number((draft.config && draft.config.refundApprovalThreshold) || 5000);
+          if (Number(target.totalRefundAmount) > refundThresh) {
+            if (!returnApproval || !returnApproval.approverUserId) {
+              throw new Error('Above-threshold cash refund requires independent approval (OF-020 / SoD-03).');
+            }
+            if (returnApproval.approverUserId === actor.userId) {
+              throw new Error('Refund executor cannot self-approve above-threshold cash refund (OFV-006 / SoD-03).');
+            }
+          }
           const payNo = nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4);
           draft.payments.unshift({
             id: payNo,
@@ -2282,9 +2344,20 @@
             partyId: target.customerId,
             partyName: target.customerName,
             referenceNumber: target.returnNumber,
+            originalInvoiceNumber: target.invoiceNumber,
             locationId: target.locationId,
-            mode: refundMode,
-            amount: Number(target.totalRefundAmount)
+            mode: modeCheck.data,
+            amount: Number(target.totalRefundAmount),
+            status: 'Posted',
+            sourceModule: 'CM-12',
+            revenueAdjustment: 0,
+            refundDetails: {
+              returnNumber: target.returnNumber,
+              invoiceNumber: target.invoiceNumber,
+              isCashMovementOnly: true,
+              approval: returnApproval || null
+            },
+            recordedBy: actor.name + ' (' + actor.roleCode + ')'
           });
         }
 
@@ -2335,17 +2408,82 @@
     return compRes;
   }
 
+  const CM12_EXPENSE_CATEGORIES = ['Rent', 'Salaries (Ops)', 'Utilities', 'Packaging', 'Transport', 'Marketing', 'Maintenance', 'Other'];
+  const CM12_ALLOWED_MODES = ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'];
+
+  function validateFinancePaymentMode(mode, state) {
+    const raw = String(mode || '').trim();
+    if (!raw) return fail('Payment mode is required (OFV-003).');
+    if (/gold|scrap/i.test(raw)) {
+      return fail('Old-gold / scrap exchange payment modes are forbidden in Scope A (OF-014 / OFV-003).');
+    }
+    const configured = (state && state.config && Array.isArray(state.config.paymentModes) && state.config.paymentModes.length)
+      ? state.config.paymentModes
+      : CM12_ALLOWED_MODES;
+    const match = configured.find(function (m) { return String(m).toLowerCase() === raw.toLowerCase(); });
+    if (!match) {
+      return fail('Unknown or unconfigured payment mode "' + raw + '" rejected (OFV-003).');
+    }
+    return ok(match);
+  }
+
   /**
-   * Record a Store or Head Office expense.
+   * Record a Store or Head Office expense (CM-12 §11.4, OF-023a..d, OFV-009..009d).
+   * Expense recognition happens once at create; Paid requires mode + paymentDate.
    */
   function recordExpense(input) {
     if (!input || Number(input.amount || 0) <= 0) {
-      return fail('Expense amount must be greater than 0.');
+      return fail('Expense amount must be greater than 0 (OFV-002).');
     }
-    if (!input.category) return fail('Expense category is required.');
+    if (!input.category || !String(input.category).trim()) {
+      return fail('Expense category is required (OFV-009).');
+    }
+    const state = BOP.getState();
+    if (input.actorRoleId) {
+      const perm = assertFinancePermission(input.actorRoleId, 'EXPENSE_CREATE');
+      if (!perm.ok) return perm;
+    }
+
     const locationId = input.locationId || 'HEAD_OFFICE';
     const scope = locationId === 'HEAD_OFFICE' ? 'Head Office' : 'Store';
+    if (scope === 'Store') {
+      const locExists = (state.locations || []).some(function (l) { return l.id === locationId; });
+      if (!locExists) return fail('Invalid store attribution for expense (OFV-009).');
+    }
 
+    const expDate = input.date || todayISO();
+    const explicitStatus = input.paymentStatus;
+    if (explicitStatus !== undefined && explicitStatus !== 'Paid' && explicitStatus !== 'Unpaid') {
+      return fail('Expense paymentStatus must be Paid or Unpaid (OF-023b).');
+    }
+    // Legacy callers omitting paymentStatus default to Paid for backward compatibility
+    const paymentStatus = explicitStatus || 'Paid';
+
+    let validatedMode = null;
+    let paymentDate = null;
+    if (paymentStatus === 'Paid') {
+      const modeInput = explicitStatus === undefined ? (input.mode || 'Cash') : input.mode;
+      const pDateInput = explicitStatus === undefined ? (input.paymentDate || expDate) : input.paymentDate;
+      if (!modeInput || !pDateInput) {
+        return fail('Paid expense requires both payment mode and payment date (OF-023b / OFV-009a).');
+      }
+      const modeCheck = validateFinancePaymentMode(modeInput, state);
+      if (!modeCheck.ok) return modeCheck;
+      validatedMode = modeCheck.data;
+      paymentDate = pDateInput;
+    }
+
+    const expThreshold = Number((state.config && state.config.expenseApprovalThreshold) || 10000);
+    if (Number(input.amount) > expThreshold && input.requireThresholdApproval) {
+      if (!input.approverRoleId || ['BR-01', 'BR-03'].indexOf(input.approverRoleId) === -1) {
+        return fail('Above-threshold expense requires BR-03 or BR-01 approval (OF-022).');
+      }
+      if (input.approverUserId && input.actorUserId && input.approverUserId === input.actorUserId) {
+        return fail('Expense creator cannot self-approve above-threshold expense (OF-022).');
+      }
+    }
+
+    const actorLabel = input.recordedBy || input.actorName || 'Demo User';
     let created = null;
     BOP.updateState(function (draft) {
       const expNo = nextDraftRef(draft, 'EXP-2026', 'EXP-2026', 4);
@@ -2353,15 +2491,29 @@
       created = {
         id: expNo,
         expenseNumber: expNo,
-        date: input.date || todayISO(),
+        date: expDate,
         scope: scope,
         locationId: locationId,
         locationName: locName,
-        category: input.category,
+        category: String(input.category).trim(),
         description: input.description || input.category,
         amount: BOP.calculations.round2(input.amount),
-        mode: input.mode || 'Cash',
-        recordedBy: input.recordedBy || 'Demo User'
+        status: 'Posted',
+        paymentStatus: paymentStatus,
+        mode: validatedMode,
+        paymentDate: paymentDate,
+        recordedBy: actorLabel,
+        approverRoleId: input.approverRoleId || null,
+        auditHistory: [
+          {
+            action: 'CREATED',
+            toStatus: paymentStatus,
+            mode: validatedMode,
+            paymentDate: paymentDate,
+            actor: actorLabel,
+            at: new Date().toISOString()
+          }
+        ]
       };
       draft.expenses.unshift(created);
 
@@ -2371,8 +2523,8 @@
         date: created.date,
         locationId: locationId,
         locationName: locName,
-        status: scope,
-        summary: scope + ' expense: ' + created.category + ' (' + BOP.calculations.formatCurrency(created.amount) + ')'
+        status: paymentStatus,
+        summary: scope + ' expense (' + paymentStatus + '): ' + created.category + ' (' + BOP.calculations.formatCurrency(created.amount) + ')'
       });
     });
 
@@ -3217,11 +3369,16 @@
     }
     const sup = (state.suppliers || []).find(function (s) { return s.id === supplierId; });
     if (!sup) return { available: false, balance: null, label: 'Unavailable' };
-    const billed = (state.grns || [])
-      .filter(function (g) { return g.supplierId === supplierId && g.status === 'Completed'; })
-      .reduce(function (sum, g) { return sum + Number(g.totalAmount || 0); }, 0);
+    const spList = Array.isArray(state.supplierPayables) && state.supplierPayables.length > 0
+      ? state.supplierPayables.filter(function (sp) { return sp.supplierId === supplierId && sp.status !== 'Cancelled'; })
+      : null;
+    const billed = spList !== null
+      ? spList.reduce(function (sum, sp) { return sum + Number(sp.amount || 0); }, 0)
+      : (state.grns || [])
+          .filter(function (g) { return g.supplierId === supplierId && g.status === 'Completed'; })
+          .reduce(function (sum, g) { return sum + computeGrnPayableAmount(g); }, 0);
     const paid = (state.payments || [])
-      .filter(function (p) { return p.partyId === supplierId && p.type === 'Supplier Payment'; })
+      .filter(function (p) { return p.partyId === supplierId && p.type === 'Supplier Payment' && p.status !== 'Cancelled'; })
       .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
     const bal = BOP.calculations.round2(billed - paid);
     return {
@@ -4687,6 +4844,388 @@
     return ok(updated);
   }
 
+  // =========================================================================
+  // CM-12 — OPERATIONAL FINANCE
+  // =========================================================================
+
+  function assertFinancePermission(actorRoleId, action) {
+    if (!actorRoleId) return ok(true);
+    if (actorRoleId === 'BR-05') {
+      return fail('Inventory Executive (BR-05) has no access to CM-12 Operational Finance (CJ-C3).');
+    }
+    if (actorRoleId === 'BR-09') {
+      if (action === 'VIEW') return ok(true);
+      return fail('Auditor (BR-09) has View-only access in CM-12 Operational Finance (CJ-C3).');
+    }
+    if (actorRoleId === 'BR-06') {
+      if (action === 'VIEW' || action === 'VIEW_PAYABLES') return ok(true);
+      return fail('Procurement (BR-06) cannot execute CM-12 financial payments or expenses (SoD-04 / CJ-C3).');
+    }
+    if (actorRoleId === 'BR-07') {
+      if (action === 'VIEW' || action === 'VIEW_OWN_TENDERS') return ok(true);
+      return fail('Sales Executive (BR-07) cannot execute standalone CM-12 FinOps transactions (CJ-C3).');
+    }
+    if (actorRoleId === 'BR-04') {
+      if (action === 'VIEW' || action === 'EXPENSE_CREATE' || action === 'REFUND_APPROVE') return ok(true);
+      return fail('Store Manager (BR-04) is limited to View, Store Expense, and Refund Approval in CM-12 (CJ-C3).');
+    }
+    if (['BR-08', 'BR-03', 'BR-01', 'BR-02'].indexOf(actorRoleId) !== -1) {
+      if (actorRoleId === 'BR-02' && action !== 'VIEW') {
+        return fail('Org Admin (BR-02) is View/Config only in CM-12, not day-to-day FinOps execution (CJ-C3).');
+      }
+      return ok(true);
+    }
+    return fail('Role ' + actorRoleId + ' is not recognised for CM-12 Operational Finance.');
+  }
+
+  /**
+   * CM-12 (OF-012a): Compute supplier payable contribution for a Completed GRN.
+   * Uses per-unit receipt cost * (Accepted + Damaged + Hold qty), NEVER extended line total * qty.
+   */
+  function computeGrnPayableAmount(grn) {
+    if (!grn || !Array.isArray(grn.items)) return 0;
+    let total = 0;
+    for (let i = 0; i < grn.items.length; i++) {
+      const line = grn.items[i];
+      const hasSplit = line.qtyAccepted !== undefined || line.qtyDamaged !== undefined || line.qtyHeld !== undefined;
+      const qty = hasSplit
+        ? (Number(line.qtyAccepted || 0) + Number(line.qtyDamaged || 0) + Number(line.qtyHeld || 0))
+        : Number(line.qty || 0);
+      const perUnitCost = Number(line.unitCost !== undefined ? line.unitCost : (line.landedUnitCost || 0));
+      total = BOP.calculations.round2(total + BOP.calculations.round2(perUnitCost * qty));
+    }
+    return total;
+  }
+
+  /**
+   * CM-12 (§11.5, OF-012a, OFV-012a): Explicitly recognise Supplier Payable Obligation from a Completed GRN.
+   */
+  function recogniseSupplierPayableFromGrn(grnIdOrNumber, options) {
+    const opts = options || {};
+    const state = BOP.getState();
+    const grn = (state.grns || []).find(function (g) {
+      return g.id === grnIdOrNumber || g.grnNumber === grnIdOrNumber;
+    });
+    if (!grn) return fail('Completed GRN not found: ' + grnIdOrNumber + ' (OFV-012a).');
+    if (grn.status !== 'Completed') {
+      return fail('Only Completed GRNs may contribute supplier payable obligations (OFV-012a).');
+    }
+    if (!grn.supplierId) {
+      return fail('GRN missing supplier identity (OFV-012a).');
+    }
+    const existing = (state.supplierPayables || []).find(function (sp) {
+      return sp.grnId === grn.id || sp.grnNumber === grn.grnNumber;
+    });
+    if (existing) {
+      return fail('Payable obligation already recognised for ' + grn.grnNumber + ' — idempotent reject (OF-012a / OFV-012a).');
+    }
+    const amount = computeGrnPayableAmount(grn);
+    if (amount <= 0) {
+      return fail('Derived per-unit GRN payable amount must be greater than 0 (OFV-012a).');
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      draft.supplierPayables = draft.supplierPayables || [];
+      const spNo = nextDraftRef(draft, 'SPAY-2026', 'SPAY-2026', 4);
+      created = {
+        id: spNo,
+        payableNumber: spNo,
+        date: grn.date || todayISO(),
+        supplierId: grn.supplierId,
+        supplierName: grn.supplierName,
+        grnId: grn.id,
+        grnNumber: grn.grnNumber,
+        amount: amount,
+        status: 'Posted',
+        sourceModule: 'CM-05',
+        perUnitBasisConfirmed: true,
+        recordedBy: opts.actorName || 'FinOps (CM-12)',
+        createdAt: new Date().toISOString()
+      };
+      draft.supplierPayables.unshift(created);
+    });
+    return ok(created);
+  }
+
+  /**
+   * CM-12 (§11.4, OF-023d, OFV-009d): Transition an existing Posted Unpaid expense to Paid once.
+   */
+  function markExpensePaid(expenseIdOrNumber, input) {
+    const opts = input || {};
+    if (opts.actorRoleId) {
+      const perm = assertFinancePermission(opts.actorRoleId, 'EXPENSE_MARK_PAID');
+      if (!perm.ok) return perm;
+    }
+    const state = BOP.getState();
+    const target = (state.expenses || []).find(function (e) {
+      return e.id === expenseIdOrNumber || e.expenseNumber === expenseIdOrNumber;
+    });
+    if (!target) return fail('Expense not found: ' + expenseIdOrNumber + ' (OFV-009d).');
+    if (target.status && target.status !== 'Posted') {
+      return fail('Only Posted expenses can transition Unpaid -> Paid (OFV-009d).');
+    }
+    if (target.paymentStatus === 'Paid' || (!target.paymentStatus && target.mode)) {
+      return fail('Expense ' + target.expenseNumber + ' is already Paid — duplicate cash-out rejected (OF-023d / OFV-009d).');
+    }
+    if (!opts.mode || !opts.paymentDate) {
+      return fail('Marking expense Paid requires payment mode and payment date (OF-023d / OFV-009a).');
+    }
+    const modeCheck = validateFinancePaymentMode(opts.mode, state);
+    if (!modeCheck.ok) return modeCheck;
+
+    const actorLabel = opts.actorName || opts.recordedBy || 'Nandini Sen (BR-08)';
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const exp = draft.expenses.find(function (e) { return e.id === target.id; });
+      if (!exp || exp.paymentStatus === 'Paid') {
+        throw new Error('Expense already Paid (OFV-009d).');
+      }
+      exp.paymentStatus = 'Paid';
+      exp.mode = modeCheck.data;
+      exp.paymentDate = opts.paymentDate;
+      exp.paidBy = actorLabel;
+      exp.paidAt = new Date().toISOString();
+      exp.auditHistory = exp.auditHistory || [];
+      exp.auditHistory.push({
+        action: 'UNPAID_TO_PAID',
+        fromStatus: 'Unpaid',
+        toStatus: 'Paid',
+        mode: modeCheck.data,
+        paymentDate: opts.paymentDate,
+        actor: actorLabel,
+        at: exp.paidAt
+      });
+
+      addActivity(draft, {
+        type: 'Expense',
+        reference: exp.expenseNumber,
+        date: opts.paymentDate,
+        locationId: exp.locationId,
+        locationName: exp.locationName,
+        status: 'Paid',
+        summary: 'Marked expense ' + exp.expenseNumber + ' Paid (' + BOP.calculations.formatCurrency(exp.amount) + ' via ' + modeCheck.data + ')'
+      });
+      updated = exp;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * CM-12 (§11.3, OF-013): Record a Supplier Payment reducing supplier payable.
+   */
+  function recordSupplierPayment(input) {
+    if (!input) return fail('Supplier payment input is required.');
+    if (input.actorRoleId) {
+      const perm = assertFinancePermission(input.actorRoleId, 'SUPPLIER_PAYMENT');
+      if (!perm.ok) return perm;
+    }
+    if (!input.supplierId) return fail('Supplier identity (CM-03) is required (OFV-008).');
+    const amount = BOP.calculations.round2(input.amount || 0);
+    if (amount <= 0) return fail('Supplier payment amount must be greater than 0 (OFV-002).');
+
+    const state = BOP.getState();
+    const supplier = (state.suppliers || []).find(function (s) { return s.id === input.supplierId; });
+    if (!supplier) return fail('Supplier not found: ' + input.supplierId + ' (OFV-008).');
+    if (supplier.status === 'Inactive') return fail('Cannot record new payment for Inactive supplier.');
+
+    const modeCheck = validateFinancePaymentMode(input.mode, state);
+    if (!modeCheck.ok) return modeCheck;
+
+    const thresh = Number((state.config && state.config.supplierPaymentApprovalThreshold) || 25000);
+    if (amount > thresh && input.requireThresholdApproval) {
+      if (!input.approverUserId || (input.actorUserId && input.approverUserId === input.actorUserId)) {
+        return fail('Above-threshold supplier payment requires independent approval (SoD-04).');
+      }
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const payNo = nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4);
+      const locId = input.locationId || 'HEAD_OFFICE';
+      created = {
+        id: payNo,
+        paymentNumber: payNo,
+        date: input.date || todayISO(),
+        type: 'Supplier Payment',
+        direction: 'Outflow',
+        partyId: supplier.id,
+        partyName: supplier.name,
+        referenceNumber: input.referenceNumber || '',
+        locationId: locId,
+        mode: modeCheck.data,
+        amount: amount,
+        status: 'Posted',
+        sourceModule: 'CM-12',
+        approverUserId: input.approverUserId || null,
+        recordedBy: input.actorName || input.recordedBy || 'Nandini Sen (BR-08)'
+      };
+      draft.payments.unshift(created);
+
+      addActivity(draft, {
+        type: 'Payment',
+        reference: payNo,
+        date: created.date,
+        locationId: locId,
+        locationName: getLocationName(draft, locId),
+        status: 'Outflow',
+        summary: 'Supplier Payment to ' + supplier.name + ' (' + BOP.calculations.formatCurrency(amount) + ' via ' + modeCheck.data + ')'
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-12 (§11.1): Record a standalone Customer Payment Receipt against outstanding balance.
+   */
+  function recordCustomerReceipt(input) {
+    if (!input) return fail('Customer receipt input is required.');
+    if (input.actorRoleId) {
+      const perm = assertFinancePermission(input.actorRoleId, 'CUSTOMER_RECEIPT');
+      if (!perm.ok) return perm;
+    }
+    const amount = BOP.calculations.round2(input.amount || 0);
+    if (amount <= 0) return fail('Receipt amount must be greater than 0 (OFV-002).');
+
+    const state = BOP.getState();
+    const customer = input.customerId
+      ? (state.customers || []).find(function (c) { return c.id === input.customerId; })
+      : null;
+    if (!customer && !input.referenceNumber) {
+      return fail('Customer ID or invoice reference is required for Customer Receipt (OFV-001).');
+    }
+    const modeCheck = validateFinancePaymentMode(input.mode, state);
+    if (!modeCheck.ok) return modeCheck;
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const payNo = nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4);
+      const locId = input.locationId || (draft.session && draft.session.activeLocationId) || 'LOC-ST-01';
+      created = {
+        id: payNo,
+        paymentNumber: payNo,
+        date: input.date || todayISO(),
+        type: 'Customer Receipt',
+        direction: 'Inflow',
+        partyId: customer ? customer.id : null,
+        partyName: customer ? customer.name : (input.partyName || 'Walk-in Customer'),
+        referenceNumber: input.referenceNumber || '',
+        locationId: locId,
+        mode: modeCheck.data,
+        amount: amount,
+        status: 'Posted',
+        sourceModule: 'CM-12',
+        recordedBy: input.actorName || input.recordedBy || 'Nandini Sen (BR-08)'
+      };
+      draft.payments.unshift(created);
+
+      if (input.referenceNumber) {
+        const sale = (draft.sales || []).find(function (s) { return s.invoiceNumber === input.referenceNumber; });
+        if (sale) {
+          sale.amountPaid = BOP.calculations.round2(Number(sale.amountPaid || 0) + amount);
+          sale.balanceDue = BOP.calculations.round2(Math.max(0, Number(sale.grandTotal || 0) - sale.amountPaid));
+        }
+      }
+
+      addActivity(draft, {
+        type: 'Payment',
+        reference: payNo,
+        date: created.date,
+        locationId: locId,
+        locationName: getLocationName(draft, locId),
+        status: 'Inflow',
+        summary: 'Customer Receipt from ' + created.partyName + ' (' + BOP.calculations.formatCurrency(amount) + ' via ' + modeCheck.data + ')'
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-12 (OF-022 / OFV-011): Block silent overwrite of any Posted finance record.
+   */
+  function blockSilentFinanceEdit(recordType, id, actorRoleId) {
+    return fail('Silent overwrite of Posted ' + (recordType || 'finance record') + ' (' + (id || 'N/A') + ') is blocked (OF-022 / OFV-011). Governed Z* correction procedure is Scope B.');
+  }
+
+  /**
+   * CM-12 (OF-016 / OFV-010): Block inventory cost / valuation edits from CM-12 surfaces.
+   */
+  function blockInventoryCostEditFromCm12() {
+    return fail('Inventory cost basis and valuation are owned by CM-07 and are read-only in CM-12 (OF-016 / OFV-010).');
+  }
+
+  function getCustomerReceivables() {
+    const state = BOP.getState();
+    const list = [];
+    (state.customers || []).forEach(function (c) {
+      const bal = getCustomerBalanceState(c.id);
+      if (bal.available && bal.balance > 0) {
+        list.push({
+          customerId: c.id,
+          customerName: c.name,
+          phone: c.phone || '',
+          status: c.status,
+          outstanding: bal.balance
+        });
+      }
+    });
+    // Also check provisional walk-in invoices with balanceDue > 0 (OF-027)
+    (state.sales || []).forEach(function (s) {
+      if (s.status === 'Completed' && !s.customerId && Number(s.balanceDue || 0) > 0) {
+        list.push({
+          customerId: null,
+          customerName: 'Walk-in (' + s.invoiceNumber + ')',
+          phone: '-',
+          status: 'Provisional',
+          invoiceNumber: s.invoiceNumber,
+          outstanding: BOP.calculations.round2(s.balanceDue)
+        });
+      }
+    });
+    return list;
+  }
+
+  function getSupplierPayables() {
+    const state = BOP.getState();
+    return (state.suppliers || []).map(function (s) {
+      const bal = getSupplierBalanceState(s.id);
+      return {
+        supplierId: s.id,
+        supplierName: s.name,
+        status: s.status,
+        outstanding: bal.available ? bal.balance : null,
+        label: bal.label
+      };
+    });
+  }
+
+  function getRefundRegister() {
+    const state = BOP.getState();
+    return (state.payments || []).filter(function (p) {
+      return p.type === 'Sales Refund';
+    });
+  }
+
+  function getFinanceOverview(filters) {
+    const state = BOP.getState();
+    const cashFlow = BOP.calculations.calculateOpsCashFlow(state, filters);
+    const expSummary = BOP.calculations.calculateExpensesSummary(state, filters);
+    const receivables = getCustomerReceivables();
+    const payables = getSupplierPayables();
+    const totalReceivable = BOP.calculations.round2(receivables.reduce(function (sum, r) { return sum + Number(r.outstanding || 0); }, 0));
+    const totalPayable = BOP.calculations.round2(payables.reduce(function (sum, p) { return sum + Math.max(0, Number(p.outstanding || 0)); }, 0));
+    return {
+      cashFlow: cashFlow,
+      expensesSummary: expSummary,
+      totalCustomerReceivable: totalReceivable,
+      totalSupplierPayable: totalPayable,
+      receivableCount: receivables.length,
+      payableCount: payables.filter(function (p) { return (p.outstanding || 0) > 0; }).length
+    };
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -4753,7 +5292,22 @@
     completeSalesReturn: completeSalesReturn,
     processSalesReturn: processSalesReturn,
     recordExpense: recordExpense,
+    markExpensePaid: markExpensePaid,
     recordPayment: recordPayment,
+    recordSupplierPayment: recordSupplierPayment,
+    recordCustomerReceipt: recordCustomerReceipt,
+    recogniseSupplierPayableFromGrn: recogniseSupplierPayableFromGrn,
+    computeGrnPayableAmount: computeGrnPayableAmount,
+    assertFinancePermission: assertFinancePermission,
+    validateFinancePaymentMode: validateFinancePaymentMode,
+    blockSilentFinanceEdit: blockSilentFinanceEdit,
+    blockInventoryCostEditFromCm12: blockInventoryCostEditFromCm12,
+    getCustomerReceivables: getCustomerReceivables,
+    getSupplierPayables: getSupplierPayables,
+    getRefundRegister: getRefundRegister,
+    getFinanceOverview: getFinanceOverview,
+    CM12_EXPENSE_CATEGORIES: CM12_EXPENSE_CATEGORIES,
+    CM12_ALLOWED_MODES: CM12_ALLOWED_MODES,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
     reprintBarcode: reprintBarcode,

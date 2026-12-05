@@ -22,8 +22,7 @@ Antigravity (Engineering Lead) remains accountable for all delegated work, integ
 
 ## Hard constraints
 
-- Implement only against **Product Owner Approved** specifications (CM-02–CM-04 approved; CM-05 not approved).
-- **CM-05 implementation is frozen** until CJ-SPEC-CM-05 is approved.
+- Implement only against **Product Owner Approved** specifications (check `docs/governance/BOP-PROJECT-CONTROL.md` — CM-01–CM-10 including CM-05 are PO Approved & Accepted; unapproved specs such as CM-12 are not authorised).
 - Do not redefine product scope; escalate material conflicts per project Rule 5.
 - Record QA evidence; never claim tests that were not run.
 - Do not mark modules Accepted — Product Owner only.

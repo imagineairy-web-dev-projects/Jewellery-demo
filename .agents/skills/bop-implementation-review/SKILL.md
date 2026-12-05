@@ -36,7 +36,7 @@ Review implementation against the approved specification and produce an evidence
 5. Confirm Open clarifications were not silently closed in code.
 6. Produce verdict: Compliant / Gaps / Blocked.
 7. List defects with evidence; recommend fix-before-PO or accept-with-limitations (PO decides).
-8. Automatically update `docs/governance/BOP-PROJECT-CONTROL.md` (Section C `Scope A impl status` -> `Acceptance Pending` if `Compliant` and QA passed, and Section H `Agent Activity`) and output the `Implementation review vs specification` block from `docs/governance/REPORTING-TEMPLATES.md`.
+8. At final completion (if not already updated by QA), update `docs/governance/BOP-PROJECT-CONTROL.md` (Section C `Scope A impl status` -> `Acceptance Pending` if `Compliant` and QA passed, and Section H `Agent Activity`) and output the `Implementation review vs specification` block from `docs/governance/REPORTING-TEMPLATES.md`.
 
 ## Constraints
 
