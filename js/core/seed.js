@@ -10,11 +10,11 @@
 
   function createSeedData() {
     const locations = [
-      { id: 'LOC-WH-01', code: 'CW-KOL', name: 'Central Warehouse', type: 'Warehouse', address: '14 Brabourne Road, Burrabazar, Kolkata 700001', manager: 'Debashis Roy', status: 'Active', isDefaultReceiving: true },
-      { id: 'LOC-ST-01', code: 'PS-01', name: 'Park Street Store', type: 'Store', address: '42 Park Street, Kolkata 700016', manager: 'Ananya Sen', status: 'Active', isDefaultReceiving: false },
-      { id: 'LOC-ST-02', code: 'SL-02', name: 'Salt Lake Store', type: 'Store', address: 'City Centre 1, Sector I, Salt Lake, Kolkata 700064', manager: 'Sourav Chatterjee', status: 'Active', isDefaultReceiving: false },
-      { id: 'LOC-ST-03', code: 'GH-03', name: 'Gariahat Store', type: 'Store', address: '18 Rashbehari Avenue, Gariahat, Kolkata 700029', manager: 'Rituparna Das', status: 'Active', isDefaultReceiving: false },
-      { id: 'LOC-ST-04', code: 'NT-04', name: 'New Town Store', type: 'Store', address: 'Axis Mall, Action Area I, New Town, Kolkata 700156', manager: 'Arjun Mukherjee', status: 'Active', isDefaultReceiving: false }
+      { id: 'LOC-WH-01', code: 'CW-KOL', name: 'Central Warehouse', type: 'Warehouse', parentId: 'ORG-CJ-01', address: '14 Brabourne Road, Burrabazar, Kolkata 700001', manager: 'Debashis Roy', status: 'Active', isDefaultReceiving: true },
+      { id: 'LOC-ST-01', code: 'PS-01', name: 'Park Street Store', type: 'Store', parentId: 'ORG-CJ-01', address: '42 Park Street, Kolkata 700016', manager: 'Ananya Sen', status: 'Active', isDefaultReceiving: false },
+      { id: 'LOC-ST-02', code: 'SL-02', name: 'Salt Lake Store', type: 'Store', parentId: 'ORG-CJ-01', address: 'City Centre 1, Sector I, Salt Lake, Kolkata 700064', manager: 'Sourav Chatterjee', status: 'Active', isDefaultReceiving: false },
+      { id: 'LOC-ST-03', code: 'GH-03', name: 'Gariahat Store', type: 'Store', parentId: 'ORG-CJ-01', address: '18 Rashbehari Avenue, Gariahat, Kolkata 700029', manager: 'Rituparna Das', status: 'Active', isDefaultReceiving: false },
+      { id: 'LOC-ST-04', code: 'NT-04', name: 'New Town Store', type: 'Store', parentId: 'ORG-CJ-01', address: 'Axis Mall, Action Area I, New Town, Kolkata 700156', manager: 'Arjun Mukherjee', status: 'Active', isDefaultReceiving: false }
     ];
 
     const users = [
@@ -636,6 +636,10 @@
         name: 'Calcutta Jewellers',
         tradeName: 'Calcutta Jewellers (CJ)',
         businessType: 'Imitation & Plated Jewellery',
+        legalEntityName: 'Calcutta Jewellers Retail Pvt. Ltd. (Demo)',
+        legalEntityCode: 'LE-CJ-01',
+        status: 'Active',
+        notes: '',
         environmentLabel: 'DEMO ENVIRONMENT',
         currency: 'INR',
         currencySymbol: '₹'
@@ -668,7 +672,8 @@
         'MOV': 5,
         'PRD': 30,
         'SUP': 5,
-        'CUS': 20
+        'CUS': 20,
+        'LOC': 5
       },
       locations: locations,
       users: users,

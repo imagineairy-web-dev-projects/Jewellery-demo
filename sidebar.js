@@ -30,8 +30,25 @@ function injectCatalogueNavLink() {
     if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
   });
 
+  if (!navUl.querySelector('a[href="locations.html"]')) {
+    const locLi = document.createElement('li');
+    locLi.innerHTML = `
+      <a href="locations.html" class="nav-item">
+        <i data-lucide="building-2"></i>
+        <span>Organisation &amp; Locations</span>
+      </a>
+    `;
+    const settingsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => a.textContent.trim() === 'Settings');
+    if (settingsLink && settingsLink.parentElement) {
+      navUl.insertBefore(locLi, settingsLink.parentElement);
+    } else {
+      navUl.appendChild(locLi);
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'purchase_orders.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });

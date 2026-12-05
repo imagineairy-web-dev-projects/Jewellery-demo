@@ -131,6 +131,9 @@
     if (!loc) {
       return fail('Invalid receiving location: ' + locationId);
     }
+    if (loc.status !== 'Active') {
+      return fail('Inactive location "' + loc.name + '" cannot be selected for a new GRN.');
+    }
 
     const isPoLinked = Boolean(payload.poId || payload.poNumber);
     const nextMode = isPoLinked ? 'PO_LINKED' : 'DIRECT';
@@ -702,6 +705,14 @@
     if (input.fromLocationId === input.toLocationId) {
       return fail('Source and destination locations must be different.');
     }
+    const fromLoc = (state.locations || []).find(function (l) { return l.id === input.fromLocationId; });
+    const toLoc = (state.locations || []).find(function (l) { return l.id === input.toLocationId; });
+    if (!fromLoc || fromLoc.status !== 'Active') {
+      return fail('Source location must exist and be Active.');
+    }
+    if (!toLoc || toLoc.status !== 'Active') {
+      return fail('Destination location must exist and be Active.');
+    }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return fail('At least one item is required for a stock transfer.');
     }
@@ -922,6 +933,10 @@
   function completeSale(input) {
     const state = BOP.getState();
     if (!input || !input.locationId) return fail('Store location is required.');
+    const saleLoc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
+    if (!saleLoc || saleLoc.status !== 'Active') {
+      return fail('Sale location must exist and be Active.');
+    }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return fail('Cart is empty. Add at least one product.');
     }
@@ -2177,7 +2192,303 @@
     return ok(updated);
   }
 
+  // =========================================================================
+  // CM-01: Organisation & Locations Master
+  // =========================================================================
+
+  const ALLOWED_LOCATION_TYPES = ['Warehouse', 'Store', 'Stockroom', 'Sales location'];
+
+  /**
+   * Returns true when a location has stock balances (CM-07) or completed business transactions
+   * (completed GRNs, dispatched/received transfers, completed sales, or inventory movements).
+   * Draft/in-progress documents alone do NOT lock type/parent (LOC-024 / LOCV-010).
+   */
+  function isLocationStructurallyLocked(locationId, stateOverride) {
+    const state = stateOverride || BOP.getState();
+    const hasBalance = (state.inventory || []).some(function (inv) {
+      if (inv.locationId !== locationId) return false;
+      const total = Number(inv.available || 0) + Number(inv.reserved || 0) + Number(inv.inTransit || 0) + Number(inv.damaged || 0) + Number(inv.hold || 0);
+      return total > 0;
+    });
+    if (hasBalance) return true;
+
+    const hasMovement = (state.stockMovements || []).some(function (m) {
+      return m.locationId === locationId;
+    });
+    if (hasMovement) return true;
+
+    const hasCompletedGrn = (state.grns || []).some(function (g) {
+      return g.status === 'Completed' && g.locationId === locationId;
+    });
+    if (hasCompletedGrn) return true;
+
+    const hasTransfer = (state.stockTransfers || []).some(function (t) {
+      return t.status !== 'Draft' && t.status !== 'Cancelled' && (t.fromLocationId === locationId || t.toLocationId === locationId);
+    });
+    if (hasTransfer) return true;
+
+    const hasCompletedSale = (state.sales || []).some(function (s) {
+      return s.status === 'Completed' && s.locationId === locationId;
+    });
+    return hasCompletedSale;
+  }
+
+  function validateLocationParent(state, type, parentId) {
+    const orgId = state.organisation ? state.organisation.id : 'ORG-CJ-01';
+    if (type === 'Warehouse' || type === 'Store') {
+      const effectiveParent = parentId || orgId;
+      if (effectiveParent !== orgId) {
+        return fail('For Scope A, Warehouse and Store must have Organisation (' + orgId + ') as parent; Store-under-Warehouse nesting is not allowed (LOCV-009).');
+      }
+      return ok(orgId);
+    }
+    if (type === 'Stockroom' || type === 'Sales location') {
+      if (!parentId || parentId === orgId) {
+        return fail(type + ' must specify an owning Warehouse or Store as parent (LOCV-003).');
+      }
+      const parentLoc = (state.locations || []).find(function (l) { return l.id === parentId; });
+      if (!parentLoc || (parentLoc.type !== 'Warehouse' && parentLoc.type !== 'Store')) {
+        return fail('Parent for ' + type + ' must be an existing Warehouse or Store.');
+      }
+      return ok(parentId);
+    }
+    return fail('Invalid location type: ' + type);
+  }
+
+  /**
+   * Maintain single Organisation profile (WF-CM01-01 / LOCV-005 / LOCV-006).
+   */
+  function updateOrganisationProfile(input, actorRoleId) {
+    if (actorRoleId && ['BR-01', 'BR-02'].indexOf(actorRoleId) === -1) {
+      return fail('Only Organisation Owner (BR-01) or Organisation Administrator (BR-02) may update Organisation profile.');
+    }
+    if (!input || !String(input.name || '').trim()) {
+      return fail('Organisation name is required.');
+    }
+    if (input.createSecondOrg || input.secondLegalEntity) {
+      return fail('Scope A supports one organisation and one optional legal-entity reference only (LOCV-005 / LOCV-006).');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const org = draft.organisation;
+      org.name = String(input.name).trim();
+      if (input.tradeName !== undefined) org.tradeName = String(input.tradeName).trim();
+      if (input.businessType !== undefined) org.businessType = String(input.businessType).trim();
+      if (input.legalEntityName !== undefined) org.legalEntityName = String(input.legalEntityName).trim();
+      if (input.legalEntityCode !== undefined) org.legalEntityCode = String(input.legalEntityCode).trim();
+      if (input.notes !== undefined) org.notes = String(input.notes).trim();
+      org.updatedAt = new Date().toISOString();
+      org.updatedBy = actorRoleId || 'BR-02';
+
+      addActivity(draft, {
+        type: 'Organisation',
+        reference: org.id,
+        date: todayISO(),
+        locationId: org.id,
+        locationName: org.name,
+        status: org.status || 'Active',
+        summary: 'Updated organisation profile: ' + org.name
+      });
+      updated = org;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * Create physical location in shared CM-01 master (WF-CM01-02 / LOCV-001..004 / LOCV-009).
+   */
+  function createLocation(input, actorRoleId) {
+    if (actorRoleId && ['BR-01', 'BR-02', 'BR-03'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is not authorised to create locations (BR-02 Ops / BR-01, BR-03 within policy).');
+    }
+    const state = BOP.getState();
+    const name = String((input && input.name) || '').trim();
+    if (!name) return fail('Location name is required (LOCV-001).');
+
+    const type = input && input.type;
+    if (ALLOWED_LOCATION_TYPES.indexOf(type) === -1) {
+      return fail('Location type must be one of: ' + ALLOWED_LOCATION_TYPES.join(', ') + ' (LOCV-002).');
+    }
+
+    const code = String((input && input.code) || '').trim();
+    if (code) {
+      const dup = (state.locations || []).find(function (l) {
+        return l.code && l.code.toLowerCase() === code.toLowerCase();
+      });
+      if (dup) return fail('Location code "' + code + '" already exists within the organisation (LOCV-004).');
+    }
+
+    const parentCheck = validateLocationParent(state, type, input.parentId);
+    if (!parentCheck.ok) return parentCheck;
+
+    const status = (input.status === 'Inactive') ? 'Inactive' : 'Active';
+    let created = null;
+    BOP.updateState(function (draft) {
+      const num = (draft.counters.LOC || draft.locations.length) + 1;
+      draft.counters.LOC = num;
+      const prefix = type === 'Warehouse' ? 'LOC-WH-' : (type === 'Store' ? 'LOC-ST-' : 'LOC-SUB-');
+      const id = prefix + String(num).padStart(2, '0');
+      created = {
+        id: id,
+        code: code,
+        name: name,
+        type: type,
+        parentId: parentCheck.data,
+        address: String(input.address || '').trim(),
+        manager: String(input.manager || '').trim(),
+        status: status,
+        isDefaultReceiving: Boolean(input.isDefaultReceiving),
+        createdAt: new Date().toISOString(),
+        createdBy: actorRoleId || 'BR-02'
+      };
+      if (created.isDefaultReceiving) {
+        draft.locations.forEach(function (l) { l.isDefaultReceiving = false; });
+      }
+      draft.locations.push(created);
+
+      addActivity(draft, {
+        type: 'Location',
+        reference: created.id,
+        date: todayISO(),
+        locationId: created.id,
+        locationName: created.name,
+        status: created.status,
+        summary: 'Created ' + created.type + ' location: ' + created.name + (created.code ? ' (' + created.code + ')' : '')
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * Update location (LOC-023 non-structural allowed; LOC-024 / LOCV-010 structural locked after use).
+   */
+  function updateLocation(locationId, updates, actorRoleId) {
+    if (actorRoleId && ['BR-01', 'BR-02', 'BR-03'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is not authorised to update locations.');
+    }
+    const state = BOP.getState();
+    const existing = (state.locations || []).find(function (l) { return l.id === locationId; });
+    if (!existing) return fail('Location not found: ' + locationId);
+
+    const nextName = updates.name !== undefined ? String(updates.name).trim() : existing.name;
+    if (!nextName) return fail('Location name is required (LOCV-001).');
+
+    const nextCode = updates.code !== undefined ? String(updates.code).trim() : (existing.code || '');
+    if (nextCode) {
+      const dup = (state.locations || []).find(function (l) {
+        return l.id !== existing.id && l.code && l.code.toLowerCase() === nextCode.toLowerCase();
+      });
+      if (dup) return fail('Location code "' + nextCode + '" already exists within the organisation (LOCV-004).');
+    }
+
+    const orgId = state.organisation ? state.organisation.id : 'ORG-CJ-01';
+    const currentParentId = existing.parentId || ((existing.type === 'Warehouse' || existing.type === 'Store') ? orgId : existing.parentId);
+    const nextType = updates.type !== undefined ? updates.type : existing.type;
+    const nextParentId = updates.parentId !== undefined ? updates.parentId : currentParentId;
+    const isStructuralChange = nextType !== existing.type || nextParentId !== currentParentId;
+
+    if (isStructuralChange) {
+      if (isLocationStructurallyLocked(existing.id, state)) {
+        return fail('Cannot change location type or parent because "' + existing.name + '" has stock balances or completed transactions (LOCV-010). Create a new location and move stock via CM-08 transfer instead.');
+      }
+      if (ALLOWED_LOCATION_TYPES.indexOf(nextType) === -1) {
+        return fail('Invalid location type: ' + nextType);
+      }
+      const parentCheck = validateLocationParent(state, nextType, nextParentId);
+      if (!parentCheck.ok) return parentCheck;
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.locations.find(function (l) { return l.id === existing.id; });
+      target.name = nextName;
+      target.code = nextCode;
+      if (updates.address !== undefined) target.address = String(updates.address).trim();
+      if (updates.manager !== undefined) target.manager = String(updates.manager).trim();
+      if (isStructuralChange) {
+        target.type = nextType;
+        target.parentId = nextParentId || (draft.organisation ? draft.organisation.id : 'ORG-CJ-01');
+      }
+      if (updates.isDefaultReceiving !== undefined) {
+        if (updates.isDefaultReceiving) {
+          draft.locations.forEach(function (l) { l.isDefaultReceiving = false; });
+        }
+        target.isDefaultReceiving = Boolean(updates.isDefaultReceiving);
+      }
+      target.updatedAt = new Date().toISOString();
+      target.updatedBy = actorRoleId || 'BR-02';
+
+      addActivity(draft, {
+        type: 'Location',
+        reference: target.id,
+        date: todayISO(),
+        locationId: target.id,
+        locationName: target.name,
+        status: target.status,
+        summary: 'Updated location: ' + target.name
+      });
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * Activate or Deactivate location (WF-CM01-04 / LOC-006 / LOC-012).
+   */
+  function toggleLocationStatus(locationId, targetStatus, actorRoleId) {
+    if (actorRoleId && ['BR-01', 'BR-02', 'BR-03'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is not authorised to change location status.');
+    }
+    const state = BOP.getState();
+    const existing = (state.locations || []).find(function (l) { return l.id === locationId; });
+    if (!existing) return fail('Location not found: ' + locationId);
+
+    const nextStatus = targetStatus || (existing.status === 'Active' ? 'Inactive' : 'Active');
+    if (nextStatus !== 'Active' && nextStatus !== 'Inactive') {
+      return fail('Status must be Active or Inactive.');
+    }
+    if (nextStatus === existing.status) {
+      return fail('Location "' + existing.name + '" is already ' + nextStatus + '.');
+    }
+
+    const stockSummary = BOP.calculations.getStockSummary(state, { locationId: existing.id });
+    const hasStockWarning = nextStatus === 'Inactive' && stockSummary.totalOrg > 0;
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.locations.find(function (l) { return l.id === existing.id; });
+      target.status = nextStatus;
+      target.updatedAt = new Date().toISOString();
+      target.updatedBy = actorRoleId || 'BR-02';
+
+      addActivity(draft, {
+        type: 'Location',
+        reference: target.id,
+        date: todayISO(),
+        locationId: target.id,
+        locationName: target.name,
+        status: target.status,
+        summary: (nextStatus === 'Active' ? 'Activated' : 'Deactivated') + ' location: ' + target.name
+      });
+      updated = target;
+    });
+
+    const res = ok(updated);
+    if (hasStockWarning) {
+      res.warning = 'Location "' + updated.name + '" deactivated while ' + stockSummary.totalOrg + ' unit(s) remain in CM-07 inventory (balances preserved).';
+    }
+    return res;
+  }
+
   BOP.transactions = {
+    isLocationStructurallyLocked: isLocationStructurallyLocked,
+    updateOrganisationProfile: updateOrganisationProfile,
+    createLocation: createLocation,
+    updateLocation: updateLocation,
+    toggleLocationStatus: toggleLocationStatus,
     hasProductTransactionalHistory: hasProductTransactionalHistory,
     createProduct: createProduct,
     updateProduct: updateProduct,

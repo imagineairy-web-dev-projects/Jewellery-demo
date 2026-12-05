@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organisation &amp; Locations (CM-01) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation (consistent with all BOP pages) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="products.html" class="nav-item">
+              <i data-lucide="gem"></i>
+              <span>Product Catalogue</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="purchase_orders.html" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="#" class="submenu-item">Sales History</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="suppliers.html" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="locations.html" class="nav-item active-parent">
+              <i data-lucide="building-2"></i>
+              <span>Organisation &amp; Locations</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Setup</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Organisation &amp; Locations (CM-01)</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">VB</div>
+            <div class="user-info">
+              <span class="user-name">Vikramaditya Bose</span>
+              <span class="user-role">Organisation Owner (BR-01)</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Organisation &amp; Locations</h1>
+            <span class="status-badge completed" id="org-status-badge">Active</span>
+          </div>
+          <div class="title-actions">
+            <button type="button" class="btn btn-outline" id="btn-edit-org">
+              <i data-lucide="building"></i>
+              <span>Edit Organisation</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btn-new-location">
+              <i data-lucide="plus"></i>
+              <span>New Location</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Organisation Profile Card -->
+        <section class="card" style="padding:16px 20px;margin-bottom:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+            <div>
+              <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:#64748B;letter-spacing:0.04em;">Single Operating Organisation (Scope A)</div>
+              <h2 id="org-name-display" style="margin:4px 0 2px;font-size:18px;font-weight:700;color:#0F172A;">Calcutta Jewellers</h2>
+              <div id="org-meta-display" style="font-size:13px;color:#475569;">Imitation &amp; Plated Jewellery • Currency: INR (₹)</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:#64748B;">Legal Entity Reference (Single, Optional)</div>
+              <div id="org-legal-display" style="font-size:13px;font-weight:500;color:#1E293B;margin-top:4px;">Calcutta Jewellers Retail Pvt. Ltd. (Demo) (LE-CJ-01)</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Locations</span>
+              <span class="kpi-value" id="kpi-loc-total">0</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="map-pin"></i>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <span class="kpi-label">Active Locations</span>
+              <span class="kpi-value" id="kpi-loc-active">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <span class="kpi-label">Warehouses</span>
+              <span class="kpi-value" id="kpi-loc-wh">0</span>
+            </div>
+            <div class="kpi-icon-container purple">
+              <i data-lucide="warehouse"></i>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-info">
+              <span class="kpi-label">Retail Stores</span>
+              <span class="kpi-value" id="kpi-loc-store">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="store"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Hero -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="loc-search-input" class="search-hero-input" placeholder="Search by Code, Location Name, Manager, or Address...">
+            <select id="loc-status-filter" class="form-control" style="max-width:160px;">
+              <option value="ALL">All Statuses</option>
+              <option value="Active">Active Only</option>
+              <option value="Inactive">Inactive Only</option>
+            </select>
+          </div>
+          <div class="quick-chips-wrapper" style="margin-top:10px;">
+            <span class="chips-label">Type:</span>
+            <div class="chips-list" id="loc-type-chips">
+              <button type="button" class="chip-btn active" data-type="ALL">All Types</button>
+              <button type="button" class="chip-btn" data-type="Warehouse">Warehouse</button>
+              <button type="button" class="chip-btn" data-type="Store">Store</button>
+              <button type="button" class="chip-btn" data-type="Stockroom">Stockroom</button>
+              <button type="button" class="chip-btn" data-type="Sales location">Sales location</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="layout-grid">
+
+          <!-- Left Column: Location Register -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="locations-table">
+                  <thead>
+                    <tr>
+                      <th class="col-barcode">Code</th>
+                      <th class="col-desc text-left">Location Name</th>
+                      <th class="col-category">Type</th>
+                      <th class="col-purity text-left">Parent</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="locations-table-body">
+                    <!-- Rendered by locations.js -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-empty-state" id="loc-empty-state" style="display:none;">
+                <p>No locations match the current filter.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Location Detail Panel -->
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="loc-detail-panel">
+              <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
+                <div style="width:48px;height:48px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#475569;">
+                  <i data-lucide="map-pin"></i>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <span class="detail-barcode" id="detail-loc-code">CW-KOL</span>
+                  <h2 class="detail-name" id="detail-loc-name" style="margin:2px 0;">Central Warehouse</h2>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                    <span class="status-badge completed" id="detail-loc-status">Active</span>
+                    <span class="status-badge draft" id="detail-loc-lock" style="background:#EEF2FF;color:#3730A3;">Unlocked</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Hierarchy &amp; Attributes</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Location Type</span>
+                    <span class="tile-value" id="detail-loc-type">Warehouse</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Parent</span>
+                    <span class="tile-value" id="detail-loc-parent">Calcutta Jewellers (Org)</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Manager</span>
+                    <span class="tile-value" id="detail-loc-manager">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Default Receiving</span>
+                    <span class="tile-value" id="detail-loc-default">No</span>
+                  </div>
+                </div>
+                <div style="margin-top:12px;font-size:12.5px;color:#475569;">
+                  <strong>Address:</strong> <span id="detail-loc-address">—</span>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <div style="display:flex;gap:8px;margin-top:16px;">
+                <button type="button" class="btn btn-primary" id="btn-edit-loc" style="flex:1;justify-content:center;height:36px;font-size:13px;">
+                  <i data-lucide="pencil"></i>
+                  <span>Edit Location</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-toggle-loc-status" style="flex:1;justify-content:center;height:36px;font-size:13px;">
+                  <i data-lucide="power"></i>
+                  <span>Deactivate</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Create/Edit Location Modal -->
+  <div id="location-modal" class="modal-overlay">
+    <div class="card" style="width:100%;max-width:520px;padding:24px;margin:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="loc-modal-title" style="margin:0;font-size:16px;font-weight:700;">New Location</h3>
+        <button type="button" id="loc-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;color:#64748B;">&times;</button>
+      </div>
+      <div id="loc-lock-banner" style="display:none;background:#FEF3C7;border:1px solid #FDE68A;color:#92400E;padding:8px 12px;border-radius:6px;font-size:12px;margin-bottom:12px;">
+        Type and Parent are locked because this location has stock balances or completed transactions (LOCV-010). Name, code, and descriptive fields remain editable.
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group" style="grid-column:span 2;">
+          <label for="f-loc-name">Location Name *</label>
+          <input type="text" id="f-loc-name" class="form-control" placeholder="e.g. Ballygunge Store">
+        </div>
+        <div class="form-group">
+          <label for="f-loc-code">Location Code</label>
+          <input type="text" id="f-loc-code" class="form-control" placeholder="e.g. BG-05">
+        </div>
+        <div class="form-group">
+          <label for="f-loc-type">Type *</label>
+          <select id="f-loc-type" class="form-control">
+            <option value="Store">Store</option>
+            <option value="Warehouse">Warehouse</option>
+            <option value="Stockroom">Stockroom</option>
+            <option value="Sales location">Sales location</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:span 2;">
+          <label for="f-loc-parent">Parent *</label>
+          <select id="f-loc-parent" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="f-loc-manager">Manager</label>
+          <input type="text" id="f-loc-manager" class="form-control" placeholder="Manager name">
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:22px;">
+          <input type="checkbox" id="f-loc-default">
+          <label for="f-loc-default" style="margin:0;font-weight:500;">Default Receiving Location</label>
+        </div>
+        <div class="form-group" style="grid-column:span 2;">
+          <label for="f-loc-address">Address</label>
+          <input type="text" id="f-loc-address" class="form-control" placeholder="Street, City, PIN">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+        <button type="button" class="btn btn-outline" id="loc-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="loc-modal-save">Save Location</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Organisation Modal -->
+  <div id="org-modal" class="modal-overlay">
+    <div class="card" style="width:100%;max-width:480px;padding:24px;margin:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;font-size:16px;font-weight:700;">Maintain Organisation Profile</h3>
+        <button type="button" id="org-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;color:#64748B;">&times;</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="form-group">
+          <label for="f-org-name">Organisation Name *</label>
+          <input type="text" id="f-org-name" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="f-org-trade">Trade Name</label>
+          <input type="text" id="f-org-trade" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="f-org-le-name">Legal Entity Reference Name (Single, Optional)</label>
+          <input type="text" id="f-org-le-name" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="f-org-le-code">Legal Entity Code</label>
+          <input type="text" id="f-org-le-code" class="form-control">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+        <button type="button" class="btn btn-outline" id="org-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="org-modal-save">Save Organisation</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="locations.js"></script>
+</body>
+</html>
