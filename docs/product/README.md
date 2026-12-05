@@ -36,6 +36,8 @@ docs/product/
 | CM-03 Supplier Management | [cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md) |
 | CM-04 Procurement | [cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md](./cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md) |
 | CM-05 Goods Receipt (GRN) | [cj/specs/CJ-SPEC-CM-05-GOODS-RECEIPT.md](./cj/specs/CJ-SPEC-CM-05-GOODS-RECEIPT.md) |
+| CM-06 Barcode & Tagging | [cj/specs/CJ-SPEC-CM-06-BARCODE-AND-TAGGING.md](./cj/specs/CJ-SPEC-CM-06-BARCODE-AND-TAGGING.md) *(Product Owner Approved)* |
+| CM-07 Inventory Management | [cj/specs/CJ-SPEC-CM-07-INVENTORY-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-07-INVENTORY-MANAGEMENT.md) *(Product Owner Approved)* |
 
 ### Cross-module analysis
 

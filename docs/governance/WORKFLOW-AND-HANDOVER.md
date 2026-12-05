@@ -34,10 +34,14 @@ Update [BOP-PROJECT-CONTROL.md](./BOP-PROJECT-CONTROL.md) at steps 1–2, 4, 5, 
 |----------|------|-------|------------|
 | Done | **CM-05** specification | Cursor | Product Owner Approved 5 December 2026 |
 | Done | **CM-01** specification | Cursor | Product Owner Approved 5 December 2026 |
-| Active | **CM-02** acceptance track; **CM-03 / CM-04** implementation | Antigravity | Against approved specs |
+| Done | **CM-06** specification | Cursor | Product Owner Approved 5 December 2026 |
+| Done | **CM-07** specification | Cursor | Product Owner Approved 5 December 2026 |
+| Active | **CM-02 / CM-03 / CM-04** Product Owner acceptance | PO / Antigravity | Scope A implemented; automated suites pass; not yet Accepted |
 | Active | **CM-05** plan / implement | Antigravity | Against approved CJ-SPEC-CM-05 (freeze lifted) |
 | Active | **CM-01** plan / implement | Antigravity | Against approved CJ-SPEC-CM-01 (**Implementation Planned**) |
-| Next Cursor spec | **TBD** | Cursor | No next CM decided; later modules (CM-06+) when programme prioritises |
+| Active | **CM-06** plan / implement | Antigravity | Against approved CJ-SPEC-CM-06 (**Implementation Planned**; freeze lifted) |
+| Active | **CM-07** plan / implement | Antigravity | Against approved CJ-SPEC-CM-07 (**Implementation Planned**) |
+| Next Cursor spec | **TBD** | Cursor | No next CM decided; later modules (CM-08+) when programme prioritises |
 
 ---
 
@@ -94,5 +98,6 @@ Update [BOP-PROJECT-CONTROL.md](./BOP-PROJECT-CONTROL.md) at steps 1–2, 4, 5, 
 - **Principle:** Antigravity must not advance application work for a module whose CJ-SPEC is not Product Owner Approved.
 - **CM-05:** That conditional freeze applied until CJ-SPEC-CM-05 was Product Owner Approved; **lifted 5 December 2026**. Antigravity may now plan and implement CM-05 against the approved spec.
 - **CM-01:** CJ-SPEC-CM-01 was Product Owner Approved **5 December 2026**; Antigravity may plan and implement CM-01 against the approved spec (**Implementation Planned**).
+- **CM-07:** CJ-SPEC-CM-07 was Product Owner Approved **5 December 2026**; Antigravity may plan and implement CM-07 against the approved spec (**Implementation Planned**).
 - Existing `grn_*` prototype presence alone is **not** acceptance or authorisation to diverge from the approved CJ-SPEC; implement to approved AC.
 - Unblock path for future modules: Cursor finishes spec → review → PO approval → Antigravity plan → implement.
