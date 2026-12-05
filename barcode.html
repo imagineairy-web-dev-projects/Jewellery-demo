@@ -257,8 +257,8 @@
               <div class="workflow-step-header">
                 <span class="workflow-step-badge">Step 1</span>
                 <div>
-                  <h2 class="card-title">Select GRN Document</h2>
-                  <p class="workflow-step-hint">Every label print starts from a Goods Receipt Note (GRN). Pick the supplier and GRN that contains the items you received.</p>
+                  <h2 class="card-title">Select Source (Completed GRN or Catalogue)</h2>
+                  <p class="workflow-step-hint">Load items from a Completed GRN (Scenario B) or from Catalogue/SKU identity. Printing never changes stock quantity.</p>
                 </div>
               </div>
               <div class="form-grid">
@@ -299,12 +299,16 @@
 
               </div>
 
-              <div class="workflow-step-actions">
+              <div class="workflow-step-actions" style="flex-wrap:wrap;gap:10px;">
                 <button class="btn btn-primary" id="btn-load-grn-items">
                   <i data-lucide="package-search"></i>
                   <span>Load Items from GRN</span>
                 </button>
-                <span class="workflow-step-status" id="grn-load-status">Select a GRN above, then load its items to continue.</span>
+                <button class="btn btn-outline" id="btn-load-catalogue">
+                  <i data-lucide="gem"></i>
+                  <span>Load from Catalogue (SKUs)</span>
+                </button>
+                <span class="workflow-step-status" id="grn-load-status">Select a Completed GRN or load from Catalogue to continue.</span>
               </div>
             </section>
 
@@ -586,6 +590,47 @@
 
         </div>
 
+        <!-- CM-06 Barcode Register & Scenario B Resolve -->
+        <section class="card" id="barcode-register-card" style="margin-top:20px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Barcode Register &amp; Resolve (CM-06)</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Search or resolve issued barcodes to product/unit identity, view reprint history, or reprint tags (zero stock impact).</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="reg-search-input" class="form-control" placeholder="Resolve barcode, SKU, or unit ID..." style="width:240px;">
+              <select id="reg-status-filter" class="form-control" style="width:130px;">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Printed">Printed</option>
+              </select>
+              <select id="reg-source-filter" class="form-control" style="width:140px;">
+                <option value="ALL">All Sources</option>
+                <option value="GRN">GRN</option>
+                <option value="CATALOGUE">Catalogue</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table" id="reg-table">
+              <thead>
+                <tr>
+                  <th>Issuance ID</th>
+                  <th>Barcode</th>
+                  <th class="text-left">Product / SKU</th>
+                  <th>Mode</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th class="text-right">Copies</th>
+                  <th class="text-right">Reprints</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reg-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
 
       <!-- Bottom Sticky Footer Actions Bar -->
@@ -596,7 +641,7 @@
         </div>
         <div class="footer-right">
           <button class="btn btn-outline" id="btn-draft-print" disabled>
-            <span>Save Draft Queue</span>
+            <span>Generate Pending</span>
             <span class="key-shortcut">F4</span>
           </button>
           

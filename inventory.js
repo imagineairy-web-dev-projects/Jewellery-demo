@@ -86,7 +86,13 @@
       const prod = prodMap[inv.sku] || {};
       const loc = locMap[inv.locationId] || { id: inv.locationId, name: inv.locationId, type: 'Store' };
       const val = BOP.calculations.calculateInventoryValuation(state, { sku: inv.sku, locationId: inv.locationId });
-      const statusLabel = inv.available > 0 ? 'Available' : (inv.inTransit > 0 ? 'In Transit' : (inv.reserved > 0 ? 'Reserved' : (inv.damaged > 0 ? 'Damaged' : 'Out of Stock')));
+      const statusLabel = inv.available > 0
+        ? 'Available'
+        : (inv.reserved > 0
+          ? 'Reserved'
+          : (inv.inTransit > 0
+            ? 'In Transit'
+            : (inv.damaged > 0 ? 'Damaged' : (inv.hold > 0 ? 'Hold' : 'Zero On-Hand'))));
 
       return {
         id: inv.id,
@@ -174,6 +180,7 @@
     if (!activeRowId && filtered.length > 0) activeRowId = filtered[0].id;
     const active = allRows.find(r => r.id === activeRowId) || filtered[0] || null;
     renderDetailPanel(active);
+    renderMovementHistory();
     updateBulkBar();
   }
 
@@ -207,7 +214,7 @@
         <td class="text-right font-semibold">${BOP.ui.formatCurrency(item.fifoValue)}</td>
         <td><span class="status-badge ${badgeClass}">${item.statusLabel}</span></td>
         <td>
-          <button type="button" class="btn btn-outline btn-adjust-quick" data-sku="${item.sku}" data-loc="${item.locationId}" style="padding:3px 7px;font-size:11px;" title="Quick Damaged/Hold Adjust">Adjust</button>
+          <button type="button" class="btn btn-outline btn-inspect-row" data-id="${item.id}" style="padding:3px 7px;font-size:11px;">Details</button>
         </td>
       `;
 
@@ -228,26 +235,10 @@
       });
     });
 
-    tbody.querySelectorAll('.btn-adjust-quick').forEach(btn => {
+    tbody.querySelectorAll('.btn-inspect-row').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        const sku = e.currentTarget.dataset.sku;
-        const loc = e.currentTarget.dataset.loc;
-        const deltaStr = prompt(`Enter available stock adjustment for ${sku} (e.g. 2 or -1):`, '1');
-        if (deltaStr === null) return;
-        const delta = parseInt(deltaStr, 10);
-        if (!delta) return;
-        const res = BOP.transactions.adjustInventory({
-          sku: sku,
-          locationId: loc,
-          bucket: 'available',
-          deltaQty: delta,
-          reason: 'Quick adjustment from Inventory Overview'
-        });
-        if (!res.ok) showToast(res.error, 'error');
-        else {
-          showToast(`Adjusted ${sku} by ${delta > 0 ? '+' : ''}${delta}`);
-          renderAll();
-        }
+        activeRowId = e.currentTarget.dataset.id;
+        renderAll();
       });
     });
   }
@@ -270,8 +261,8 @@
 
     document.getElementById('detail-category').textContent = item.category;
     document.getElementById('detail-purity').textContent = item.plating;
-    document.getElementById('detail-gross-wt').textContent = `${item.available} pcs`;
-    document.getElementById('detail-net-wt').textContent = `${item.inTransit} / ${item.damaged}`;
+    document.getElementById('detail-gross-wt').textContent = `${item.available} / ${item.reserved}`;
+    document.getElementById('detail-net-wt').textContent = `${item.inTransit} / ${item.damaged} / ${item.hold}`;
 
     document.getElementById('detail-metal-val').textContent = BOP.ui.formatCurrency(item.landedCost);
     document.getElementById('detail-making-charge').textContent = BOP.ui.formatCurrency(item.fifoValue);
@@ -280,6 +271,62 @@
     document.getElementById('detail-branch').textContent = item.locationName;
     document.getElementById('detail-location').textContent = `${item.locationType} (${item.locationId})`;
     document.getElementById('detail-huid').textContent = `${item.baseMaterial} • ${item.stone}`;
+
+    const timeline = document.getElementById('detail-timeline');
+    if (timeline) {
+      const state = BOP.getState();
+      const movs = (state.stockMovements || []).filter(m => m.sku === item.sku && m.locationId === item.locationId).slice(0, 6);
+      if (movs.length === 0) {
+        timeline.innerHTML = '<div style="font-size:12px;color:#64748B;">No recorded movements for this SKU/location yet.</div>';
+      } else {
+        timeline.innerHTML = movs.map(m => `
+          <div class="timeline-node completed">
+            <div class="node-icon"><i data-lucide="activity"></i></div>
+            <div class="node-details">
+              <span class="node-title">${m.type} (${m.qtyChange > 0 ? '+' : ''}${m.qtyChange} ${m.bucket})</span>
+              <span class="node-date">${m.date} • ${m.reference}</span>
+            </div>
+          </div>
+        `).join('');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+    }
+  }
+
+  function renderMovementHistory() {
+    const tbody = document.getElementById('movement-history-body');
+    if (!tbody) return;
+    const state = BOP.getState();
+    const locMap = {};
+    (state.locations || []).forEach(l => { locMap[l.id] = l.name; });
+    const q = (document.getElementById('mov-search-input')?.value || '').trim().toLowerCase();
+
+    const rows = (state.stockMovements || []).filter(m => {
+      if (!q) return true;
+      return `${m.reference} ${m.type} ${m.sku} ${locMap[m.locationId] || m.locationId} ${m.note || ''}`.toLowerCase().includes(q);
+    });
+
+    tbody.innerHTML = '';
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748B;">No stock movements match the filter.</td></tr>';
+      return;
+    }
+
+    rows.forEach(m => {
+      const tr = document.createElement('tr');
+      const qtyColor = m.qtyChange > 0 ? '#065F46' : '#991B1B';
+      tr.innerHTML = `
+        <td><span class="item-code">${m.reference}</span></td>
+        <td>${m.date}</td>
+        <td>${m.type}</td>
+        <td><span class="item-code">${m.sku}</span></td>
+        <td class="text-left">${locMap[m.locationId] || m.locationId}</td>
+        <td>${m.bucket}</td>
+        <td class="text-right font-semibold" style="color:${qtyColor};">${m.qtyChange > 0 ? '+' : ''}${m.qtyChange}</td>
+        <td class="text-left" style="font-size:12px;color:#475569;">${m.note || '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
   }
 
   function updateBulkBar() {
@@ -296,6 +343,11 @@
         searchQuery = e.target.value;
         renderAll();
       });
+    }
+
+    const movSearch = document.getElementById('mov-search-input');
+    if (movSearch) {
+      movSearch.addEventListener('input', renderMovementHistory);
     }
 
     const toggleAdv = document.getElementById('btn-toggle-filters');

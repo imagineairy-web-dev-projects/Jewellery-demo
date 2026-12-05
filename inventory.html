@@ -214,7 +214,7 @@
           </div>
           <div class="kpi-card" id="kpi-total-value">
             <div class="kpi-info">
-              <span class="kpi-label">Inventory Value</span>
+              <span class="kpi-label">Inventory Value (FIFO Assumed)</span>
               <span class="kpi-value anim-counter-currency" data-target="785600">₹ 0.00</span>
             </div>
             <div class="kpi-icon-container gold">
@@ -232,7 +232,7 @@
           </div>
           <div class="kpi-card" id="kpi-reserved">
             <div class="kpi-info">
-              <span class="kpi-label">Reserved</span>
+              <span class="kpi-label">Reserved / In Transit</span>
               <span class="kpi-value anim-counter" data-target="2">0</span>
             </div>
             <div class="kpi-icon-container blue">
@@ -532,12 +532,12 @@
                     <span class="tile-value" id="detail-purity">Gold-Plated</span>
                   </div>
                   <div class="spec-tile">
-                    <span class="tile-label">Available</span>
-                    <span class="tile-value" id="detail-gross-wt">0 pcs</span>
+                    <span class="tile-label">Available / Reserved</span>
+                    <span class="tile-value" id="detail-gross-wt">0 / 0</span>
                   </div>
                   <div class="spec-tile">
-                    <span class="tile-label">In Transit / Dmg</span>
-                    <span class="tile-value" id="detail-net-wt">0 / 0</span>
+                    <span class="tile-label">In Transit / Dmg / Hold</span>
+                    <span class="tile-value" id="detail-net-wt">0 / 0 / 0</span>
                   </div>
                 </div>
               </div>
@@ -546,7 +546,7 @@
 
               <!-- Pricing Info -->
               <div class="detail-pricing-section">
-                <h4 class="detail-section-title">Costing & Valuation (FIFO)</h4>
+                <h4 class="detail-section-title">Costing &amp; Valuation (FIFO Assumed)</h4>
                 <div class="pricing-rows">
                   <div class="pricing-row">
                     <span>Ref. Landed Cost:</span>
@@ -588,44 +588,11 @@
 
               <hr class="summary-divider">
 
-              <!-- Storytelling Timeline Flowchart -->
+              <!-- Live Movement History for Selected SKU/Location -->
               <div class="detail-timeline-section">
                 <h4 class="detail-section-title">Movement History</h4>
-                
                 <div class="vertical-timeline" id="detail-timeline">
-                  
-                  <div class="timeline-node completed">
-                    <div class="node-icon"><i data-lucide="check"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Received (GRN)</span>
-                      <span class="node-date" id="timeline-received-date">20/05/2025</span>
-                    </div>
-                  </div>
-                  
-                  <div class="timeline-node completed">
-                    <div class="node-icon"><i data-lucide="check"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Tagged & Barcoded</span>
-                      <span class="node-date" id="timeline-tagged-date">20/05/2025</span>
-                    </div>
-                  </div>
-
-                  <div class="timeline-node" id="timeline-node-transferred">
-                    <div class="node-icon"><i data-lucide="truck"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Transferred to Showroom</span>
-                      <span class="node-date" id="timeline-transferred-date">22/05/2025</span>
-                    </div>
-                  </div>
-
-                  <div class="timeline-node completed" id="timeline-node-final">
-                    <div class="node-icon active-pulse"><i data-lucide="map-pin"></i></div>
-                    <div class="node-details">
-                      <span class="node-title" id="timeline-final-status">Available in Store</span>
-                      <span class="node-date" id="timeline-final-date">23/05/2025</span>
-                    </div>
-                  </div>
-
+                  <!-- Rendered dynamically from BOP.getState().stockMovements -->
                 </div>
               </div>
 
@@ -644,6 +611,34 @@
 
         </div>
 
+        <!-- Global Stock Movement History (WF-CM07-03) -->
+        <section class="card" style="margin-top:20px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Stock Movement History (CM-07 Ledger)</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Attributable trail of receipts (CM-05), operations (CM-08), and sales/returns/holds (CM-10).</p>
+            </div>
+            <input type="text" id="mov-search-input" class="form-control" placeholder="Filter movements by SKU, ref, or event..." style="width:260px;">
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table" id="movement-history-table">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Date</th>
+                  <th>Event</th>
+                  <th>SKU</th>
+                  <th class="text-left">Location</th>
+                  <th>Bucket</th>
+                  <th class="text-right">Qty Change</th>
+                  <th class="text-left">Note</th>
+                </tr>
+              </thead>
+              <tbody id="movement-history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
 
       <!-- Bottom Floating Action Bar (Appears only when rows are checked) -->
@@ -654,10 +649,6 @@
             <span class="selected-text">items selected for actions</span>
           </div>
           <div class="floating-actions">
-            <button class="btn btn-outline" id="btn-bulk-reserve">
-              <i data-lucide="bookmark"></i>
-              <span>Reserve Items</span>
-            </button>
             <button class="btn btn-outline" id="btn-bulk-transfer">
               <i data-lucide="arrow-left-right"></i>
               <span>Transfer Stock</span>

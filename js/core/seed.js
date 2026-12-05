@@ -607,8 +607,8 @@
     ];
 
     const barcodeRecords = [
-      { id: 'BC-001', date: '2026-11-25', grnNumber: 'GRN-2026-0001', sku: 'NK-1001', productName: 'Floral Kundan Choker Necklace', barcode: 'CJ8901001', copies: 30, template: 'Jewellery Hang Tag (38x25mm)', printedBy: 'Subhajit Ghosh', action: 'Print' },
-      { id: 'BC-002', date: '2026-11-30', grnNumber: 'GRN-2026-0002', sku: 'ER-1006', productName: 'Meenakari Dome Jhumka', barcode: 'CJ8901006', copies: 30, template: 'Jewellery Hang Tag (38x25mm)', printedBy: 'Subhajit Ghosh', action: 'Print' }
+      { id: 'BC-001', date: '2026-11-25', grnNumber: 'GRN-2026-0001', sourceType: 'GRN', identityMode: 'SKU', unitIdentityRef: null, sku: 'NK-1001', productName: 'Floral Kundan Choker Necklace', barcode: 'CJ8901001', sellingPrice: 1490, copies: 30, template: 'DUAL_WING', status: 'Printed', printedBy: 'Subhajit Ghosh', action: 'Print', reprintCount: 0, reprintHistory: [] },
+      { id: 'BC-002', date: '2026-11-30', grnNumber: 'GRN-2026-0002', sourceType: 'GRN', identityMode: 'SKU', unitIdentityRef: null, sku: 'ER-1006', productName: 'Meenakari Dome Jhumka', barcode: 'CJ8901006', sellingPrice: 650, copies: 30, template: 'DUAL_WING', status: 'Printed', printedBy: 'Subhajit Ghosh', action: 'Print', reprintCount: 0, reprintHistory: [] }
     ];
 
     const stockMovements = [

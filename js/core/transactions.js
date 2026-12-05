@@ -621,6 +621,135 @@
   }
 
   /**
+   * CM-07: Read-only availability check for CM-08 / CM-10 consumers (INV-020 / INVV-007).
+   * BR-07 (Sales Executive) receives availability only, without unrestricted cost basis.
+   */
+  function getInventoryAvailability(sku, locationId, actorRoleId) {
+    const state = BOP.getState();
+    const summary = BOP.calculations.getStockSummary(state, { sku: sku, locationId: locationId });
+    const res = {
+      sku: sku,
+      locationId: locationId || null,
+      available: summary.available,
+      reserved: summary.reserved,
+      inTransit: summary.inTransit,
+      damaged: summary.damaged,
+      hold: summary.hold,
+      totalOnHand: summary.totalOnHand,
+      totalOrg: summary.totalOrg
+    };
+    if (!actorRoleId || actorRoleId !== 'BR-07') {
+      const val = BOP.calculations.calculateInventoryValuation(state, { sku: sku, locationId: locationId });
+      res.costBasisValue = val.totalValue;
+      res.costingMethod = (state.config && state.config.costingMethod) || 'FIFO';
+    }
+    return ok(res);
+  }
+
+  /**
+   * CM-07: Reflect Available <-> Reserved from authorised completed CM-10 held-sale/allocation only (WF-CM07-09 / §11.4 / INVV-012).
+   * Rejects any CM-07-native Reserve attempt without a CM-10 sourceModule & reference.
+   */
+  function reflectHeldSaleReserve(input) {
+    if (!input || input.sourceModule !== 'CM-10' || !String(input.reference || '').trim()) {
+      return fail('Available <-> Reserved moves are only permitted via authorised CM-10 held-sale/allocation posts (INVV-012).');
+    }
+    const action = input.action === 'RELEASE' ? 'RELEASE' : (input.action === 'RESERVE' ? 'RESERVE' : null);
+    if (!action) return fail('Action must be RESERVE or RELEASE.');
+
+    const qty = Number(input.qty || 0);
+    if (qty <= 0) return fail('Reserve/Release quantity must be greater than 0.');
+    if (!input.sku || !input.locationId) return fail('SKU and locationId are required.');
+
+    const state = BOP.getState();
+    const inv = (state.inventory || []).find(function (r) {
+      return r.sku === input.sku && r.locationId === input.locationId;
+    });
+    if (!inv) return fail('Inventory record not found for ' + input.sku + ' at ' + input.locationId);
+    if (action === 'RESERVE' && Number(inv.available || 0) < qty) {
+      return fail('Insufficient Available stock to reserve (' + inv.available + ' < ' + qty + ') (INVV-002).');
+    }
+    if (action === 'RELEASE' && Number(inv.reserved || 0) < qty) {
+      return fail('Insufficient Reserved stock to release (' + inv.reserved + ' < ' + qty + ') (INVV-002).');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const rec = draft.inventory.find(function (r) {
+        return r.sku === input.sku && r.locationId === input.locationId;
+      });
+      if (action === 'RESERVE') {
+        rec.available -= qty;
+        rec.reserved += qty;
+      } else {
+        rec.reserved -= qty;
+        rec.available += qty;
+      }
+      addMovement(draft, {
+        date: input.date || todayISO(),
+        type: action === 'RESERVE' ? 'RESERVE' : 'RELEASE',
+        sourceModule: 'CM-10',
+        reference: String(input.reference).trim(),
+        sku: input.sku,
+        locationId: input.locationId,
+        qtyChange: action === 'RESERVE' ? qty : -qty,
+        bucket: 'reserved',
+        note: (action === 'RESERVE' ? 'Held-sale/allocation reserve' : 'Held-sale/allocation release') + ' (' + input.reference + ')'
+      });
+      updated = rec;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-07: Reflect authorised completed CM-08 count variance / stock operation outcome (WF-CM07-06 / §11.2 / INVV-013).
+   * Baseline = CM-07 system on-hand; rejects count variance without CM-08 sourceModule & reference.
+   */
+  function reflectStockOperation(input) {
+    if (!input || input.sourceModule !== 'CM-08' || !String(input.reference || '').trim()) {
+      return fail('Count variance / stock operation reflect requires an authorised completed CM-08 source reference (INVV-013).');
+    }
+    if (!input.sku || !input.locationId) return fail('SKU and locationId are required.');
+    const bucket = input.bucket || 'available';
+    if (['available', 'damaged', 'hold'].indexOf(bucket) === -1) {
+      return fail('Invalid on-hand bucket for CM-08 reflect: ' + bucket + ' (INVV-001).');
+    }
+    const deltaQty = Number(input.deltaQty || 0);
+    if (deltaQty === 0) return fail('Delta quantity cannot be zero.');
+
+    const state = BOP.getState();
+    const existing = (state.inventory || []).find(function (r) {
+      return r.sku === input.sku && r.locationId === input.locationId;
+    });
+    const currentBucketQty = existing ? Number(existing[bucket] || 0) : 0;
+    if (currentBucketQty + deltaQty < 0) {
+      return fail('On-hand quantity cannot go negative (' + currentBucketQty + ' + ' + deltaQty + ' < 0) (INVV-002).');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const prod = draft.products.find(function (p) { return p.sku === input.sku; });
+      const rec = findOrCreateInventoryRecord(draft, input.sku, prod ? prod.id : input.productId, input.locationId);
+      rec[bucket] += deltaQty;
+      addMovement(draft, {
+        date: input.date || todayISO(),
+        type: input.eventType || 'COUNT_VARIANCE',
+        sourceModule: 'CM-08',
+        reference: String(input.reference).trim(),
+        sku: input.sku,
+        locationId: input.locationId,
+        qtyChange: deltaQty,
+        bucket: bucket,
+        note: input.note || ('CM-08 reflect: ' + input.reference)
+      });
+      updated = rec;
+    });
+
+    return ok(updated);
+  }
+
+  /**
    * Inventory adjustment (stock count reconciliation, damage write-off, manual correction).
    */
   function adjustInventory(input) {
@@ -1319,12 +1448,276 @@
     return ok(created);
   }
 
+  const AUTHORISED_BARCODE_TEMPLATES = ['DUAL_WING', 'SINGLE_WING', 'HANG_TAG', 'Jewellery Hang Tag (38x25mm)'];
+
+  function assertBarcodeOpsPermission(actorRoleId) {
+    if (actorRoleId && actorRoleId !== 'BR-05') {
+      return fail('Role ' + actorRoleId + ' is not authorised for CM-06 Print/Generate/Reprint (BR-05 Ops/X only; BR-06/BR-08 None; BR-04 View only).');
+    }
+    return ok(true);
+  }
+
+  function assertValidBarcodeTemplate(template) {
+    const tpl = template || 'DUAL_WING';
+    if (AUTHORISED_BARCODE_TEMPLATES.indexOf(tpl) === -1) {
+      return fail('Unauthorised barcode template: ' + tpl + ' (BCV-004).');
+    }
+    if (/huid|purity|karat|metal.?rate/i.test(tpl)) {
+      return fail('Precious-metal / HUID fields are excluded from CM-06 labels (BCV-005).');
+    }
+    return ok(tpl);
+  }
+
+  /**
+   * CM-06: Generate Pending barcode issuance records from Completed GRN or Catalogue/SKU (WF-CM06-01 / WF-CM06-02).
+   * Never creates or alters inventory quantities.
+   */
+  function generateBarcodes(input, actorRoleId) {
+    const perm = assertBarcodeOpsPermission(actorRoleId || (input && input.actorRoleId));
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const sourceType = (input && input.sourceType) || (input && input.grnNumber ? 'GRN' : 'CATALOGUE');
+    if (sourceType === 'INVENTORY' && (!input || input.fabricateQty || !input.items || input.items.length === 0)) {
+      return fail('Inventory qty-based load cannot fabricate on-hand quantities (BCV-011). Use Completed GRN or Catalogue/SKU selection.');
+    }
+
+    let sourceGrn = null;
+    if (sourceType === 'GRN') {
+      if (!input || !input.grnNumber) {
+        return fail('Completed GRN reference is required when source is GRN (BCV-001).');
+      }
+      sourceGrn = (state.grns || []).find(function (g) {
+        return g.grnNumber === input.grnNumber || g.id === input.grnNumber;
+      });
+      if (!sourceGrn) return fail('GRN not found: ' + input.grnNumber);
+      if (sourceGrn.status !== 'Completed') {
+        return fail('Cannot generate barcodes from ' + sourceGrn.status + ' GRN; only Completed GRNs are valid (BCV-001).');
+      }
+    }
+
+    const items = (input && Array.isArray(input.items)) ? input.items : [];
+    if (items.length === 0) {
+      return fail('Select at least one SKU or unit to generate barcodes (BCV-002).');
+    }
+
+    const tplCheck = assertValidBarcodeTemplate(input.template);
+    if (!tplCheck.ok) return tplCheck;
+
+    const toCreate = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const copies = Number(it.copies !== undefined ? it.copies : 1);
+      if (copies < 1) {
+        return fail('Copy count must be at least 1 for ' + it.sku + ' (BCV-003).');
+      }
+      const prod = (state.products || []).find(function (p) {
+        return p.sku === it.sku || (it.productId && p.id === it.productId);
+      });
+      if (!prod) return fail('Product not found in CM-02 master: ' + it.sku);
+
+      const mode = it.identityMode === 'UNIT' ? 'UNIT' : 'SKU';
+      if (mode === 'UNIT') {
+        if (prod.individualTracking !== true) {
+          return fail('Unit barcode generation is blocked when individual-piece tracking is Off for ' + prod.sku + ' (BCV-006).');
+        }
+        let unitIds = Array.isArray(it.unitIdentities) ? it.unitIdentities.filter(Boolean) : [];
+        if (unitIds.length === 0 && sourceGrn) {
+          const grnLine = (sourceGrn.items || []).find(function (gl) { return gl.sku === prod.sku; });
+          if (grnLine && Array.isArray(grnLine.unitIdentities)) {
+            unitIds = grnLine.unitIdentities.filter(Boolean);
+          }
+        }
+        if (unitIds.length === 0) {
+          return fail('Unit identities must exist from CM-05/CM-07 before generating unit barcodes for ' + prod.sku + ' (BCV-007).');
+        }
+        for (let u = 0; u < unitIds.length; u++) {
+          toCreate.push({
+            sku: prod.sku,
+            productName: prod.name,
+            sellingPrice: Number(prod.sellingPrice || 0),
+            identityMode: 'UNIT',
+            unitIdentityRef: unitIds[u],
+            barcode: (it.barcode || ('CJ-' + prod.sku)) + '-' + unitIds[u],
+            copies: copies
+          });
+        }
+      } else {
+        toCreate.push({
+          sku: prod.sku,
+          productName: prod.name,
+          sellingPrice: Number(prod.sellingPrice || 0),
+          identityMode: 'SKU',
+          unitIdentityRef: null,
+          barcode: it.barcode || ('CJ-' + prod.sku),
+          copies: copies
+        });
+      }
+    }
+
+    const created = [];
+    BOP.updateState(function (draft) {
+      for (let i = 0; i < toCreate.length; i++) {
+        const entry = toCreate[i];
+        const rec = {
+          id: nextDraftRef(draft, 'BC', 'BC', 3),
+          date: todayISO(),
+          grnNumber: sourceGrn ? sourceGrn.grnNumber : null,
+          sourceType: sourceType,
+          identityMode: entry.identityMode,
+          unitIdentityRef: entry.unitIdentityRef,
+          sku: entry.sku,
+          productName: entry.productName,
+          barcode: entry.barcode,
+          sellingPrice: entry.sellingPrice,
+          copies: entry.copies,
+          template: tplCheck.data,
+          status: 'Pending',
+          createdBy: input.user || actorRoleId || 'BR-05',
+          printedBy: null,
+          printedAt: null,
+          action: 'Generate',
+          reprintCount: 0,
+          reprintHistory: []
+        };
+        draft.barcodeRecords.unshift(rec);
+        created.push(rec);
+      }
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-06: Print Pending barcode issuances (Pending -> Printed). Never alters inventory.
+   */
+  function printBarcodeIssuances(issuanceIds, template, actorRoleId, userLabel) {
+    const perm = assertBarcodeOpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+
+    const ids = Array.isArray(issuanceIds) ? issuanceIds : [issuanceIds];
+    if (ids.length === 0) return fail('Select at least one issuance to print (BCV-002).');
+
+    const tplCheck = assertValidBarcodeTemplate(template);
+    if (!tplCheck.ok) return tplCheck;
+
+    const state = BOP.getState();
+    for (let i = 0; i < ids.length; i++) {
+      const rec = (state.barcodeRecords || []).find(function (r) { return r.id === ids[i]; });
+      if (!rec) return fail('Barcode issuance not found: ' + ids[i]);
+    }
+
+    const printed = [];
+    BOP.updateState(function (draft) {
+      let totalLabels = 0;
+      const batchId = 'BATCH-' + Date.now();
+      for (let i = 0; i < ids.length; i++) {
+        const rec = draft.barcodeRecords.find(function (r) { return r.id === ids[i]; });
+        rec.status = 'Printed';
+        rec.template = tplCheck.data;
+        rec.printedBy = userLabel || actorRoleId || 'Demo User';
+        rec.printedAt = new Date().toISOString();
+        rec.batchId = batchId;
+        rec.action = 'Print';
+        totalLabels += Number(rec.copies || 1);
+        printed.push(rec);
+      }
+      addActivity(draft, {
+        type: 'Barcode',
+        reference: printed[0].grnNumber || printed[0].id,
+        date: todayISO(),
+        locationId: 'LOC-WH-01',
+        locationName: getLocationName(draft, 'LOC-WH-01'),
+        status: 'Printed',
+        summary: 'Printed ' + totalLabels + ' barcode label(s) across ' + printed.length + ' issuance(s)'
+      });
+    });
+
+    return ok(printed);
+  }
+
+  /**
+   * CM-06: Reprint an existing barcode issuance with audit history (CJ-12 Assumed / BCV-010).
+   * Scope A executor = BR-05; BR-04 Approve not required. Inventory unchanged.
+   */
+  function reprintBarcode(issuanceId, reason, actorRoleId, userLabel) {
+    const perm = assertBarcodeOpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const existing = (state.barcodeRecords || []).find(function (r) { return r.id === issuanceId; });
+    if (!existing) return fail('Barcode issuance not found: ' + issuanceId);
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const rec = draft.barcodeRecords.find(function (r) { return r.id === issuanceId; });
+      if (!Array.isArray(rec.reprintHistory)) rec.reprintHistory = [];
+      rec.reprintHistory.unshift({
+        reprintedAt: new Date().toISOString(),
+        reprintedBy: userLabel || actorRoleId || 'BR-05',
+        reason: String(reason || 'Tag replacement').trim()
+      });
+      rec.reprintCount = Number(rec.reprintCount || 0) + 1;
+      rec.status = 'Printed';
+      rec.action = 'Reprint';
+
+      addActivity(draft, {
+        type: 'Barcode',
+        reference: rec.id,
+        date: todayISO(),
+        locationId: 'LOC-WH-01',
+        locationName: getLocationName(draft, 'LOC-WH-01'),
+        status: 'Printed',
+        summary: 'Reprinted barcode ' + rec.barcode + ' (' + rec.sku + ')'
+      });
+      updated = rec;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-06 Register Search / Scenario B Resolve (WF-CM06-05 / BC-011).
+   * Resolves barcode to CM-06 issuance + CM-02 product without touching inventory.
+   */
+  function resolveBarcode(query) {
+    const state = BOP.getState();
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return ok([]);
+
+    const matches = (state.barcodeRecords || []).filter(function (r) {
+      return (r.barcode && r.barcode.toLowerCase() === q) ||
+        (r.sku && r.sku.toLowerCase() === q) ||
+        (r.unitIdentityRef && r.unitIdentityRef.toLowerCase() === q) ||
+        (r.barcode && r.barcode.toLowerCase().includes(q));
+    }).map(function (r) {
+      const prod = (state.products || []).find(function (p) { return p.sku === r.sku; }) || null;
+      return {
+        issuance: r,
+        product: prod
+      };
+    });
+    return ok(matches);
+  }
+
   /**
    * Record Barcode Print / Reprint without altering inventory quantities.
    */
   function recordBarcodePrint(input) {
+    const perm = assertBarcodeOpsPermission(input && input.actorRoleId);
+    if (!perm.ok) return perm;
     if (!input || !Array.isArray(input.items) || input.items.length === 0) {
       return fail('Select at least one item to print barcodes.');
+    }
+    const tplCheck = assertValidBarcodeTemplate(input.template);
+    if (!tplCheck.ok) return tplCheck;
+
+    const state = BOP.getState();
+    if (input.grnNumber) {
+      const grn = (state.grns || []).find(function (g) { return g.grnNumber === input.grnNumber || g.id === input.grnNumber; });
+      if (grn && grn.status !== 'Completed') {
+        return fail('Cannot print barcodes from ' + grn.status + ' GRN; only Completed GRNs are valid (BCV-001).');
+      }
     }
 
     const records = [];
@@ -1334,17 +1727,26 @@
         const it = input.items[i];
         const copies = Math.max(1, Number(it.copies || 1));
         totalLabels += copies;
+        const prod = (draft.products || []).find(function (p) { return p.sku === it.sku; });
         const rec = {
           id: nextDraftRef(draft, 'BC', 'BC', 3),
           date: todayISO(),
           grnNumber: input.grnNumber || null,
+          sourceType: input.grnNumber ? 'GRN' : 'CATALOGUE',
+          identityMode: it.identityMode || 'SKU',
+          unitIdentityRef: it.unitIdentityRef || null,
           sku: it.sku,
           productName: it.name || it.description || it.sku,
-          barcode: it.barcode,
+          barcode: it.barcode || ('CJ-' + it.sku),
+          sellingPrice: prod ? Number(prod.sellingPrice || 0) : Number(it.sellingPrice || 0),
           copies: copies,
-          template: input.template || 'Jewellery Hang Tag (38x25mm)',
+          template: tplCheck.data,
+          status: 'Printed',
           printedBy: input.user || 'Demo User',
-          action: input.action || 'Print'
+          printedAt: new Date().toISOString(),
+          action: input.action || 'Print',
+          reprintCount: 0,
+          reprintHistory: []
         };
         draft.barcodeRecords.unshift(rec);
         records.push(rec);
@@ -2508,6 +2910,9 @@
     completeGRN: completeGRN,
     cancelDraftGRN: cancelDraftGRN,
     reverseGRN: reverseGRN,
+    getInventoryAvailability: getInventoryAvailability,
+    reflectHeldSaleReserve: reflectHeldSaleReserve,
+    reflectStockOperation: reflectStockOperation,
     adjustInventory: adjustInventory,
     createStockTransfer: createStockTransfer,
     dispatchStockTransfer: dispatchStockTransfer,
@@ -2516,6 +2921,10 @@
     processSalesReturn: processSalesReturn,
     recordExpense: recordExpense,
     recordPayment: recordPayment,
+    generateBarcodes: generateBarcodes,
+    printBarcodeIssuances: printBarcodeIssuances,
+    reprintBarcode: reprintBarcode,
+    resolveBarcode: resolveBarcode,
     recordBarcodePrint: recordBarcodePrint
   };
 

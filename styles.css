@@ -1874,6 +1874,67 @@ textarea.form-control {
   transform-origin: center;
 }
 
+.jewelry-tag.template-single-wing {
+  flex-direction: column;
+  width: 210px;
+  gap: 8px;
+  padding: 12px;
+}
+
+.jewelry-tag.template-single-wing .tag-string-loop {
+  display: none;
+}
+
+.jewelry-tag.template-single-wing .tag-wing {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  padding: 2px 0;
+}
+
+.jewelry-tag.template-single-wing .tag-wing-left {
+  border-bottom: 1px dashed #cbd5e1;
+  padding-bottom: 8px;
+}
+
+.jewelry-tag.template-hang-tag {
+  flex-direction: column;
+  width: 170px;
+  gap: 8px;
+  padding: 22px 12px 12px;
+  border-radius: 10px;
+  position: relative;
+}
+
+.jewelry-tag.template-hang-tag::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid #94a3b8;
+  background: #f8fafc;
+}
+
+.jewelry-tag.template-hang-tag .tag-string-loop {
+  display: none;
+}
+
+.jewelry-tag.template-hang-tag .tag-wing {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  padding: 2px 0;
+}
+
+.jewelry-tag.template-hang-tag .tag-wing-left {
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 8px;
+}
+
 /* Individual label wings */
 .tag-wing {
   width: 125px;
