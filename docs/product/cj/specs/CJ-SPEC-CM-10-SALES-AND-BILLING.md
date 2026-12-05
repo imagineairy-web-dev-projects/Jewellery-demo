@@ -6,8 +6,8 @@
 **Audience:** Product Owner, UX, Engineering (Antigravity), QA  
 **Role:** Product Strategist  
 **Date:** 5 December 2026  
-**Status:** Ready for Product Owner Review — **NOT Product Owner Approved**  
-**Revision note:** Spec Reviewer Minors 1–8 closed (5 December 2026): interim CM-02 selling-price consume until CM-11; CJ-27 Finalise underpayment Assumed; Assumed CM-12 tender/AR/refund trigger table; Refund Details/Register = CM-12 boundary; Estimates/Held Sales Scope A supported (expiry Open); “triggers CM-12 to create” wording; CM-07 “allocation” = held-sale synonym; Scenario F credit footnote. Spec Reviewer **Pass with notes**. **Not Product Owner Approved.** **Approved CM-01–CM-09 bodies and CJ-C\* governors were not amended.** Application code was not modified. **CM-10 implementation is not authorised** until Product Owner Approval.
+**Status:** Product Owner Approved (5 December 2026)  
+**Revision note:** Pre-PO refinement (5 December 2026) after accepted scope/ownership/rules basis: **§11.6** coordinated Finalise Sale / Complete Return completion & failure recovery (CM-10 ↔ CM-07 ↔ CM-12; no partial outcomes; idempotent retry); **open-draft returnable qty** cap across Draft returns; **cash refund vs credit-note** distinction (credit-note not invented while CJ-27 Open); **held-sale consume** = Reserved↓ only (Available not reduced twice); **Appr / self-approval** per CJ-C3 BR-07 Approvals + **SoD-03/03a** (not SoD-01) without closing **CJ-39 / CJ-42**; AC §18 tests for the above. Spec Reviewer re-review **Pass with notes**; directed Minors 1–4 closed. Prior Spec Reviewer Minors 1–8 remain closed. **Product Owner Approved 5 December 2026** (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes; Minors closed). CM-10 implementation authorised (Implementation Planned). **Approved CM-01–CM-09 bodies and CJ-C\* governors were not amended.** Application code was not modified.
 
 **Purpose:** Define implementation-ready business requirements for **counter selling and sales returns** — store/counter context, cart/session, customer or walk-in, availability-checked lines, discounts and tax application, invoice finalisation, estimates/held sales, and inspection-outcome returns — without owning selling-price policy, tax rate masters, cash ledgers, inventory balances, or customer master identity.
 
@@ -62,7 +62,7 @@ It answers: *How do we sell at the counter (registered customer or walk-in), pro
 ## 2. Business Objectives
 
 1. Support Blueprint **Scenario D**: Park Street Quick Sale → search/add → customer or walk-in → discount → payment → Finalise → Sales Register / invoice → inventory Available decreased once.  
-2. Support Blueprint **Scenario F**: open completed invoice → Initiate Return → lines/qty → reason + inspection outcome → refund/credit path → stock per outcome → financial consistency (return ≠ second revenue cut via refund).  
+2. Support Blueprint **Scenario F**: open completed invoice → Initiate Return → lines/qty → reason + inspection outcome → **cash refund** path (Scenario F “applicable credit” = placeholder only while **CJ-27 Open**) → stock per outcome → financial consistency (return ≠ second revenue cut via refund).  
 3. Own **Sales invoice**, **Cart/session**, **Estimate**, **Hold**, **Sales return** records (CJ-C2).  
 4. Consume **store/counter** from **CM-01**; **customer or walk-in** from **CM-09** constraint; **Active SKU** for new lines from **CM-02 PR-004**; **availability** from **CM-07**.  
 5. **Consume** selling price / discount policy from **CM-11** (**[Assumed]** — no approved CJ-SPEC-CM-11 yet); tax application from **CM-16** (**[Assumed]**); payment receipt / AR / refund from **CM-12** (**[Assumed]** — no approved CJ-SPEC-CM-12 yet).  
@@ -89,7 +89,7 @@ It answers: *How do we sell at the counter (registered customer or walk-in), pro
 - Sales Register; Invoice Details; Invoice print preview  
 - **Save Estimate**; **Hold Sale** (optional Scope A capabilities — Blueprint M10)  
 - **Sales Returns** with reason + **inspection outcome** required  
-- Refund / credit path as **trigger to CM-12** (**[Assumed]**) — refund ≠ second revenue cut (**CJ-36 Assumed** / CJ-C1 §8)  
+- **Cash refund** path as **trigger to CM-12** (**[Assumed]**) — cash refund ≠ second revenue cut (**CJ-36 Assumed** / CJ-C1 §8); credit-note product **out** while **CJ-27 Open** (**SR-028**)  
 - Soft / simulate approval for discount beyond demo limit, above-policy return, above-threshold refund (**CJ-25 / CJ-41 Open**)
 
 ### 3.2 In scope — Scope B **[Scope B]**
@@ -137,7 +137,7 @@ It answers: *How do we sell at the counter (registered customer or walk-in), pro
 | **Cart / session** | Working sale basket before Finalise (including draft lines, customer/walk-in choice, tenders in progress) |
 | **Estimate** | Non-final commercial quote / estimate document (optional convert to sale) |
 | **Hold (held sale)** | Parked sale that may reserve stock via post to CM-07 |
-| **Sales return** | Return document referencing original sale; lines, reason, inspection outcome; links refund/credit trigger |
+| **Sales return** | Return document referencing original sale; lines, reason, inspection outcome; links **cash-refund** trigger to CM-12 |
 
 ### 4.2 Consumes (does not own)
 
@@ -258,9 +258,9 @@ Maps to **this spec §11.2** (Initiate Return).
 Return Draft with lines + reason + inspection outcome → Complete Return (§11.3)
 → Sales return document Completed (revenue impact via net sales / CM-13 — Assumed)
 → CM-07 reflects stock per outcome (Available restock OR Hold OR Damaged — damaged NOT auto-Available)
-→ Trigger refund / credit cash path in CM-12 [Assumed] — refund is cash movement ONLY
-→ Refund must NOT reduce revenue a second time (CJ-C1 §8; CJ-36 Assumed)
-→ Above-threshold return/refund: simulate Appr (BR-04 → BR-03 → BR-01); SoD for refund executor ≠ independent approver when required (CJ-39/42 Open)
+→ Trigger **cash refund** path in CM-12 [Assumed] — cash movement ONLY (credit-note product out while CJ-27 Open)
+→ Cash refund must NOT reduce revenue a second time (CJ-C1 §8; CJ-36 Assumed)
+→ Above-threshold return/refund: simulate Appr (BR-04 → BR-03 → BR-01); SoD-03: refund executor ≠ independent approver when required (CJ-39/42 Open)
 ```
 
 Maps to **this spec §11.3** (Complete Return).
@@ -369,10 +369,26 @@ Scope A may **simulate** personas. Do not claim production RBAC.
 | **SR-018** | Sales returns **must reference an original sale** wherever applicable (**[Confirmed]** Blueprint; **CJ-28** Assumed prototype behaviour). |
 | **SR-019** | **Inspection outcome required** before Complete Return; damaged goods must **not** automatically become Available (**CJ-29 Assumed**). |
 | **SR-020** | Return outcomes: restock **Available**, or place **Hold**, or **Damaged** per outcome (**CJ-29 Assumed**). |
-| **SR-021** | Sales return affects **net sales / revenue** (via CM-13); **refund is a cash movement** and must **not** cause a second revenue reduction (**[Confirmed]** CJ-C1 §8; **CJ-36 Assumed**). |
-| **SR-022** | Above-policy return / above-threshold refund require **Appr** with SoD intent (**CJ-39** / **CJ-42 Open** for mode). |
+| **SR-021** | Sales return affects **net sales / revenue** (via CM-13); **cash refund is a cash movement** and must **not** cause a second revenue reduction (**[Confirmed]** CJ-C1 §8; **CJ-36 Assumed**). |
+| **SR-022** | Above-policy return / above-threshold **cash refund** / exceptional discount require **Appr** with SoD intent (**§9.1**; **CJ-39** / **CJ-42 Open** for mode — do not hard-code final mode). |
 | **SR-023** | Completed stock-affecting sale/return documents are not silently overwritten; corrections use governed Z* / adjusting paths (**CJ-C1 §9**). |
 | **SR-024** | No precious-metal, hallmark, purity, or old-gold exchange workflows in CM-10. |
+| **SR-025** | **Coordinated completion (**[Confirmed]** integrity intent / **[Assumed]** cross-module contract):** Finalise Sale and Complete Return succeed **only** when CM-10 document completion, CM-07 stock reflect, and required CM-12 tender/AR/refund trigger all succeed for that attempt (**§11.6**). Partial business outcomes are **forbidden**. |
+| **SR-026** | **Idempotent retry:** Re-submit / retry of Finalise Sale or Complete Return against an already **Completed** document must **not** create a second invoice/return, second CM-07 movement, or second CM-12 tender/refund effect. |
+| **SR-027** | **Open return drafts — returnable qty:** For each original invoice line, Σ(qty on **open Draft** returns) + Σ(qty on **Completed** returns) must **not** exceed originally sold (remaining returnable). A new Draft line or Draft qty edit that would breach this cap is **rejected**. Cancelling a Draft frees its reserved returnable qty. |
+| **SR-028** | **Cash refund ≠ customer credit / credit-note:** Scope A Complete Return settlement outcome is **cash refund** (trigger CM-12 cash; **CJ-36**). Customer credit / credit-note issuance, store credit balances, and credit-sale settlement remain **out of invented Scope A rules** while **CJ-27 Open** — do not offer a working credit-note product path; Scenario F “applicable credit” is a **placeholder label only** until CM-12 / CJ-27 close (**§13.1**). |
+| **SR-029** | **Held-sale consume on Finalise:** When Finalising a held sale, CM-07 **decreases Reserved** for the held qty and the sale **consumes that held quantity**. **Available must not also be reduced** for the same qty (no double stock take). Non-held Finalise reduces **Available** once. |
+| **SR-030** | **Self-approval restriction (**[Confirmed]** CJ-C3):** When exceptional discount, above-policy return, or above-threshold cash-refund **Appr** is required, the initiating/executing user must **not** be the **sole** approver (**BR-07 Approvals**; refund execute≠Appr = **SoD-03** / **SoD-03a** — cash ≠ second revenue cut). Do **not** cite stock-adjustment **SoD-01** for these sale controls. Mode Strict/Standard/Relaxed remains **Open** (**CJ-39** / **CJ-42**) — Scope A **simulates** Standard-like separation; any Relaxed self-approved exception remains **audited** and must not be treated as closed policy. |
+
+### 9.1 Approval authority (exceptional discount / return / refund) **[Confirmed]** intent / **[Open]** mode
+
+| Action needing Appr | Typical initiator / executor | Typical independent Appr (when required) | Self-approval |
+|---------------------|------------------------------|------------------------------------------|---------------|
+| Exceptional / beyond-limit **discount** | **BR-07** Ops (or **BR-04** Ops) | **BR-04** scoped → **BR-03** → **BR-01** | Initiator ≠ sole approver when Appr required (**SR-030**) |
+| Above-policy **return** Complete | **BR-07** / **BR-04** Ops | **BR-04** → **BR-03** → **BR-01** | Same |
+| Above-threshold **cash refund** | Capture/trigger via CM-10; **execute/post** via **CM-12** (**BR-08** assist) | Independent Appr: **BR-04** / **BR-03** / **BR-01** (or another authorised Finance user who did **not** execute that refund) | Refund **executor ≠** independent approver when Appr required (CJ-C3 BR-08) |
+
+Numeric thresholds remain **Open** (**CJ-25**, **CJ-41**). SoD mode remains **Open** (**CJ-39**, **CJ-42**). Do not invent final commercial SoD law in this specification.
 
 ---
 
@@ -391,8 +407,13 @@ Scope A may **simulate** personas. Do not claim production RBAC.
 | **SRV-009** | Initiate Return rejected without reference to a Completed original sale (where applicable). |
 | **SRV-010** | Complete Return rejected without return reason. |
 | **SRV-011** | Complete Return rejected without inspection outcome ∈ {Available, Hold, Damaged} (**CJ-29 Assumed**). |
-| **SRV-012** | Return qty > originally sold / remaining returnable qty rejected. |
+| **SRV-012** | Return qty > originally sold / remaining returnable qty rejected (**including** when summing **other open Draft** returns on the same invoice line — **SR-027**). |
 | **SRV-013** | Complete Return that would auto-Available damaged goods without Damaged/Hold outcome rejected. |
+| **SRV-014** | Finalise Sale / Complete Return rejected (document remains non-Completed; no committed stock/finance side-effects from the failed attempt) if CM-07 reflect **or** required CM-12 trigger fails (**§11.6**). |
+| **SRV-015** | Retry Finalise / Complete on already Completed document rejected as duplicate — no second CM-07 or CM-12 effect (**SR-026**). |
+| **SRV-016** | Draft return create/edit rejected when Σ open Draft qty + Completed return qty on that invoice line would exceed sold qty (**SR-027**). |
+| **SRV-017** | Complete Return settlement path offering invented customer credit-note / store-credit product rejected while **CJ-27 Open** — Scope A cash-refund path only (**SR-028**). |
+| **SRV-018** | Exceptional discount / above-policy return / above-threshold refund Appr rejected if sole approver = initiator/executor when separation is required (**SR-030**). |
 
 ---
 
@@ -410,14 +431,14 @@ Transaction documented: **Finalise Sale**.
 | **2. Owning module** | **CM-10** — Sales & Billing |
 | **3. Business purpose** | Complete a counter sale: create a unique invoice, settle or record tenders, reduce sellable stock once, and leave an attributable commercial record for register, history and P&L |
 | **4. Preconditions** | Valid store/counter (CM-01); cart with ≥1 Active-SKU line; qty ≤ CM-07 sellable at location; customer Active **or** walk-in; discounts within limit or Appr recorded; tax calculable from config; payment capture path available per Assumed CM-12 contract (**§13.1**). Full tender is Scenario D happy path; underpayment may Finalise with outstanding view (**CJ-27 Open** — no instalments/credit-account UX; **CJ-35 Open** — no sale-blocking credit limits) |
-| **5. Permissions** | Initiate/Execute: **BR-07** Ops/S/X; **BR-04** Ops; exceptional discount Appr: **BR-04** scoped → **BR-03** → **BR-01**; **BR-06 None**. Scope A may simulate |
-| **6. Validations** | **§10** SRV-001–SRV-008: location; lines; Active SKU; availability; customer/walk-in; discount Appr; no old-gold; no duplicate Finalise |
-| **7. State transitions** | Cart/session → **Completed invoice**; Hold (if any) → Consumed/Closed on successful Finalise of that hold |
+| **5. Permissions** | Initiate/Execute: **BR-07** Ops/S/X; **BR-04** Ops; exceptional discount Appr: **BR-04** scoped → **BR-03** → **BR-01** with **SR-030** self-approval restriction; **BR-06 None**. Scope A may simulate |
+| **6. Validations** | **§10** SRV-001–SRV-008, SRV-014–SRV-015, SRV-018: location; lines; Active SKU; availability; customer/walk-in; discount Appr; no old-gold; no duplicate Finalise; coordinated completion |
+| **7. State transitions** | Cart/session → **Completed invoice** only on **full coordinated success** (**§11.6**); Hold (if any) → Consumed/Closed on successful Finalise of that hold |
 | **8. Affected records** | Sales invoice (unique reference); cart closed; tender/AR trigger to **CM-12** (**[Assumed]**); CM-09 history consumers; CM-13 net-sales facts (**[Assumed]**) |
-| **9. Inventory impact** | **CM-07** reflect once: reduce Available (or consume Reserved per hold policy); movement history; optional unit → terminal **Sold** marker; **Sold ≠ on-hand SKU status**; never leave sold qty in Available or Reserved |
+| **9. Inventory impact** | **CM-07** reflect once: **non-held** → Available↓; **held** → Reserved↓ for consumed hold qty only (**SR-029** — Available **not** also reduced for that qty); movement history; optional unit → terminal **Sold** marker; **Sold ≠ on-hand SKU status**; never leave sold qty in Available or Reserved |
 | **10. Financial impact** | **Triggers CM-12** to create payment receipt and/or customer receivable (**[Assumed]** — CM-10 does not own receipts); tax collected is **not** revenue (CJ-C1 §8); selling price from CM-11 consume (**[Assumed]**; interim CM-02 product selling price); inventory cost/COGS basis remains CM-07 |
-| **11. Audit requirements** | Who finalised and when; invoice reference; location; customer/walk-in; lines/qty/prices/discounts/tax; tender summary; Appr identity if used; stock post reference |
-| **12. Reversal / correction rules** | No silent re-edit of Completed invoice; no duplicate on resubmit; corrections via governed return, Z*, or adjusting financial/stock paths — never silent overwrite |
+| **11. Audit requirements** | Who finalised and when; invoice reference; location; customer/walk-in; lines/qty/prices/discounts/tax; tender summary; Appr identity if used; stock post reference; coordination outcome |
+| **12. Reversal / correction rules** | No silent re-edit of Completed invoice; no duplicate on resubmit (**SR-026**); failed attempt leaves no partial CM-07/CM-12 commit (**§11.6**); corrections via governed return, Z*, or adjusting financial/stock paths — never silent overwrite |
 
 ### 11.2 Initiate Return
 
@@ -428,15 +449,15 @@ Transaction documented: **Initiate Return**.
 | **1. Transaction name** | Initiate Return |
 | **2. Owning module** | **CM-10** — Sales & Billing |
 | **3. Business purpose** | Open a sales-return document against a completed sale so lines, reason and inspection can be captured before stock and refund effects |
-| **4. Preconditions** | Completed original invoice exists; user authorised; returnable qty remains on selected lines; Scope A does **not** invent a calendar eligibility window while **CJ-28 Open** (Assumed gate: original-sale reference + later outcome) |
-| **5. Permissions** | **BR-07** Ops/S; **BR-04** Ops; above-policy returns may require Appr before Complete (**BR-04** → **BR-03** → **BR-01**) |
-| **6. Validations** | Original sale reference present; selected lines belong to that sale; qty ≤ returnable; document not already Completed |
-| **7. State transitions** | Return: **none/Draft** → **Draft / In Progress** (not yet stock/finance complete) |
+| **4. Preconditions** | Completed original invoice exists; user authorised; returnable qty remains on selected lines **after** counting other open Drafts (**SR-027**); Scope A does **not** invent a calendar eligibility window while **CJ-28 Open** (Assumed gate: original-sale reference + later outcome) |
+| **5. Permissions** | **BR-07** Ops/S; **BR-04** Ops; above-policy returns may require Appr before Complete (**§9.1**) |
+| **6. Validations** | Original sale reference present; selected lines belong to that sale; qty ≤ remaining returnable **including open Drafts** (**SRV-012**, **SRV-016**); document not already Completed |
+| **7. State transitions** | Return: **none/Draft** → **Draft / In Progress** (not yet stock/finance complete); Draft qty **allocates** returnable capacity until Cancel or Complete |
 | **8. Affected records** | Sales return Draft; links to original invoice; **no** CM-07 stock change yet; **no** CM-12 refund yet |
 | **9. Inventory impact** | **None** at Initiate |
 | **10. Financial impact** | **None** at Initiate |
 | **11. Audit requirements** | Who initiated and when; original invoice reference; draft lines |
-| **12. Reversal / correction rules** | Cancel Draft return without stock/finance effect; do not silently alter Completed original sale |
+| **12. Reversal / correction rules** | Cancel Draft return without stock/finance effect and **free** its returnable allocation; do not silently alter Completed original sale |
 
 ### 11.3 Complete Return
 
@@ -446,16 +467,16 @@ Transaction documented: **Complete Return**.
 |---------|--------------------------------|
 | **1. Transaction name** | Complete Return |
 | **2. Owning module** | **CM-10** — Sales & Billing |
-| **3. Business purpose** | Finalise the sales return with inspection outcome so inventory is restocked or quarantined correctly and refund/credit cash can be triggered without double-cutting revenue |
-| **4. Preconditions** | Return Draft with lines; **return reason** present; **inspection outcome** present (**CJ-29 Assumed**); Appr recorded if above policy; CM-07 able to reflect outcome |
-| **5. Permissions** | Complete/Execute: **BR-07** X / **BR-04** Ops; Appr for above-policy return/refund: **BR-04** → **BR-03** → **BR-01**; refund execute assist **BR-08** via CM-12 with SoD (executor ≠ independent approver when required) |
-| **6. Validations** | **§10** SRV-009–SRV-013; outcome ∈ {Available, Hold, Damaged}; damaged not forced to Available |
-| **7. State transitions** | Return Draft → **Completed** |
+| **3. Business purpose** | Finalise the sales return with inspection outcome so inventory is restocked or quarantined correctly and a **cash refund** can be triggered without double-cutting revenue |
+| **4. Preconditions** | Return Draft with lines; **return reason** present; **inspection outcome** present (**CJ-29 Assumed**); Appr recorded if above policy (**§9.1**); CM-07 able to reflect outcome; settlement path = **cash refund** for Scope A (**SR-028**) |
+| **5. Permissions** | Complete/Execute: **BR-07** X / **BR-04** Ops; Appr for above-policy return/refund per **§9.1**; cash-refund execute assist **BR-08** via CM-12 with executor ≠ independent approver when Appr required |
+| **6. Validations** | **§10** SRV-009–SRV-018 as applicable; outcome ∈ {Available, Hold, Damaged}; damaged not forced to Available; no invented credit-note path (**SRV-017**) |
+| **7. State transitions** | Return Draft → **Completed** only on **full coordinated success** (**§11.6**) |
 | **8. Affected records** | Completed sales return; original invoice return linkage; CM-09 return history consumer; CM-13 net-sales return fact (**[Assumed]**) |
 | **9. Inventory impact** | **CM-07** reflect once per Completed return: increase **Available**, or place **Hold**, or **Damaged** per outcome (**CJ-29 Assumed**); never blind auto-Available for damaged |
-| **10. Financial impact** | Sales return reduces **revenue via net sales** (CM-13); **triggers CM-12** to create refund cash movement and/or Assumed credit obligation (**[Assumed]** — Refund Details / Refund Register owned by CM-12); **refund must not** reduce revenue a second time (**CJ-36 Assumed** / CJ-C1 §8). Assumed credit trigger ≠ inventing credit-sale UX under Open **CJ-27** |
-| **11. Audit requirements** | Who completed and when; reason; outcome; qty; stock post reference; refund/credit reference; Appr identity if used |
-| **12. Reversal / correction rules** | No silent un-complete; further corrections via governed adjusting/Z* paths; do not post a second independent revenue cut through refund |
+| **10. Financial impact** | Sales return reduces **revenue via net sales** (CM-13); **triggers CM-12** to create **cash refund** movement (**[Assumed]** — Refund Details / Refund Register owned by CM-12); **cash refund must not** reduce revenue a second time (**CJ-36 Assumed** / CJ-C1 §8). Customer credit / credit-note **not** inventable while **CJ-27 Open** (**SR-028**) |
+| **11. Audit requirements** | Who completed and when; reason; outcome; qty; stock post reference; cash-refund reference; Appr identity if used; coordination outcome |
+| **12. Reversal / correction rules** | No silent un-complete; failed attempt leaves no partial CM-07/CM-12 commit (**§11.6**); further corrections via governed adjusting/Z* paths; do not post a second independent revenue cut through refund |
 
 ### 11.4 Save Estimate (optional)
 
@@ -490,10 +511,24 @@ Transaction documented: **Hold Sale** (and **Release Hold**).
 | **6. Validations** | Available sufficient for reserve qty; Hold reference required on CM-07 post; Release only against existing Reserved for that hold |
 | **7. State transitions** | Hold: Open/Held; Release: Held → Released; Consume: Held → Consumed via Finalise |
 | **8. Affected records** | Hold document; link to cart/estimate as applicable |
-| **9. Inventory impact** | Hold: CM-07 Available↓ Reserved↑; Release: Reserved↓ Available↑; Consume on Finalise: per §11.1 / CM-07 sale reflect |
+| **9. Inventory impact** | Hold: CM-07 Available↓ Reserved↑; Release: Reserved↓ Available↑; **Consume on Finalise:** Reserved↓ for held qty only — sale consumes that held quantity; **Available is not reduced again** for the same qty (**SR-029**) |
 | **10. Financial impact** | **None** until Finalise |
 | **11. Audit requirements** | Who held/released and when; qty; location; CM-07 movement reference |
 | **12. Reversal / correction rules** | Release or consume via Finalise; **do not invent auto-expiry release** while **CJ-30 Open** |
+
+### 11.6 Coordinated completion and failure recovery **[Confirmed]** integrity / **[Assumed]** CM-12
+
+Applies to **Finalise Sale** (§11.1) and **Complete Return** (§11.3). CM-10 owns the commercial document; CM-07 owns stock reflect; CM-12 owns tender/AR/cash-refund posts (Assumed until CJ-SPEC-CM-12).
+
+| Rule | Definition |
+|------|------------|
+| **Success condition** | The CM-10 document may move to **Completed** **only when** (a) CM-10 validations pass, (b) CM-07 stock reflect for that completion succeeds once, and (c) every **required** CM-12 trigger for that completion succeeds once (Finalise: tender and/or AR outstanding per §13.1; Complete Return: cash-refund trigger when refund amount &gt; 0). |
+| **No partial outcomes** | It is **forbidden** to leave a Completed invoice/return without its required CM-07 movement, or a CM-07 sale/return movement without a Completed CM-10 document, or a CM-12 tender/refund posted without the matching Completed CM-10 document for that attempt. |
+| **Failure recovery** | If any required step fails after the attempt starts: **do not** mark the CM-10 document Completed; **do not** leave a committed CM-07 movement or CM-12 tender/refund for that attempt (roll back / compensate / withhold commit — engineering choice; business outcome must be “as if the attempt did not complete”). Operator may correct and retry. |
+| **Idempotent retry** | If the document is already Completed (prior successful coordination), retry/resubmit is a **no-op reject**: no second invoice/return identity, no second CM-07 movement, no second CM-12 effect (**SR-026** / **SRV-015**). |
+| **Ordering (business)** | Validate → reserve completion intent → CM-07 reflect → CM-12 required triggers → mark CM-10 Completed. Exact technical transaction mechanism is out of scope; **business atomicity** of the outcome is in scope. |
+| **CM-07 handoff (no CM-07 amendment)** | CM-07 reflects a **coordination-authorised / completion-bound** sale or return post for this attempt. The CM-10 document reaches durable **Completed** status **only after** full §11.6 success. Approved CM-07 wording that refers to a “completed” sale/return outcome is satisfied by this coordinated completion — Antigravity must **not** invent a contradiction requiring CM-07 body change. |
+| **Optional CM-12** | If tender amount = 0 and no AR outstanding view is required on Finalise, or refund amount = 0 on Complete Return, the CM-12 step may be skipped without breaking coordination — stock + CM-10 completion still must both succeed. |
 
 ---
 
@@ -511,8 +546,9 @@ Optional: Cart → Held → (Release → Cart) OR (Finalise → Completed)
 |-------|-------|---------|
 | Cart open | No sale movement | No invoice |
 | Estimate Saved | No movement (unless separately Held) | None |
-| Held | Available↔Reserved via CM-07 | None until Finalise |
-| Completed | Available (or Reserved) reduced once | Invoice + CM-12 tender/AR trigger |
+| Held | Available↓ Reserved↑ via CM-07 | None until Finalise |
+| Completed (non-held) | Available↓ once | Invoice + CM-12 tender/AR trigger |
+| Completed (from Hold) | Reserved↓ once for held qty; Available **not** reduced again for that qty | Invoice + CM-12 tender/AR trigger |
 
 ### 12.2 Sales return
 
@@ -523,9 +559,9 @@ Draft / In Progress → Completed
 
 | Transition | Effect |
 |------------|--------|
-| → Draft | Lines/reason/outcome capture; no stock/finance |
-| → Completed | CM-07 outcome post + CM-12 refund trigger; net-sales return fact |
-| Cancel Draft | No stock/finance |
+| → Draft | Lines/reason/outcome capture; **allocates returnable qty** vs other Drafts (**SR-027**); no stock/finance |
+| → Completed | Coordinated CM-07 outcome post + CM-12 **cash-refund** trigger (**§11.6**); net-sales return fact |
+| Cancel Draft | No stock/finance; **frees** returnable allocation |
 
 Richer commercial return statuses remain **[Open]** / out of Scope A invention.
 
@@ -551,16 +587,23 @@ Richer commercial return statuses remain **[Open]** / out of Scope A invention.
 
 ### 13.1 Assumed CM-12 trigger minimums **[Assumed]**
 
-Minimum fields CM-10 must supply when triggering CM-12 (not a CM-12 SPEC; not inventing ledger UX):
+Minimum fields CM-10 must supply when triggering CM-12 (not a CM-12 SPEC; not inventing ledger UX). Coordinated with **§11.6**.
 
-| Trigger | When | Minimum payload (Assumed) |
-|---------|------|---------------------------|
-| **Tender / payment receipt** | Finalise Sale with tender amount &gt; 0 | Sale/invoice link; payment mode(s); amount per mode; optional reference/instrument id; store/counter; who/when |
-| **AR / outstanding** | Finalise Sale with tender total &lt; invoice total (**CJ-27 Open**) | Sale/invoice link; invoice total; tendered total; outstanding amount; customer id **or** walk-in marker; who/when — **view** in CM-10; post owned by CM-12 |
-| **Refund** | Complete Return with cash refund path | Return doc link; original sale/invoice link; refund amount; mode = **cash only** (**CJ-36** / CJ-C1 §8); optional reference; who/when; Appr id if above threshold |
-| **Credit obligation (Assumed)** | Complete Return “applicable credit” path (Scenario F wording) | Return + original sale links; credit amount; customer (registered path); who/when — **does not** invent Open **CJ-27** credit-sale / instalment UX |
+| Trigger | When | Minimum payload (Assumed) | Scope A status |
+|---------|------|---------------------------|----------------|
+| **Tender / payment receipt** | Finalise Sale with tender amount &gt; 0 | Sale/invoice link; payment mode(s); amount per mode; optional reference/instrument id; store/counter; who/when | **In** — Assumed |
+| **AR / outstanding** | Finalise Sale with tender total &lt; invoice total (**CJ-27 Open**) | Sale/invoice link; invoice total; tendered total; outstanding amount; customer id **or** walk-in marker; who/when — **view** in CM-10; post owned by CM-12 | **In** as outstanding **view** only — no credit-account UX |
+| **Cash refund** | Complete Return with refund amount &gt; 0 | Return doc link; original sale/invoice link; refund amount; mode = **cash only** (**CJ-36** / CJ-C1 §8); optional reference; who/when; Appr id if above threshold | **In** — Assumed; owns Refund Details / Refund Register |
+| **Customer credit / credit-note** | Scenario F “applicable credit” wording | — | **Out of invented Scope A rules** while **CJ-27 Open** (**SR-028**). Do **not** ship a working credit-note / store-credit product path from CM-10. Placeholder label only until CJ-27 / approved CM-12 close. |
 
-CM-10 **triggers CM-12 to create** these records; CM-10 must not persist a shadow cash/AR/refund ledger.
+**Cash refund vs credit (explicit):**
+
+| Outcome | Meaning | Revenue | Cash |
+|---------|---------|---------|------|
+| **Cash refund** | Money returned to customer via CM-12 cash movement | Sales return already reduces net sales; refund must **not** cut revenue again | Yes |
+| **Customer credit / credit-note** | Obligation / credit balance for later use | Not defined as inventable Scope A settlement | Not a cash refund |
+
+CM-10 **triggers CM-12 to create** in-scope records; CM-10 must not persist a shadow cash/AR/refund ledger.
 
 ---
 
@@ -601,14 +644,18 @@ Cross-module packs → **CM-14**; P&L → **CM-13**.
 | Qty > Available | Block add/Finalise |
 | Inactive SKU on new line | Block |
 | Inactive customer on registered path | Block; walk-in still allowed |
-| Discount beyond demo limit | Require simulate Appr |
-| Duplicate Finalise | Reject — keep single invoice |
+| Discount beyond demo limit | Require simulate Appr; initiator ≠ sole approver (**SR-030**) |
+| Duplicate Finalise | Reject — keep single invoice; no second CM-07/CM-12 |
+| CM-07 or CM-12 step fails mid-Finalise/Complete | Document stays non-Completed; no partial commit (**§11.6**) |
+| Second open Draft over-allocates returnable qty | Reject Draft create/edit (**SR-027**) |
 | Return without original sale ref | Block (where applicable) |
 | Return without inspection outcome | Block Complete |
 | Damaged outcome | Stock to Damaged/Hold — not auto-Available |
-| Refund posting | CM-12 cash only; no second revenue cut |
+| Cash-refund posting | CM-12 cash only; no second revenue cut |
+| Credit-note / store-credit product ask | **Out** while CJ-27 Open (**SR-028**) |
 | Credit limit exceeded | **No enforcement** while CJ-35 Open |
 | Estimate/hold expired | **No auto behaviour** while CJ-30 Open |
+| Self-approve exceptional discount/return/refund | Block when Appr required under simulated Standard (**SR-030**); mode Open |
 
 ---
 
@@ -616,14 +663,18 @@ Cross-module packs → **CM-14**; P&L → **CM-13**.
 
 | Case | Expected |
 |------|----------|
-| Double-click / retry Finalise | One invoice only |
+| Double-click / retry Finalise | One invoice only; no second CM-07/CM-12 (**SR-026**) |
+| Finalise fails after stock attempt | No Completed invoice; no lasting partial CM-07/CM-12 for that attempt (**§11.6**) |
+| Complete Return fails after stock attempt | Draft remains; no lasting partial CM-07/CM-12 for that attempt |
 | Walk-in + later customer create | Sale remains walk-in unless explicitly reassigned under governed edit — do not invent silent rewrite |
-| Hold then Finalise | Consume Reserved; do not also reduce Available twice |
+| Hold then Finalise | Reserved↓ for held qty; Available **not** reduced again (**SR-029**) |
 | Hold then Release | Reserved → Available; no invoice |
 | Estimate without Hold | No stock movement |
-| Partial line return | Qty ≤ remaining returnable; outcome per returned qty |
+| Two Draft returns on same line | Combined Draft + Completed qty ≤ sold; third over-allocation rejected (**SR-027**) |
+| Partial line return | Qty ≤ remaining returnable (Draft-aware); outcome per returned qty |
 | CM-11 / CM-12 SPEC absent | Use Assumed consume/trigger contracts; show explicit gaps in QA where finance depth missing |
 | Partial payment | Outstanding **view** Assumed; no invented credit UX (**CJ-27**) |
+| Credit-note settlement ask | Refuse inventing product path (**SR-028**); cash refund only in Scope A |
 | Multi-tender | Allowed among configured modes; still no old-gold |
 | SKU becomes Inactive after sale | Historical invoice remains; new lines blocked |
 | Franchise / multi-brand ask | Escalate — do not invent multi-tenant sale silos |
@@ -663,21 +714,27 @@ Cross-module packs → **CM-14**; P&L → **CM-13**.
     5. Record refund or applicable credit.  
     6. Update stock according to the inspection outcome.  
     7. Inspect financial reporting consistency.  
-    **Expected:** return references original sale; inspection outcome required; stock follows Available / Hold / Damaged (**CJ-29 Assumed**); sales/inventory/finance remain consistent; **refund is cash only and does not cut revenue a second time**.  
-    **Note:** “Applicable credit” = Assumed **CM-12** credit/refund trigger (**§13.1**) — **not** inventing credit-sale / instalment UX under Open **CJ-27**. Refund Details UI = **CM-12**.  
+    **Expected:** return references original sale; inspection outcome required; stock follows Available / Hold / Damaged (**CJ-29 Assumed**); sales/inventory/finance remain consistent; **cash refund only** and does not cut revenue a second time.  
+    **Note:** Scenario F “applicable credit” is a **placeholder label only** while **CJ-27 Open** — **not** a Scope A credit-note product (**SR-028**). Refund Details UI = **CM-12**.  
 12. **Initiate Return** and **Complete Return** map to **this spec §11.2** and **§11.3** under **CJ-C1 §9**.  
 13. Optional Hold/Estimate map to **§11.4** / **§11.5** when exercised.  
-14. Simulated **BR-07** can Ops/S/X sales; **BR-06** has None; exceptional discount/return/refund Appr sits with BR-04+; refund SoD intent respected when approval required.  
-15. Outstanding may be **viewed** (Assumed); **no** invented credit UX (**CJ-27**) and **no** sale-blocking credit limits (**CJ-35**).  
+14. Simulated **BR-07** can Ops/S/X sales; **BR-06** has None; exceptional discount/return/refund Appr sits with BR-04+ per **§9.1**; initiator/executor ≠ sole approver when Appr required (**SR-030**); CJ-39/CJ-42 mode remains Open.  
+15. Outstanding may be **viewed** (Assumed); **no** invented credit-note / credit-sale UX (**CJ-27** / **SR-028**) and **no** sale-blocking credit limits (**CJ-35**).  
 16. No precious-metal / hallmark / old-gold workflows.  
-17. Dependency honesty visible in QA notes: CM-11/CM-12 behaviours Assumed until those SPECs exist.
+17. Dependency honesty visible in QA notes: CM-11/CM-12 behaviours Assumed until those SPECs exist.  
+18. **Coordinated Finalise Sale:** On success, invoice Completed **once**, CM-07 stock moved **once**, required CM-12 tender/AR triggered **once**. On simulated CM-07 or CM-12 failure, invoice is **not** Completed and no lasting partial stock/finance outcome remains; retry after fix does not duplicate a prior success (**§11.6**, **SR-025–026**).  
+19. **Coordinated Complete Return:** Same atomicity for return document + CM-07 outcome + required cash-refund trigger; failure leaves Draft non-Completed without partial side-effects; successful retry/idempotent resubmit does not double-post (**§11.6**).  
+20. **Open Draft returnable cap:** For each original invoice line with sold qty N, Σ(open Draft qty) + Σ(Completed return qty) ≤ N; creating/editing a Draft that would breach is rejected; cancelling a Draft frees capacity (**SR-027**).  
+21. **Cash refund vs credit:** Scope A Complete Return settlement path offered is **cash refund**; inventing a working customer credit-note / store-credit path is rejected while CJ-27 Open (**SR-028**).  
+22. **Held-sale consume:** Hold then Finalise → Reserved decreases for held qty; Available is **not** reduced a second time for that qty; Sold ≠ on-hand (**SR-029**).  
+23. **Self-approval:** Exceptional discount / above-policy return / above-threshold cash refund cannot be solely approved by the same initiating/executing user under simulated Standard SoD; mode not closed (**SR-030**, **§9.1**).
 
 ### Scope B
 
-18. Confirmed expiry rules after **CJ-30**.  
-19. Confirmed credit/partial-pay and credit-limit enforcement after **CJ-27** / **CJ-35**.  
-20. Confirmed return window after **CJ-28**; confirmed tax after **CJ-24**; production thresholds after **CJ-25** / **CJ-41**; SoD mode after **CJ-39** / **CJ-42**.  
-21. Fuller CM-11/CM-12-approved settlement and refund depth.
+24. Confirmed expiry rules after **CJ-30**.  
+25. Confirmed credit/partial-pay, credit-note, and credit-limit enforcement after **CJ-27** / **CJ-35**.  
+26. Confirmed return window after **CJ-28**; confirmed tax after **CJ-24**; production thresholds after **CJ-25** / **CJ-41**; SoD mode after **CJ-39** / **CJ-42**.  
+27. Fuller CM-11/CM-12-approved settlement and refund depth.
 
 ---
 
@@ -691,11 +748,11 @@ Split by **Clarification Register** (and CJ-C3 appendix where noted). Do **not**
 |----|----------|----------------------|------------------------|
 | **CJ-24** | Applicable tax treatment for imitation jewellery? | Tax amounts / labels risk | Configurable **demo** tax; **not** hardcoded precious 3% special |
 | **CJ-25** | Discount limits and approval authority? | Limit values unclear | Labelled **demo** limits; simulate Appr beyond limit |
-| **CJ-27** | Credit / partial-payment sales allowed? | Settlement UX risk | Outstanding **view** Assumed; Finalise may complete with tender &lt; total (**SR-013**); **do not invent** instalments / credit-account UX |
+| **CJ-27** | Credit / partial-payment sales allowed? | Settlement UX risk | Outstanding **view** Assumed; Finalise may complete with tender &lt; total (**SR-013**); **do not invent** instalments / credit-account / **credit-note product** UX (**SR-028**) |
 | **CJ-28** | Return eligibility window and conditions? | Window law risk | Require original-sale reference + inspection outcome; **do not invent** calendar window |
 | **CJ-30** | Estimates and held-sale expiry rules? | Expiry automation risk | Support estimate/hold; **do not invent** expiry/auto-release |
 | **CJ-35** | Customer credit limits? | Enforcement risk | Assumed **not enforced** beyond outstanding view; no sale-blocking limits |
-| **CJ-39** | Separation-of-duties constraints / mode? | Dual-hat vs strict Appr | Prefer separable Appr for discount/return/refund; simulate Standard unless Relaxed explicitly demoed |
+| **CJ-39** | Separation-of-duties constraints / mode? | Dual-hat vs strict Appr | Prefer separable Appr (**§9.1** / **SR-030**); simulate Standard-like (initiator ≠ sole approver); do **not** close mode |
 | **CJ-41** | Default approval threshold values (discount %, refund, etc.)? | Threshold numbers | Illustrative **demo only** until answered (noted in CJ-C3; merge to Register when authorised) |
 | **CJ-42** | Preferred SoD mode for CJ go-live? | Strict/Standard/Relaxed | Do not hard-code final mode; Scope A simulate with audit of self-approved exceptions if Relaxed demoed |
 
@@ -728,25 +785,29 @@ None of the above clarifications are closed by this specification.
 | Tax consume CM-16; not precious special | **[Assumed]** / **[Open]** CJ-24 |
 | Demo discount limits + simulate Appr | **[Assumed]** / **[Open]** CJ-25, CJ-41 |
 | No estimate/hold expiry automation | **[Open]** CJ-30 |
-| Outstanding view only; no credit UX / blocking limits | **[Open]** CJ-27, CJ-35 |
+| Outstanding view only; no credit-note / credit-sale UX / blocking limits | **[Open]** CJ-27, CJ-35 / **[Assumed]** SR-028 |
+| Coordinated Finalise/Complete — no partial outcomes; idempotent retry | **[Confirmed]** integrity / **[Assumed]** CM-12 |
+| Open Draft returns cannot over-allocate returnable qty | **[Confirmed]** integrity (this SPEC) |
+| Held Finalise: Reserved↓ only; Available not twice | **[Confirmed]** via CM-07 / this SPEC |
 | No old-gold exchange | **[Confirmed]** CJ-C2 |
-| CJ-C3 CM-10 matrix + SoD for Appr | **[Confirmed]** intent / **[Open]** CJ-39, CJ-42 mode |
+| CJ-C3 CM-10 matrix + BR-07 Approvals + SoD-03/03a for Appr; mode Open | **[Confirmed]** intent / **[Open]** CJ-39, CJ-42 |
 
 ---
 
 ## 21. Engineering Coordination (non-directive)
 
 - Persist sale, estimate, hold and return documents as CM-10-owned business records with unique invoice references.  
-- Finalise and Complete Return must be **idempotent** against duplicate submit.  
-- Post stock outcomes to CM-07 **once** per authorised completion; never write Sold as an on-hand SKU bucket.  
+- Implement **§11.6** coordinated completion: no partial CM-10/CM-07/CM-12 outcomes; failed attempts leave the document non-Completed; retries after success are idempotent.  
+- Cap returnable qty across **open Draft** + Completed returns per invoice line (**SR-027**).  
+- Post stock outcomes to CM-07 **once** per authorised completion; held Finalise consumes **Reserved** only (**SR-029**); never write Sold as an on-hand SKU bucket.  
 - Post Available↔Reserved **only** from authorised Hold/Release/Consume paths.  
-- **Trigger CM-12 to create** tenders/AR/refunds (§13.1); do not implement a second cash ledger or Refund Details register in Sales.  
+- **Trigger CM-12 to create** tenders/AR/**cash refunds** (§13.1); do not implement a second cash ledger, Refund Details register, or inventable credit-note product in Sales.  
 - Consume CM-11 prices/limits when present; until CM-11 SPEC exists, consume **CM-02** product-level selling price and keep Assumed demo limits explicitly labelled.  
 - Treat CM-07 “allocation” as Hold Sale reserve/release/consume — not a separate document type.  
 - Preserve walk-in completion without Customer ID.  
 - Surface CJ-24/25/27/28/30/35/39/41/42 as **Open** and CJ-29/36 as **Assumed** — do not hard-code final commercial credit, expiry, return-window, tax-special or SoD-mode law.  
-- Simulate BR-07 / BR-04 Appr paths; honour SoD intent for discount/return/refund.  
-- **CM-10 implementation is not authorised** until this specification is **Product Owner Approved**.
+- Simulate BR-07 / BR-04 Appr paths; enforce initiator/executor ≠ sole approver when Appr required (**§9.1**).  
+- CM-10 is **Product Owner Approved**; Antigravity may plan/implement against this specification (**Implementation Planned**; not module Accepted).
 
 ---
 
@@ -754,12 +815,12 @@ None of the above clarifications are closed by this specification.
 
 | Item | Status |
 |------|--------|
-| CJ-SPEC-CM-10 | **Ready for Product Owner Review** — **NOT Product Owner Approved** |
-| Spec Reviewer review | **Pass with notes** (5 December 2026); Minors 1–8 closed |
+| CJ-SPEC-CM-10 | **Product Owner Approved** (5 December 2026) |
+| Spec Reviewer review | Re-review **Pass with notes**; directed Minors 1–4 closed (SoD citation, cash wording, CM-07 handoff, AC 20) |
 | CJ-C1/C2/C3 / Blueprint / Clarification Register modified? | No |
 | CJ-SPEC-CM-01–CM-09 bodies modified? | No |
 | Application code modified? | No |
-| CM-10 implementation authorised? | **No** — frozen until Product Owner Approval |
+| CM-10 implementation authorised? | **Yes** — Product Owner Approved; Scope A **Implementation Planned** |
 
 ---
 
@@ -767,21 +828,20 @@ None of the above clarifications are closed by this specification.
 
 | Field | Value |
 |-------|-------|
-| Specification name / version | CJ-SPEC-CM-10 — Sales and Billing; 5 December 2026 (Ready for Product Owner Review) |
+| Specification name / version | CJ-SPEC-CM-10 — Sales and Billing; 5 December 2026 (Product Owner Approved) |
 | Modules covered | CM-10 |
 | Documents referenced | Blueprint M10 / Scenario D / Scenario F; CJ-C1 §3 / §8 / §9 / §10; CJ-C2 CM-10 (+ CM-07/09/11/12/16 boundaries); CJ-C3 CM-10 matrix + SoD; Scope Matrix CM-10; Clarification Register Open CJ-24/25/27/28/30/35/39 + Assumed CJ-29/36 + programme Open CJ-41/42; CJ-SPEC-CM-01/02/07/09 |
-| Self-review result | Spec Reviewer **Pass with notes**; Minors closed — Ready for Product Owner Review (**not** PO Approved); honesty notes on missing CM-11/CM-12 SPECs |
-| Dependencies | CM-01 store/counter; CM-02 Active SKU (PR-004) + interim selling price; CM-07 availability + reflect (incl. Reserved via holds / “allocation” synonym); CM-09 customer/walk-in; **CM-11 Assumed** (no SPEC yet); **CM-12 Assumed** (§13.1 triggers; no SPEC yet); CM-16 tax/numbering/threshold hooks Assumed; CM-13 net-sales consumer Assumed |
-| Unresolved decisions | **Open:** CJ-24, CJ-25, CJ-27, CJ-28, CJ-30, CJ-35, CJ-39, CJ-41, CJ-42 · **Assumed:** CJ-29, CJ-36 (safe Scope A behaviours stated; none closed; no invented credit UX, sale-blocking limits, expiry automation, return windows, precious tax specials, or final SoD mode) |
-| Acceptance criteria | §18 — Scenario D & F; Finalise once / Available↓ / Sold≠on-hand; walk-in; return outcome + refund≠second revenue cut; CJ-C1 §9 maps §11.1–§11.5; CJ-C3 permissions/SoD |
-| Readiness status | **Ready for Product Owner Review** — **NOT Product Owner Approved**; not ready for Antigravity implementation |
+| Self-review result | Spec Reviewer re-review **Pass with notes**; directed Minors 1–4 closed; Product Owner Approved 5 December 2026 |
+| Dependencies | CM-01 store/counter; CM-02 Active SKU (PR-004) + interim selling price; CM-07 availability + reflect (incl. Reserved consume / “allocation” synonym); CM-09 customer/walk-in; **CM-11 Assumed** (no SPEC yet); **CM-12 Assumed** (§11.6 / §13.1; no SPEC yet); CM-16 tax/numbering/threshold hooks Assumed; CM-13 net-sales consumer Assumed |
+| Unresolved decisions | **Open:** CJ-24, CJ-25, CJ-27, CJ-28, CJ-30, CJ-35, CJ-39, CJ-41, CJ-42 · **Assumed:** CJ-29, CJ-36 (safe Scope A behaviours stated; none closed; no invented credit-note UX, sale-blocking limits, expiry automation, return windows, precious tax specials, or final SoD mode) |
+| Acceptance criteria | §18 — Scenario D & F; coordination AC 18–19; Draft cap AC 20; cash≠credit AC 21; held consume AC 22; self-approval AC 23; CJ-C1 §9 maps §11.1–§11.6; CJ-C3 permissions/SoD |
+| Readiness status | **Product Owner Approved** (5 December 2026); Antigravity may plan/implement CM-10 (**Implementation Planned**; not Accepted) |
 
 ### Notes
-- Spec Reviewer Pass with notes; Minors closed 5 December 2026.  
-- Status is Ready for Product Owner Review — **not** Product Owner Approved.  
-- CM-10 implementation **not** authorised.  
-- No CJ-SPEC-CM-11 or CJ-SPEC-CM-12 yet — price/payment/AR/refund contracts marked **[Assumed]** (§13.1).  
-- Approved CM-01–CM-09 bodies and CJ-C\* governors were **not** amended.  
+- Product Owner Approved 5 December 2026 (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes; Minors closed).  
+- CM-10 implementation authorised — Scope A **Implementation Planned** (not Accepted).  
+- No CJ-SPEC-CM-11 or CJ-SPEC-CM-12 yet — price/payment/AR/cash-refund contracts marked **[Assumed]** (§13.1).  
+- Approved CM-01–CM-09 bodies and CJ-C\* governors were **not** amended; no Open/Assumed clarifications closed.  
 - No application code.
 
 ---
