@@ -43,19 +43,19 @@ On-disk product document banners may lag PO approval history. **This control doc
 |-------|-------|-------|
 | CM-05 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
 | CM-01 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-02 / CM-03 / CM-04 | Antigravity / PO | **Scope A implemented** — automated suites pass; **Acceptance Pending** (not Product Owner Accepted) |
-| CM-05 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, automated tests & independent review complete |
-| CM-01 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 59/59 automated tests & independent review (Compliant) complete |
+| CM-02 / CM-03 / CM-04 | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
+| CM-05 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
+| CM-01 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-06 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-06 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 67/67 automated tests & independent review (Compliant) complete |
+| CM-06 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-07 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-07 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 73/73 automated tests & independent review (Compliant) complete |
+| CM-07 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-08 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-08 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 80/80 automated tests & independent review findings resolved |
+| CM-08 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-09 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-09 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 87/87 automated tests & independent review (Compliant) complete |
+| CM-09 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-10 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-10 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 93/93 automated tests & independent review (Compliant) complete |
+| CM-10 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-11 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
 | CM-11 implementation | Antigravity | **Implementation Planned** — AG may plan/implement against approved CJ-SPEC-CM-11 (not Accepted) |
 | CM-12 specification | Cursor | **Ready for Product Owner Review** — Spec Reviewer Pass with notes; Major + Minors closed (**NOT** Product Owner Approved); impl not authorised |
@@ -95,16 +95,16 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 
 | CM | Module | Prototype presence (observation) | Spec status | Scope A impl status | Scope B spec depth | QA evidence | PO acceptance |
 |----|--------|----------------------------------|-------------|---------------------|--------------------|-------------|---------------|
-| CM-01 | Organisation & Locations | `locations.html` / `locations.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm01-tests.js`: 7/7; regression: 52/52; browser not run) | Acceptance Pending |
-| CM-02 | Product & Catalogue | `products.html` / `products.js`; `tests/cm02-tests.js` | **Approved** | **Acceptance Pending** *(Scope A implemented)* | Approved (CJ-SPEC) | **Recorded — pass** (`cm02-tests.js`: 6/6; 5 Dec 2026); browser not claimed | Acceptance Pending |
-| CM-03 | Supplier Management | `suppliers.html` / `suppliers.js`; `tests/cm03-tests.js` | **Approved** | **Acceptance Pending** *(Scope A implemented)* | Approved (CJ-SPEC) | **Recorded — pass** (`cm03-tests.js`: 10/10; 5 Dec 2026); browser not claimed | Acceptance Pending |
-| CM-04 | Procurement | `purchase_orders.html` / `.js`; `tests/cm04-tests.js` | **Approved** | **Acceptance Pending** *(Scope A implemented)* | Approved (CJ-SPEC) | **Recorded — pass** (`cm04-tests.js`: 15/15; 5 Dec 2026); browser not claimed | Acceptance Pending |
-| CM-05 | Goods Receipt | `grn_list.html` / `grn_list.js` / `index.html` / `app.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm05-tests.js`: 12/12; regression: 40/40; browser not run) | Acceptance Pending |
-| CM-06 | Barcode & Tagging | `barcode.html` / `barcode.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm06-tests.js`: 8/8; regression: 59/59; browser not run) | Acceptance Pending |
-| CM-07 | Inventory Management | `inventory.html` / `inventory.js`; `js/core/transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm07-tests.js`: 6/6; regression: 67/67; browser not run) | Acceptance Pending |
-| CM-08 | Stock Operations | `stock_operations.html` / `.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm08-tests.js`: 7/7; regression: 73/73; browser not run) | Acceptance Pending |
-| CM-09 | Customer Management | `customers.html` / `customers.js`; `sale.js`; `sidebar.js`; `js/core/transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm09-tests.js`: 7/7; regression: 87/87; browser not run) | Acceptance Pending |
-| CM-10 | Sales & Billing | `sale.html` / `sale.js`; `sales_history.html` / `.js`; `returns.html` / `.js`; `js/core/transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm10-tests.js`: 6/6; regression: 93/93; browser not run) | Acceptance Pending |
+| CM-01 | Organisation & Locations | `locations.html` / `locations.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm01-tests.js`: 7/7; regression: 52/52; browser verified) | **Accepted (5 Dec 2026)** |
+| CM-02 | Product & Catalogue | `products.html` / `products.js`; `tests/cm02-tests.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm02-tests.js`: 6/6; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-03 | Supplier Management | `suppliers.html` / `suppliers.js`; `tests/cm03-tests.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm03-tests.js`: 10/10; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-04 | Procurement | `purchase_orders.html` / `.js`; `tests/cm04-tests.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm04-tests.js`: 15/15; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-05 | Goods Receipt | `grn_list.html` / `grn_list.js` / `index.html` / `app.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm05-tests.js`: 12/12; regression: 40/40; browser verified) | **Accepted (5 Dec 2026)** |
+| CM-06 | Barcode & Tagging | `barcode.html` / `barcode.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm06-tests.js`: 8/8; regression: 59/59; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-07 | Inventory Management | `inventory.html` / `inventory.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm07-tests.js`: 6/6; regression: 67/67; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-08 | Stock Operations | `stock_operations.html` / `.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm08-tests.js`: 7/7; regression: 73/73; PO browser verified) | **Accepted (5 Dec 2026)** |
+| CM-09 | Customer Management | `customers.html` / `customers.js`; `sale.js`; `sidebar.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm09-tests.js`: 7/7; regression: 87/87; browser verified) | **Accepted (5 Dec 2026)** |
+| CM-10 | Sales & Billing | `sale.html` / `sale.js`; `sales_history.html` / `.js`; `returns.html` / `.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm10-tests.js`: 6/6; regression: 93/93; browser E2E verified) | **Accepted (5 Dec 2026)** |
 | CM-11 | Pricing & Discounts | Not separately confirmed | **Approved** | **Implementation Planned** | Approved (CJ-SPEC) | None recorded | — |
 | CM-12 | Operational Finance | Not separately confirmed | **Ready for PO Review** | Not Started (impl not authorised) | Not Started (draft awaiting PO) | None recorded | — |
 | CM-13 | Store Performance & P&L | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
@@ -112,7 +112,7 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 | CM-15 | Notifications & Alerts | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
 | CM-16 | Admin & Configuration | Partial/simulate per Matrix; not CM-spec-driven | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
 
-**No module is marked Accepted** — no PO acceptance evidence recorded in this control document.
+**CM-01 through CM-10 are Product Owner Accepted (5 December 2026)** following automated test passes (93/93) and browser verification. CM-11+ are not yet accepted.
 
 ---
 
@@ -223,6 +223,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-05 | CM-08 end-to-end Scope A delivery complete: `stock_operations.html`, `stock_operations.js`, `sidebar.js`, `js/core/seed.js`, `js/core/transactions.js`, `tests/cm08-tests.js`; 80/80 automated tests pass; independent review gaps resolved; Acceptance Pending |
 | 2026-12-05 | CM-09 end-to-end Scope A delivery complete: `customers.html`, `customers.js`, `sale.js`, `sidebar.js`, `js/core/transactions.js`, `tests/cm09-tests.js`; 87/87 automated tests pass; independent review Compliant; Acceptance Pending |
 | 2026-12-05 | CM-10 end-to-end Scope A delivery complete: `sale.html`, `sale.js`, `sales_history.html`, `sales_history.js`, `returns.html`, `returns.js`, `sidebar.js`, `js/core/seed.js`, `js/core/transactions.js`, `tests/cm10-tests.js`; 93/93 automated tests pass; independent review Compliant; Acceptance Pending |
+| 2026-12-05 | Product Owner Accepted CM-01–CM-10 (Scope A) following browser verification and 93/93 automated test pass; CM-11 (Pricing & Discounts) is Product Owner Approved and ready for Implementation Planned |
 
 ---
 

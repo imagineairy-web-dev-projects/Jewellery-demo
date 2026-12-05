@@ -23,16 +23,26 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
-  // Wire Suppliers, Purchase & CM-08 Stock Operations links across all pages
-  navUl.querySelectorAll('a.nav-item').forEach(a => {
+  // Wire Suppliers, Purchase, Sales History & CM-08 Stock Operations links across all pages
+  navUl.querySelectorAll('a.nav-item, a.submenu-item').forEach(a => {
     const label = a.textContent.trim();
     if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
     if (label === 'Customers') a.setAttribute('href', 'customers.html');
     if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
+    if (label === 'Sales History') a.setAttribute('href', 'sales_history.html');
     if (label === 'Stock Transfer') a.setAttribute('href', 'stock_operations.html?tab=transfers');
     if (label === 'Stock Count') a.setAttribute('href', 'stock_operations.html?tab=counts');
     if (label === 'Damaged Stock') a.setAttribute('href', 'stock_operations.html?tab=damaged');
   });
+
+  if (!navUl.querySelector('a[href="returns.html"]')) {
+    const shLink = navUl.querySelector('a[href="sales_history.html"]');
+    if (shLink && shLink.parentElement && shLink.parentElement.parentElement) {
+      const retLi = document.createElement('li');
+      retLi.innerHTML = '<a href="returns.html" class="submenu-item">Sales Returns</a>';
+      shLink.parentElement.parentElement.appendChild(retLi);
+    }
+  }
 
   if (!navUl.querySelector('a[href="locations.html"]')) {
     const locLi = document.createElement('li');
@@ -52,7 +62,7 @@ function injectCatalogueNavLink() {
   }
 
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Returns (CM-10) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="#" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="active-group">
+            <a href="#" class="nav-item active-parent"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="returns.html" class="submenu-item active">Sales Returns</a></li>
+            </ul>
+          </li>
+          <li><a href="customers.html" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="files"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Sales</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Sales Returns (CM-10)</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">AS</div>
+            <div class="user-info">
+              <span class="user-name">Ananya Sen</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Sales Returns (Scenario F)</h1>
+            <span class="status-badge completed">Inspection-Outcome Driven</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;">
+            <a href="sales_history.html" class="btn btn-outline" style="text-decoration:none;">Sales Register</a>
+            <button type="button" class="btn btn-primary" id="btn-new-return">
+              <i data-lucide="rotate-ccw"></i><span>Initiate Return</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="layout-grid">
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table">
+                  <thead>
+                    <tr>
+                      <th>Return #</th>
+                      <th>Invoice #</th>
+                      <th>Date</th>
+                      <th>Customer</th>
+                      <th>Outcome</th>
+                      <th>Refund</th>
+                      <th>Status</th>
+                      <th class="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ret-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="summary-column">
+            <section class="card detail-panel-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h2 class="detail-name" id="ret-detail-ref" style="margin:0;">Select a Return</h2>
+                <span class="status-badge" id="ret-detail-status" style="display:none;">Draft</span>
+              </div>
+              <div id="ret-detail-empty" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
+                Select any Draft or Completed sales return to inspect lines, inspection outcome, or complete/cancel Draft returns.
+              </div>
+              <div id="ret-detail-body" style="display:none;">
+                <div class="specs-grid" style="margin-bottom:12px;">
+                  <div class="spec-tile"><span class="tile-label">Original Invoice</span><span class="tile-value" id="ret-d-inv">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Buyer</span><span class="tile-value" id="ret-d-cust">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Outcome</span><span class="tile-value" id="ret-d-outcome">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Cash Refund</span><span class="tile-value" id="ret-d-refund">—</span></div>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-bottom:10px;" id="ret-d-reason"></div>
+                <div id="ret-d-items" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+                <div id="ret-d-actions" style="display:flex;gap:8px;"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Initiate / Complete Return Modal -->
+  <div class="modal-overlay" id="return-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:680px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="ret-modal-title">Initiate Sales Return</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-ret-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="return-form" class="modal-body" style="padding:24px;">
+        <div id="ret-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+
+        <div class="form-group">
+          <label for="ret-invoice-select">Original Completed Invoice <span class="required">*</span></label>
+          <select id="ret-invoice-select" class="form-control"></select>
+        </div>
+
+        <div id="ret-lines-container" style="margin-bottom:14px;"></div>
+
+        <div class="form-grid">
+          <div class="form-group col-6">
+            <label for="ret-reason">Return Reason <span class="required">* (for Complete)</span></label>
+            <input type="text" id="ret-reason" class="form-control" placeholder="e.g. Clasp defect / Wrong size">
+          </div>
+          <div class="form-group col-3">
+            <label for="ret-outcome">Inspection Outcome <span class="required">*</span></label>
+            <select id="ret-outcome" class="form-control">
+              <option value="Available">Available (Resalable)</option>
+              <option value="Hold">Hold (Inspect)</option>
+              <option value="Damaged">Damaged</option>
+            </select>
+          </div>
+          <div class="form-group col-3">
+            <label for="ret-refund-mode">Cash Refund Mode (CJ-27 Open)</label>
+            <select id="ret-refund-mode" class="form-control">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" id="ret-approver-box" style="display:none;">
+          <label for="ret-approver-select">Independent Approver (Above-Threshold Refund — SR-030)</label>
+          <select id="ret-approver-select" class="form-control"></select>
+        </div>
+
+        <p style="font-size:11.5px;color:#64748B;margin-top:6px;">
+          Note: Credit-note / store-credit settlement is excluded while CJ-27 is Open (cash refund only; no second revenue cut per CJ-36).
+        </p>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-save-ret-draft">Save as Draft</button>
+          <button type="submit" class="btn btn-primary" id="btn-complete-return">Complete Return &amp; Cash Refund</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="returns.js"></script>
+</body>
+</html>

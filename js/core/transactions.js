@@ -1481,28 +1481,113 @@
    * Complete a Sale at a retail store.
    * Validates available stock, deducts FIFO COGS, updates inventory, records invoice & payments.
    */
+  // =========================================================================
+  // CM-10 — SALES & BILLING (POS, ESTIMATES, HOLDS, RETURNS)
+  // =========================================================================
+
+  function resolveSalesActor(state, input) {
+    const users = state.users || [];
+    const activeUserId = (input && input.actorUserId) || (state.session && state.session.activeUserId) || 'USR-003';
+    const activeUser = users.find(function (u) { return u.id === activeUserId; }) || null;
+    const roleCode = (input && input.actorRoleId) || (activeUser && activeUser.roleCode) || 'BR-04';
+    const actorName = (input && input.actorName) || (activeUser && activeUser.name) || roleCode;
+    return {
+      userId: activeUser ? activeUser.id : activeUserId,
+      roleCode: roleCode,
+      name: actorName
+    };
+  }
+
+  function assertSalesOpsPermission(actorRoleId, actionLabel) {
+    if (actorRoleId === 'BR-06') {
+      return fail('Role BR-06 (Procurement Executive) has None access on CM-10 Sales & Billing.');
+    }
+    if (['BR-07', 'BR-04'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is View-only on CM-10 Sales & Billing (BR-07 / BR-04 Ops required for ' + actionLabel + ').');
+    }
+    return ok(true);
+  }
+
+  function canViewSales(actorRoleId) {
+    return actorRoleId !== 'BR-06';
+  }
+
+  function assertIndependentApprover(actor, input, actionLabel) {
+    const approverRole = input && input.approverRoleId;
+    const approverUserId = input && input.approverUserId;
+    if (!approverRole || ['BR-04', 'BR-03', 'BR-01'].indexOf(approverRole) === -1) {
+      return fail(actionLabel + ' requires independent approval (BR-04 / BR-03 / BR-01) (SR-030 / SRV-018).');
+    }
+    if (approverUserId && approverUserId === actor.userId) {
+      return fail('Self-approval is blocked under simulated Standard SoD: approver cannot be the same user as initiator/executor (' + actor.userId + ') (SR-030 / SoD-03).');
+    }
+    if (!approverUserId && approverRole === actor.roleCode) {
+      return fail('Self-approval is blocked under simulated Standard SoD: approver role (' + approverRole + ') must be independent of initiator/executor (SR-030 / SoD-03).');
+    }
+    if (input && input.refundExecutorUserId && approverUserId && input.refundExecutorUserId === approverUserId) {
+      return fail('Refund executor cannot be the independent approver for the same refund (SoD-03 / SoD-03a).');
+    }
+    return ok(true);
+  }
+
+  /**
+   * Complete a Sale (Scenario D / §11.1 / §11.6 coordinated completion).
+   * Atomically validates, reduces Available (or Reserved when consuming a Hold) once,
+   * records CM-12 tender/AR triggers, and persists the Completed invoice.
+   */
   function completeSale(input) {
     const state = BOP.getState();
-    if (!input || !input.locationId) return fail('Store location is required.');
+    const actor = resolveSalesActor(state, input);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Finalise Sale');
+    if (!perm.ok) return perm;
+
+    if (!input || !input.locationId) return fail('Store location is required (SRV-001).');
     const saleLoc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
     if (!saleLoc || saleLoc.status !== 'Active') {
-      return fail('Sale location must exist and be Active.');
+      return fail('Sale location must exist and be Active (SR-001).');
     }
     if (!Array.isArray(input.items) || input.items.length === 0) {
-      return fail('Cart is empty. Add at least one product.');
+      return fail('Cart is empty. Add at least one product (SRV-002).');
     }
+
+    // Idempotent retry check (SR-026 / SRV-008 / SRV-015)
+    if (input.invoiceNumber) {
+      const dup = (state.sales || []).find(function (s) { return s.invoiceNumber === input.invoiceNumber; });
+      if (dup) {
+        return fail('Duplicate invoice reference: ' + input.invoiceNumber + ' is already ' + dup.status + ' (SR-026 / SRV-008).');
+      }
+    }
+
+    // Reject old-gold / scrap exchange tender (SRV-007 / SR-011)
+    if (input.paymentMode && /old.?gold|scrap/i.test(String(input.paymentMode))) {
+      return fail('Old-gold / scrap exchange tender is not permitted in CM-10 (SRV-007).');
+    }
+    if (Array.isArray(input.paymentBreakdown)) {
+      for (let pb = 0; pb < input.paymentBreakdown.length; pb++) {
+        if (input.paymentBreakdown[pb] && input.paymentBreakdown[pb].mode && /old.?gold|scrap/i.test(String(input.paymentBreakdown[pb].mode))) {
+          return fail('Old-gold / scrap exchange tender is not permitted in CM-10 (SRV-007).');
+        }
+      }
+    }
+
     if (input.customerId) {
       const selectedCust = (state.customers || []).find(function (c) { return c.id === input.customerId; });
       if (!selectedCust) {
-        return fail('Selected customer not found: ' + input.customerId);
+        return fail('Selected customer not found: ' + input.customerId + ' (SRV-005).');
       }
       if (selectedCust.status !== 'Active') {
-        return fail('Inactive customer "' + selectedCust.name + '" cannot be selected as registered buyer on a new sale (CR-002). Proceed as Walk-in or activate customer.');
+        return fail('Inactive customer "' + selectedCust.name + '" cannot be selected as registered buyer on a new sale (CR-002 / SR-007). Proceed as Walk-in or activate customer.');
       }
     }
-    if (input.invoiceNumber) {
-      const dup = (state.sales || []).find(function (s) { return s.invoiceNumber === input.invoiceNumber; });
-      if (dup) return fail('Duplicate invoice reference: ' + input.invoiceNumber);
+
+    const heldSale = input.heldSaleId
+      ? (state.heldSales || []).find(function (h) { return h.id === input.heldSaleId; })
+      : null;
+    if (input.heldSaleId && (!heldSale || heldSale.status !== 'Held')) {
+      return fail('Held sale not found or already consumed/released: ' + input.heldSaleId);
+    }
+    if (heldSale && heldSale.locationId !== input.locationId) {
+      return fail('Held sale belongs to location ' + heldSale.locationId + ', not ' + input.locationId);
     }
 
     for (let i = 0; i < input.items.length; i++) {
@@ -1511,11 +1596,17 @@
       if (qty <= 0) return fail('Item quantity must be greater than 0.');
       const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
       if (prod && prod.status !== 'Active') {
-        return fail('Inactive product ' + prod.sku + ' cannot be sold in a new transaction.');
+        return fail('Inactive product ' + prod.sku + ' cannot be sold in a new transaction (PR-004 / SRV-003).');
       }
-      const avail = BOP.calculations.getStockSummary(state, { sku: line.sku, locationId: input.locationId }).available;
-      if (avail < qty) {
-        return fail('Insufficient stock for ' + line.sku + ' at ' + getLocationName(state, input.locationId) + ' (Available: ' + avail + ').');
+      const stockSum = BOP.calculations.getStockSummary(state, { sku: line.sku, locationId: input.locationId });
+      const heldLine = heldSale && (heldSale.items || []).find(function (hl) { return hl.sku === line.sku; });
+      const heldQty = heldLine ? Math.min(qty, Number(heldLine.qty || 0)) : 0;
+      const availNeeded = qty - heldQty;
+      if (heldQty > stockSum.reserved) {
+        return fail('Insufficient Reserved stock for held line ' + line.sku + ' (Reserved: ' + stockSum.reserved + ').');
+      }
+      if (availNeeded > stockSum.available) {
+        return fail('Insufficient stock for ' + line.sku + ' at ' + getLocationName(state, input.locationId) + ' (Available: ' + stockSum.available + ') (SRV-004).');
       }
     }
 
@@ -1528,46 +1619,324 @@
     );
 
     const maxDiscPct = Number(state.config.maxDiscountPct || 15);
-    if (!input.allowDiscountOverride && totals.grossSales > 0) {
+    let discountApproval = null;
+    if (totals.grossSales > 0) {
       const actualPct = (totals.discountAmount / totals.grossSales) * 100;
-      if (actualPct > maxDiscPct + 0.01) {
-        return fail('Discount exceeds configured demo limit of ' + maxDiscPct + '%.');
+      if (actualPct > maxDiscPct + 0.01 && !input.allowDiscountOverride) {
+        const apprCheck = assertIndependentApprover(actor, input, 'Discount exceeding demo limit (' + maxDiscPct + '%)');
+        if (!apprCheck.ok) return apprCheck;
+        discountApproval = {
+          approverRoleId: input.approverRoleId,
+          approverUserId: input.approverUserId || input.approverRoleId,
+          thresholdPct: maxDiscPct,
+          actualPct: BOP.calculations.round2(actualPct)
+        };
       }
     }
 
     let createdSale = null;
-    BOP.updateState(function (draft) {
-      const invoiceNumber = input.invoiceNumber || nextDraftRef(draft, 'INV-2026', 'INV-2026', 4);
-      const cust = input.customerId ? draft.customers.find(function (c) { return c.id === input.customerId; }) : null;
-      const customerName = cust ? cust.name : (input.customerName || 'Walk-in Customer');
-      const saleDate = input.date || todayISO();
+    try {
+      BOP.updateState(function (draft) {
+        if (!Array.isArray(draft.heldSales)) draft.heldSales = [];
+        const invoiceNumber = input.invoiceNumber || nextDraftRef(draft, 'INV-2026', 'INV-2026', 4);
+        const cust = input.customerId ? draft.customers.find(function (c) { return c.id === input.customerId; }) : null;
+        const customerName = cust ? cust.name : (input.customerName || 'Walk-in Customer');
+        const saleDate = input.date || todayISO();
 
-      let cogsTotal = 0;
-      let totalUnits = 0;
+        if (input.simulateCm07Failure) {
+          throw new Error('Simulated CM-07 stock reflection failure — Finalise aborted with zero partial outcomes (§11.6 / SRV-014).');
+        }
+
+        const draftHold = heldSale ? draft.heldSales.find(function (h) { return h.id === heldSale.id; }) : null;
+        let cogsTotal = 0;
+        let totalUnits = 0;
+        const preparedItems = input.items.map(function (it) {
+          const prod = draft.products.find(function (p) { return p.sku === it.sku || p.id === it.productId; });
+          const sku = prod ? prod.sku : it.sku;
+          const productId = prod ? prod.id : it.productId;
+          const qty = Number(it.qty);
+          const unitPrice = Number(it.unitPrice !== undefined ? it.unitPrice : (prod ? prod.sellingPrice : 0));
+          const fallbackCost = prod ? Number(prod.landedCost || prod.purchaseCost || 0) : 0;
+
+          const invRec = findOrCreateInventoryRecord(draft, sku, productId, input.locationId);
+          const lineCogs = consumeFifoLots(invRec, qty, fallbackCost);
+
+          const heldLine = draftHold && (draftHold.items || []).find(function (hl) { return hl.sku === sku; });
+          const heldConsumeQty = heldLine ? Math.min(qty, Number(heldLine.qty || 0)) : 0;
+          const availConsumeQty = qty - heldConsumeQty;
+
+          if (heldConsumeQty > 0) {
+            invRec.reserved -= heldConsumeQty;
+            addMovement(draft, {
+              date: saleDate,
+              type: 'SALE',
+              sourceModule: 'CM-10',
+              reference: invoiceNumber,
+              sku: sku,
+              locationId: input.locationId,
+              qtyChange: -heldConsumeQty,
+              bucket: 'reserved',
+              note: 'Consumed held sale ' + draftHold.id + ' for ' + customerName
+            });
+          }
+          if (availConsumeQty > 0) {
+            invRec.available -= availConsumeQty;
+            addMovement(draft, {
+              date: saleDate,
+              type: 'SALE',
+              sourceModule: 'CM-10',
+              reference: invoiceNumber,
+              sku: sku,
+              locationId: input.locationId,
+              qtyChange: -availConsumeQty,
+              bucket: 'available',
+              note: 'Sold to ' + customerName
+            });
+          }
+
+          cogsTotal = BOP.calculations.round2(cogsTotal + lineCogs);
+          totalUnits += qty;
+
+          return {
+            productId: productId,
+            sku: sku,
+            name: prod ? prod.name : (it.name || sku),
+            qty: qty,
+            unitPrice: unitPrice,
+            unitCost: qty > 0 ? BOP.calculations.round2(lineCogs / qty) : fallbackCost,
+            lineTotal: BOP.calculations.round2(qty * unitPrice),
+            cogs: lineCogs
+          };
+        });
+
+        if (draftHold) {
+          draftHold.status = 'Consumed';
+          draftHold.consumedInvoiceNumber = invoiceNumber;
+          draftHold.consumedAt = saleDate;
+        }
+
+        if (input.simulateCm12Failure) {
+          throw new Error('Simulated CM-12 tender/AR trigger failure — Finalise aborted with zero partial outcomes (§11.6 / SRV-014).');
+        }
+
+        const paymentsInput = Array.isArray(input.paymentBreakdown)
+          ? input.paymentBreakdown
+          : [{ mode: input.paymentMode || 'Cash', amount: totals.grandTotal }];
+
+        let amountPaid = 0;
+        for (let p = 0; p < paymentsInput.length; p++) {
+          const payAmt = BOP.calculations.round2(paymentsInput[p].amount || 0);
+          if (payAmt > 0) {
+            amountPaid = BOP.calculations.round2(amountPaid + payAmt);
+            draft.payments.unshift({
+              id: nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4),
+              paymentNumber: nextDraftRef(draft, 'PAY-R', 'PAY-R', 4),
+              date: saleDate,
+              type: 'Sales Receipt',
+              direction: 'Inflow',
+              partyId: cust ? cust.id : null,
+              partyName: customerName,
+              referenceNumber: invoiceNumber,
+              locationId: input.locationId,
+              mode: paymentsInput[p].mode || 'Cash',
+              amount: payAmt
+            });
+          }
+        }
+
+        createdSale = {
+          id: invoiceNumber,
+          invoiceNumber: invoiceNumber,
+          date: saleDate,
+          locationId: input.locationId,
+          locationName: getLocationName(draft, input.locationId),
+          customerId: cust ? cust.id : null,
+          customerName: customerName,
+          isWalkIn: !cust,
+          salesperson: input.salesperson || actor.name,
+          createdBy: actor.name + ' (' + actor.roleCode + ')',
+          heldSaleId: draftHold ? draftHold.id : null,
+          estimateId: input.estimateId || null,
+          discountApproval: discountApproval,
+          status: 'Completed',
+          items: preparedItems,
+          grossSales: totals.grossSales,
+          discountAmount: totals.discountAmount,
+          netSales: totals.netSales,
+          taxRate: totals.taxRate,
+          taxAmount: totals.taxAmount,
+          grandTotal: totals.grandTotal,
+          amountPaid: amountPaid,
+          balanceDue: BOP.calculations.round2(Math.max(0, totals.grandTotal - amountPaid)),
+          cogsTotal: cogsTotal,
+          paymentBreakdown: paymentsInput
+        };
+
+        draft.sales.unshift(createdSale);
+
+        addActivity(draft, {
+          type: 'Sale',
+          reference: invoiceNumber,
+          date: saleDate,
+          locationId: input.locationId,
+          locationName: createdSale.locationName,
+          status: 'Completed',
+          summary: 'Sale to ' + customerName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(totals.grandTotal) + ')'
+        });
+      });
+    } catch (coordErr) {
+      return fail(coordErr.message || 'Finalise Sale failed during coordinated completion.');
+    }
+
+    return ok(createdSale);
+  }
+
+  /**
+   * CM-10 (§11.4): Save Estimate (non-final quote; zero stock or finance impact).
+   */
+  function saveEstimate(input) {
+    const state = BOP.getState();
+    const actor = resolveSalesActor(state, input);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Save Estimate');
+    if (!perm.ok) return perm;
+
+    if (!input || !input.locationId) return fail('Store location is required.');
+    const saleLoc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
+    if (!saleLoc || saleLoc.status !== 'Active') return fail('Location must exist and be Active.');
+    if (!Array.isArray(input.items) || input.items.length === 0) return fail('Estimate must contain at least one item.');
+
+    if (input.customerId) {
+      const selectedCust = (state.customers || []).find(function (c) { return c.id === input.customerId; });
+      if (!selectedCust || selectedCust.status !== 'Active') {
+        return fail('Selected customer must exist and be Active.');
+      }
+    }
+
+    for (let i = 0; i < input.items.length; i++) {
+      const line = input.items[i];
+      if (Number(line.qty || 0) <= 0) return fail('Item quantity must be greater than 0.');
+      const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      if (prod && prod.status !== 'Active') return fail('Inactive SKU ' + prod.sku + ' cannot be added.');
+    }
+
+    const taxRate = input.taxRate !== undefined ? Number(input.taxRate) : Number(state.config.defaultTaxRatePct || 3);
+    const totals = BOP.calculations.calculateSaleTotals(
+      input.items,
+      input.discountInput || input.discountAmount || 0,
+      input.discountMode || 'AMOUNT',
+      taxRate
+    );
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.estimates)) draft.estimates = [];
+      const estNo = nextDraftRef(draft, 'EST-2026', 'EST-2026', 4);
+      const cust = input.customerId ? draft.customers.find(function (c) { return c.id === input.customerId; }) : null;
+      created = {
+        id: estNo,
+        estimateNumber: estNo,
+        date: input.date || todayISO(),
+        locationId: input.locationId,
+        locationName: getLocationName(draft, input.locationId),
+        customerId: cust ? cust.id : null,
+        customerName: cust ? cust.name : (input.customerName || 'Walk-in Customer'),
+        status: 'Saved',
+        items: input.items.map(function (it) {
+          const prod = draft.products.find(function (p) { return p.sku === it.sku || p.id === it.productId; });
+          return {
+            productId: prod ? prod.id : it.productId,
+            sku: prod ? prod.sku : it.sku,
+            name: prod ? prod.name : (it.name || it.sku),
+            qty: Number(it.qty),
+            unitPrice: Number(it.unitPrice !== undefined ? it.unitPrice : (prod ? prod.sellingPrice : 0))
+          };
+        }),
+        grossSales: totals.grossSales,
+        discountAmount: totals.discountAmount,
+        netSales: totals.netSales,
+        taxRate: totals.taxRate,
+        taxAmount: totals.taxAmount,
+        grandTotal: totals.grandTotal,
+        createdBy: actor.name + ' (' + actor.roleCode + ')'
+      };
+      draft.estimates.unshift(created);
+      addActivity(draft, {
+        type: 'Estimate',
+        reference: estNo,
+        date: created.date,
+        locationId: input.locationId,
+        locationName: created.locationName,
+        status: 'Saved',
+        summary: 'Saved estimate ' + estNo + ' (' + BOP.calculations.formatCurrency(totals.grandTotal) + ')'
+      });
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-10 (§11.5): Hold Sale — saves Hold record and moves Available -> Reserved via CM-07.
+   */
+  function holdSale(input) {
+    const state = BOP.getState();
+    const actor = resolveSalesActor(state, input);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Hold Sale');
+    if (!perm.ok) return perm;
+
+    if (!input || !input.locationId) return fail('Store location is required.');
+    const saleLoc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
+    if (!saleLoc || saleLoc.status !== 'Active') return fail('Location must exist and be Active.');
+    if (!Array.isArray(input.items) || input.items.length === 0) return fail('Cart is empty.');
+
+    if (input.customerId) {
+      const selectedCust = (state.customers || []).find(function (c) { return c.id === input.customerId; });
+      if (!selectedCust || selectedCust.status !== 'Active') return fail('Selected customer must exist and be Active.');
+    }
+
+    for (let i = 0; i < input.items.length; i++) {
+      const line = input.items[i];
+      const qty = Number(line.qty || 0);
+      if (qty <= 0) return fail('Item quantity must be greater than 0.');
+      const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      if (prod && prod.status !== 'Active') return fail('Inactive SKU ' + prod.sku + ' cannot be held.');
+      const avail = BOP.calculations.getStockSummary(state, { sku: line.sku, locationId: input.locationId }).available;
+      if (avail < qty) return fail('Insufficient Available stock to hold ' + line.sku + ' (Available: ' + avail + ').');
+    }
+
+    const taxRate = input.taxRate !== undefined ? Number(input.taxRate) : Number(state.config.defaultTaxRatePct || 3);
+    const totals = BOP.calculations.calculateSaleTotals(
+      input.items,
+      input.discountInput || input.discountAmount || 0,
+      input.discountMode || 'AMOUNT',
+      taxRate
+    );
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.heldSales)) draft.heldSales = [];
+      const holdNo = nextDraftRef(draft, 'HOLD-2026', 'HOLD-2026', 4);
+      const holdDate = input.date || todayISO();
+      const cust = input.customerId ? draft.customers.find(function (c) { return c.id === input.customerId; }) : null;
+
       const preparedItems = input.items.map(function (it) {
         const prod = draft.products.find(function (p) { return p.sku === it.sku || p.id === it.productId; });
         const sku = prod ? prod.sku : it.sku;
         const productId = prod ? prod.id : it.productId;
         const qty = Number(it.qty);
-        const unitPrice = Number(it.unitPrice !== undefined ? it.unitPrice : (prod ? prod.sellingPrice : 0));
-        const fallbackCost = prod ? Number(prod.landedCost || prod.purchaseCost || 0) : 0;
-
         const invRec = findOrCreateInventoryRecord(draft, sku, productId, input.locationId);
-        const lineCogs = consumeFifoLots(invRec, qty, fallbackCost);
         invRec.available -= qty;
-
-        cogsTotal = BOP.calculations.round2(cogsTotal + lineCogs);
-        totalUnits += qty;
+        invRec.reserved += qty;
 
         addMovement(draft, {
-          date: saleDate,
-          type: 'SALE',
-          reference: invoiceNumber,
+          date: holdDate,
+          type: 'RESERVE',
+          sourceModule: 'CM-10',
+          reference: holdNo,
           sku: sku,
           locationId: input.locationId,
-          qtyChange: -qty,
-          bucket: 'available',
-          note: 'Sold to ' + customerName
+          qtyChange: qty,
+          bucket: 'reserved',
+          note: 'Hold Sale reserve (' + holdNo + ')'
         });
 
         return {
@@ -1575,157 +1944,188 @@
           sku: sku,
           name: prod ? prod.name : (it.name || sku),
           qty: qty,
-          unitPrice: unitPrice,
-          unitCost: qty > 0 ? BOP.calculations.round2(lineCogs / qty) : fallbackCost,
-          lineTotal: BOP.calculations.round2(qty * unitPrice),
-          cogs: lineCogs
+          unitPrice: Number(it.unitPrice !== undefined ? it.unitPrice : (prod ? prod.sellingPrice : 0))
         };
       });
 
-      const paymentsInput = Array.isArray(input.paymentBreakdown) && input.paymentBreakdown.length > 0
-        ? input.paymentBreakdown
-        : [{ mode: input.paymentMode || 'Cash', amount: totals.grandTotal }];
-
-      let amountPaid = 0;
-      for (let p = 0; p < paymentsInput.length; p++) {
-        const payAmt = BOP.calculations.round2(paymentsInput[p].amount || 0);
-        if (payAmt > 0) {
-          amountPaid = BOP.calculations.round2(amountPaid + payAmt);
-          draft.payments.unshift({
-            id: nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4),
-            paymentNumber: nextDraftRef(draft, 'PAY-R', 'PAY-R', 4),
-            date: saleDate,
-            type: 'Sales Receipt',
-            direction: 'Inflow',
-            partyId: cust ? cust.id : null,
-            partyName: customerName,
-            referenceNumber: invoiceNumber,
-            locationId: input.locationId,
-            mode: paymentsInput[p].mode || 'Cash',
-            amount: payAmt
-          });
-        }
-      }
-
-      createdSale = {
-        id: invoiceNumber,
-        invoiceNumber: invoiceNumber,
-        date: saleDate,
+      created = {
+        id: holdNo,
+        holdNumber: holdNo,
+        date: holdDate,
         locationId: input.locationId,
         locationName: getLocationName(draft, input.locationId),
         customerId: cust ? cust.id : null,
-        customerName: customerName,
-        salesperson: input.salesperson || 'Demo Sales',
-        status: 'Completed',
+        customerName: cust ? cust.name : (input.customerName || 'Walk-in Customer'),
+        status: 'Held',
         items: preparedItems,
-        grossSales: totals.grossSales,
         discountAmount: totals.discountAmount,
-        netSales: totals.netSales,
-        taxRate: totals.taxRate,
-        taxAmount: totals.taxAmount,
         grandTotal: totals.grandTotal,
-        amountPaid: amountPaid,
-        balanceDue: BOP.calculations.round2(Math.max(0, totals.grandTotal - amountPaid)),
-        cogsTotal: cogsTotal,
-        paymentBreakdown: paymentsInput
+        createdBy: actor.name + ' (' + actor.roleCode + ')'
       };
-
-      draft.sales.unshift(createdSale);
-
+      draft.heldSales.unshift(created);
       addActivity(draft, {
-        type: 'Sale',
-        reference: invoiceNumber,
-        date: saleDate,
+        type: 'Hold',
+        reference: holdNo,
+        date: holdDate,
         locationId: input.locationId,
-        locationName: createdSale.locationName,
-        status: 'Completed',
-        summary: 'Sale to ' + customerName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(totals.grandTotal) + ')'
+        locationName: created.locationName,
+        status: 'Held',
+        summary: 'Held sale ' + holdNo + ' (' + BOP.calculations.formatCurrency(totals.grandTotal) + ')'
       });
     });
 
-    return ok(createdSale);
+    return ok(created);
   }
 
   /**
-   * Process a Sales Return against an existing completed sale.
-   * Damaged or Hold returned goods do NOT become available automatically.
-   * Refunds are recorded as cash outflows without double-reducing revenue.
+   * CM-10 (§11.5): Release Held Sale — moves Reserved -> Available via CM-07.
    */
-  function processSalesReturn(input) {
+  function releaseHeldSale(holdId, options) {
     const state = BOP.getState();
-    if (!input || (!input.saleId && !input.invoiceNumber)) {
-      return fail('Original sale reference is required for a sales return.');
-    }
-    const origSale = (state.sales || []).find(function (s) {
-      return s.id === input.saleId || s.invoiceNumber === input.invoiceNumber;
+    const actor = resolveSalesActor(state, options);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Release Held Sale');
+    if (!perm.ok) return perm;
+
+    const existing = (state.heldSales || []).find(function (h) { return h.id === holdId; });
+    if (!existing) return fail('Held sale not found: ' + holdId);
+    if (existing.status !== 'Held') return fail('Held sale ' + holdId + ' is already ' + existing.status + '.');
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.heldSales.find(function (h) { return h.id === holdId; });
+      const relDate = todayISO();
+      (target.items || []).forEach(function (it) {
+        const invRec = findOrCreateInventoryRecord(draft, it.sku, it.productId, target.locationId);
+        const relQty = Math.min(Number(it.qty || 0), Number(invRec.reserved || 0));
+        invRec.reserved -= relQty;
+        invRec.available += relQty;
+        addMovement(draft, {
+          date: relDate,
+          type: 'RELEASE',
+          sourceModule: 'CM-10',
+          reference: target.id,
+          sku: it.sku,
+          locationId: target.locationId,
+          qtyChange: -relQty,
+          bucket: 'reserved',
+          note: 'Released held sale (' + target.id + ')'
+        });
+      });
+      target.status = 'Released';
+      target.releasedAt = relDate;
+      target.releasedBy = actor.name + ' (' + actor.roleCode + ')';
+      addActivity(draft, {
+        type: 'Hold',
+        reference: target.id,
+        date: relDate,
+        locationId: target.locationId,
+        locationName: target.locationName,
+        status: 'Released',
+        summary: 'Released held sale ' + target.id
+      });
+      updated = target;
     });
-    if (!origSale) return fail('Original sale not found.');
-    if (!Array.isArray(input.items) || input.items.length === 0) {
+
+    return ok(updated);
+  }
+
+  /**
+   * CM-10 (SR-027): Compute Draft-aware returnable quantities per SKU for an invoice.
+   */
+  function getReturnableQuantities(saleIdOrInvoice, excludeDraftId) {
+    const state = BOP.getState();
+    const origSale = (state.sales || []).find(function (s) {
+      return s.id === saleIdOrInvoice || s.invoiceNumber === saleIdOrInvoice;
+    });
+    if (!origSale) return null;
+
+    const activeReturns = (state.salesReturns || []).filter(function (r) {
+      return r.invoiceNumber === origSale.invoiceNumber && r.status !== 'Cancelled' && r.id !== excludeDraftId;
+    });
+
+    return (origSale.items || []).map(function (sl) {
+      let completedQty = 0;
+      let draftQty = 0;
+      activeReturns.forEach(function (r) {
+        const match = (r.items || []).find(function (ri) { return ri.sku === sl.sku; });
+        if (match) {
+          if (r.status === 'Draft') {
+            draftQty += Number(match.qty || 0);
+          } else {
+            completedQty += Number(match.qty || 0);
+          }
+        }
+      });
+      return {
+        sku: sl.sku,
+        name: sl.name,
+        soldQty: Number(sl.qty || 0),
+        completedReturnedQty: completedQty,
+        openDraftQty: draftQty,
+        remainingReturnableQty: Math.max(0, Number(sl.qty || 0) - completedQty - draftQty)
+      };
+    });
+  }
+
+  function validateReturnDraftLines(state, origSale, items, excludeDraftId) {
+    if (!Array.isArray(items) || items.length === 0) {
       return fail('At least one returned item is required.');
     }
-
-    const condition = input.condition || 'Hold';
-    const restockBucket = condition === 'Resalable' ? 'available' : (condition === 'Damaged' ? 'damaged' : 'hold');
-    const restockStatus = condition === 'Resalable' ? 'Available' : (condition === 'Damaged' ? 'Damaged' : 'Hold');
-
-    // Check previously returned quantities for this invoice
-    const priorReturns = (state.salesReturns || []).filter(function (r) {
-      return r.invoiceNumber === origSale.invoiceNumber;
+    const activeReturns = (state.salesReturns || []).filter(function (r) {
+      return r.invoiceNumber === origSale.invoiceNumber && r.status !== 'Cancelled' && r.id !== excludeDraftId;
     });
 
-    for (let i = 0; i < input.items.length; i++) {
-      const retLine = input.items[i];
+    for (let i = 0; i < items.length; i++) {
+      const retLine = items[i];
       const retQty = Number(retLine.qty || 0);
       if (retQty <= 0) return fail('Return quantity must be greater than 0.');
       const soldLine = origSale.items.find(function (sl) { return sl.sku === retLine.sku; });
       if (!soldLine) return fail('SKU ' + retLine.sku + ' was not on invoice ' + origSale.invoiceNumber + '.');
 
-      let alreadyReturned = 0;
-      for (let pr = 0; pr < priorReturns.length; pr++) {
-        const match = (priorReturns[pr].items || []).find(function (pi) { return pi.sku === retLine.sku; });
-        if (match) alreadyReturned += Number(match.qty || 0);
+      let allocated = 0;
+      for (let pr = 0; pr < activeReturns.length; pr++) {
+        const match = (activeReturns[pr].items || []).find(function (pi) { return pi.sku === retLine.sku; });
+        if (match) allocated += Number(match.qty || 0);
       }
-      if (alreadyReturned + retQty > soldLine.qty) {
-        return fail('Return quantity exceeds remaining returnable quantity for ' + retLine.sku + '.');
+      if (allocated + retQty > soldLine.qty) {
+        return fail('Return quantity exceeds remaining returnable quantity (including open Draft returns) for ' + retLine.sku + ' (SR-027 / SRV-016).');
       }
     }
+    return ok(true);
+  }
 
-    let createdReturn = null;
+  /**
+   * CM-10 (§11.2): Initiate Return (Draft) — allocates returnable qty without stock/finance effect.
+   */
+  function initiateSalesReturn(input) {
+    const state = BOP.getState();
+    const actor = resolveSalesActor(state, input);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Initiate Return');
+    if (!perm.ok) return perm;
+
+    if (!input || (!input.saleId && !input.invoiceNumber)) {
+      return fail('Original sale reference is required for a sales return (SRV-009).');
+    }
+    const origSale = (state.sales || []).find(function (s) {
+      return s.id === input.saleId || s.invoiceNumber === input.invoiceNumber;
+    });
+    if (!origSale || origSale.status !== 'Completed') {
+      return fail('Completed original sale not found (SRV-009).');
+    }
+
+    const lineCheck = validateReturnDraftLines(state, origSale, input.items, null);
+    if (!lineCheck.ok) return lineCheck;
+
+    let createdDraft = null;
     BOP.updateState(function (draft) {
       const returnNumber = nextDraftRef(draft, 'RET-2026', 'RET-2026', 4);
       const retDate = input.date || todayISO();
       let netReturnAmount = 0;
-
       const preparedItems = input.items.map(function (it) {
         const soldLine = origSale.items.find(function (sl) { return sl.sku === it.sku; });
         const qty = Number(it.qty);
         const lineRetAmt = BOP.calculations.round2(qty * soldLine.unitPrice);
         netReturnAmount = BOP.calculations.round2(netReturnAmount + lineRetAmt);
-
-        const invRec = findOrCreateInventoryRecord(draft, soldLine.sku, soldLine.productId, origSale.locationId);
-        invRec[restockBucket] += qty;
-
-        if (restockBucket === 'available') {
-          invRec.costLots.push({
-            lotId: 'LOT-' + returnNumber + '-' + soldLine.sku,
-            grnNumber: returnNumber,
-            date: retDate,
-            unitCost: soldLine.unitCost,
-            qtyRemaining: qty
-          });
-        }
-
-        addMovement(draft, {
-          date: retDate,
-          type: 'SALES_RETURN',
-          reference: returnNumber,
-          sku: soldLine.sku,
-          locationId: origSale.locationId,
-          qtyChange: qty,
-          bucket: restockBucket,
-          note: 'Return (' + condition + ') against ' + origSale.invoiceNumber
-        });
-
         return {
           productId: soldLine.productId,
           sku: soldLine.sku,
@@ -1736,11 +2136,10 @@
           returnAmount: lineRetAmt
         };
       });
-
       const taxRefundAmount = BOP.calculations.round2((netReturnAmount * Number(origSale.taxRate || 0)) / 100);
       const totalRefundAmount = BOP.calculations.round2(netReturnAmount + taxRefundAmount);
 
-      createdReturn = {
+      createdDraft = {
         id: returnNumber,
         returnNumber: returnNumber,
         date: retDate,
@@ -1750,47 +2149,190 @@
         locationName: origSale.locationName,
         customerId: origSale.customerId,
         customerName: origSale.customerName,
-        reason: input.reason || 'Customer return',
-        condition: condition,
-        restockStatus: restockStatus,
+        status: 'Draft',
+        reason: input.reason ? String(input.reason).trim() : '',
+        condition: input.condition || '',
+        restockStatus: '',
         items: preparedItems,
         netReturnAmount: netReturnAmount,
         taxRefundAmount: taxRefundAmount,
         totalRefundAmount: totalRefundAmount,
-        refundMode: input.refundMode || 'Cash'
+        refundMode: input.refundMode || 'Cash',
+        createdBy: actor.name + ' (' + actor.roleCode + ')'
       };
-
-      draft.salesReturns.unshift(createdReturn);
-
-      if (totalRefundAmount > 0) {
-        const payNo = nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4);
-        draft.payments.unshift({
-          id: payNo,
-          paymentNumber: payNo,
-          date: retDate,
-          type: 'Sales Refund',
-          direction: 'Outflow',
-          partyId: origSale.customerId,
-          partyName: origSale.customerName,
-          referenceNumber: returnNumber,
-          locationId: origSale.locationId,
-          mode: createdReturn.refundMode,
-          amount: totalRefundAmount
-        });
-      }
-
-      addActivity(draft, {
-        type: 'Return',
-        reference: returnNumber,
-        date: retDate,
-        locationId: origSale.locationId,
-        locationName: origSale.locationName,
-        status: restockStatus,
-        summary: 'Return against ' + origSale.invoiceNumber + ' (' + condition + ', ' + BOP.calculations.formatCurrency(totalRefundAmount) + ' refunded)'
-      });
+      draft.salesReturns.unshift(createdDraft);
     });
 
-    return ok(createdReturn);
+    return ok(createdDraft);
+  }
+
+  /**
+   * CM-10 (§11.2): Cancel Draft Return — frees returnable qty with zero stock/finance impact.
+   */
+  function cancelSalesReturnDraft(returnId, options) {
+    const state = BOP.getState();
+    const actor = resolveSalesActor(state, options);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Cancel Return Draft');
+    if (!perm.ok) return perm;
+
+    const existing = (state.salesReturns || []).find(function (r) { return r.id === returnId; });
+    if (!existing) return fail('Return not found: ' + returnId);
+    if (existing.status !== 'Draft') return fail('Only Draft returns can be cancelled.');
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.salesReturns.find(function (r) { return r.id === returnId; });
+      target.status = 'Cancelled';
+      target.cancelledBy = actor.name + ' (' + actor.roleCode + ')';
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * CM-10 (§11.3 / §11.6): Complete an initiated Draft Return with coordinated atomicity.
+   */
+  function completeSalesReturn(returnId, options) {
+    const state = BOP.getState();
+    const actor = resolveSalesActor(state, options);
+    const perm = assertSalesOpsPermission(actor.roleCode, 'Complete Return');
+    if (!perm.ok) return perm;
+
+    const existing = (state.salesReturns || []).find(function (r) { return r.id === returnId; });
+    if (!existing) return fail('Return not found: ' + returnId);
+    if (existing.status === 'Completed') {
+      return fail('Sales return ' + existing.returnNumber + ' is already Completed (idempotent retry — no duplicate stock/refund) (SR-026 / SRV-015).');
+    }
+    if (existing.status === 'Cancelled') return fail('Cancelled return cannot be completed.');
+
+    const reason = options && options.reason !== undefined ? String(options.reason).trim() : String(existing.reason || '').trim();
+    if (!reason) return fail('Return reason is required to Complete Return (SRV-010).');
+
+    const condition = (options && options.condition) || existing.condition;
+    if (['Available', 'Resalable', 'Hold', 'Damaged'].indexOf(condition) === -1) {
+      return fail('Inspection outcome (Available, Hold, or Damaged) is required to Complete Return (SRV-011).');
+    }
+
+    const settlementType = (options && options.settlementType) || '';
+    const refundMode = (options && options.refundMode) || existing.refundMode || 'Cash';
+    if (/credit.?note|store.?credit/i.test(settlementType) || /credit.?note|store.?credit/i.test(refundMode)) {
+      return fail('Customer credit-note / store-credit settlement is out of Scope A while CJ-27 is Open; use cash refund only (SR-028 / SRV-017).');
+    }
+
+    const maxSelfRefund = Number((state.config && state.config.maxSelfRefundAmt) || 5000);
+    let returnApproval = null;
+    if (Number(existing.totalRefundAmount || 0) > maxSelfRefund || (options && options.abovePolicy)) {
+      const apprCheck = assertIndependentApprover(actor, options, 'Above-threshold cash refund (> ' + maxSelfRefund + ')');
+      if (!apprCheck.ok) return apprCheck;
+      returnApproval = {
+        approverRoleId: options.approverRoleId,
+        approverUserId: options.approverUserId || options.approverRoleId
+      };
+    }
+
+    const restockBucket = (condition === 'Available' || condition === 'Resalable') ? 'available' : (condition === 'Damaged' ? 'damaged' : 'hold');
+    const restockStatus = (condition === 'Available' || condition === 'Resalable') ? 'Available' : (condition === 'Damaged' ? 'Damaged' : 'Hold');
+
+    let completed = null;
+    try {
+      BOP.updateState(function (draft) {
+        const target = draft.salesReturns.find(function (r) { return r.id === returnId; });
+        if (options && options.simulateCm07Failure) {
+          throw new Error('Simulated CM-07 stock reflection failure — Complete Return aborted (§11.6 / SRV-014).');
+        }
+        const retDate = (options && options.date) || todayISO();
+
+        (target.items || []).forEach(function (it) {
+          const invRec = findOrCreateInventoryRecord(draft, it.sku, it.productId, target.locationId);
+          invRec[restockBucket] += Number(it.qty);
+          if (restockBucket === 'available') {
+            invRec.costLots.push({
+              lotId: 'LOT-' + target.returnNumber + '-' + it.sku,
+              grnNumber: target.returnNumber,
+              date: retDate,
+              unitCost: it.unitCost,
+              qtyRemaining: Number(it.qty)
+            });
+          }
+          addMovement(draft, {
+            date: retDate,
+            type: 'SALES_RETURN',
+            sourceModule: 'CM-10',
+            reference: target.returnNumber,
+            sku: it.sku,
+            locationId: target.locationId,
+            qtyChange: Number(it.qty),
+            bucket: restockBucket,
+            note: 'Return (' + restockStatus + ') against ' + target.invoiceNumber
+          });
+        });
+
+        if (options && options.simulateCm12Failure) {
+          throw new Error('Simulated CM-12 cash refund trigger failure — Complete Return aborted (§11.6 / SRV-014).');
+        }
+
+        if (Number(target.totalRefundAmount || 0) > 0) {
+          const payNo = nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4);
+          draft.payments.unshift({
+            id: payNo,
+            paymentNumber: payNo,
+            date: retDate,
+            type: 'Sales Refund',
+            direction: 'Outflow',
+            partyId: target.customerId,
+            partyName: target.customerName,
+            referenceNumber: target.returnNumber,
+            locationId: target.locationId,
+            mode: refundMode,
+            amount: Number(target.totalRefundAmount)
+          });
+        }
+
+        target.status = 'Completed';
+        target.reason = reason;
+        target.condition = condition;
+        target.restockStatus = restockStatus;
+        target.refundMode = refundMode;
+        target.returnApproval = returnApproval;
+        target.completedAt = retDate;
+        target.completedBy = actor.name + ' (' + actor.roleCode + ')';
+
+        addActivity(draft, {
+          type: 'Return',
+          reference: target.returnNumber,
+          date: retDate,
+          locationId: target.locationId,
+          locationName: target.locationName,
+          status: restockStatus,
+          summary: 'Return against ' + target.invoiceNumber + ' (' + restockStatus + ', ' + BOP.calculations.formatCurrency(target.totalRefundAmount) + ' refunded)'
+        });
+        completed = target;
+      });
+    } catch (coordErr) {
+      return fail(coordErr.message || 'Complete Return failed during coordinated completion.');
+    }
+
+    return ok(completed);
+  }
+
+  /**
+   * Process a Sales Return in one step (backward-compatible wrapper over Initiate + Complete).
+   */
+  function processSalesReturn(input) {
+    const draftRes = initiateSalesReturn(input);
+    if (!draftRes.ok) return draftRes;
+    const compRes = completeSalesReturn(draftRes.data.id, Object.assign({}, input, {
+      reason: (input && input.reason) || 'Customer return',
+      condition: (input && input.condition) || 'Hold'
+    }));
+    if (!compRes.ok) {
+      // Roll back the temporary draft if immediate 1-step call failed validation/coordination
+      BOP.updateState(function (draft) {
+        draft.salesReturns = (draft.salesReturns || []).filter(function (r) { return r.id !== draftRes.data.id; });
+      });
+      return compRes;
+    }
+    return compRes;
   }
 
   /**
@@ -3727,7 +4269,15 @@
     postStockAdjustment: postStockAdjustment,
     recordDamagedDisposition: recordDamagedDisposition,
     CM08_ADJUSTMENT_REASONS: CM08_ADJUSTMENT_REASONS,
+    canViewSales: canViewSales,
     completeSale: completeSale,
+    saveEstimate: saveEstimate,
+    holdSale: holdSale,
+    releaseHeldSale: releaseHeldSale,
+    getReturnableQuantities: getReturnableQuantities,
+    initiateSalesReturn: initiateSalesReturn,
+    cancelSalesReturnDraft: cancelSalesReturnDraft,
+    completeSalesReturn: completeSalesReturn,
     processSalesReturn: processSalesReturn,
     recordExpense: recordExpense,
     recordPayment: recordPayment,

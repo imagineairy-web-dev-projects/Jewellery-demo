@@ -269,9 +269,15 @@
           
           <!-- Store Context + Large Search Bar Hero component -->
           <div class="sales-search-hero">
-            <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;">
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
               <label for="pos-store-select" style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Selling Store:</label>
-              <select id="pos-store-select" class="form-control" style="max-width:260px;"></select>
+              <select id="pos-store-select" class="form-control" style="max-width:240px;"></select>
+              <button type="button" class="btn btn-outline btn-xs" id="btn-open-saved-quotes" style="margin-left:auto;">
+                <i data-lucide="bookmark"></i>
+                <span>Estimates &amp; Holds</span>
+              </button>
+              <a href="sales_history.html" class="btn btn-outline btn-xs" style="text-decoration:none;">Sales Register</a>
+              <a href="returns.html" class="btn btn-outline btn-xs" style="text-decoration:none;">Returns</a>
             </div>
             <div class="search-hero-bar">
               <i data-lucide="search" class="search-hero-icon"></i>
@@ -343,7 +349,7 @@
                 <span class="calc-val" id="cart-making">₹ 0.00</span>
               </div>
               <div class="calc-row">
-                <span class="calc-label">Tax (3% GST)</span>
+                <span class="calc-label">Demo Tax (3% — CJ-24 Open)</span>
                 <span class="calc-val" id="cart-gst">₹ 0.00</span>
               </div>
               
@@ -415,7 +421,7 @@
               <span id="modal-making-val">₹ 0.00</span>
             </div>
             <div class="modal-total-row">
-              <span>Tax (3% GST):</span>
+              <span>Demo Tax (CJ-24 Open):</span>
               <span id="modal-gst-val">₹ 0.00</span>
             </div>
             <hr class="summary-divider thick">
@@ -475,15 +481,80 @@
             </div>
           </div>
 
+          <!-- Exceptional Discount Approval (SR-030 / CJ-25 Open) -->
+          <div id="checkout-approval-box" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;">
+            <div style="font-weight:600;color:#92400e;margin-bottom:6px;">Discount exceeds demo limit (15% — CJ-25/41 Open): Independent Approver Required (SR-030)</div>
+            <select id="checkout-approver-select" class="form-control" style="font-size:12px;">
+              <option value="">Select independent approver (BR-04 / BR-03 / BR-01)...</option>
+            </select>
+          </div>
+
           <!-- Checkout Finalize Action -->
-          <button class="btn btn-primary btn-full-width btn-finalize-invoice" id="btn-finalize-checkout" disabled>
+          <button class="btn btn-primary btn-full-width btn-finalize-invoice" id="btn-finalize-checkout">
             <i data-lucide="receipt"></i>
             <span>Finalize Sale & Print Invoice</span>
           </button>
         </div>
 
       </div>
+    </div>
+  </div>
 
+  <!-- ESTIMATES & HELD SALES MODAL -->
+  <div class="modal-overlay" id="estimates-holds-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:720px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Saved Estimates &amp; Held Sales</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-quotes-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:20px;">
+        <p style="font-size:12px;color:#64748B;margin-bottom:12px;">
+          Estimates do not reserve stock. Held Sales reserve stock via CM-07 (Available → Reserved); expiry automation is Open (CJ-30).
+        </p>
+        <h4 style="font-size:13px;margin:0 0 8px;">Held Sales (Reserved Stock)</h4>
+        <div id="held-sales-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+        <h4 style="font-size:13px;margin:0 0 8px;">Saved Estimates</h4>
+        <div id="saved-estimates-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INLINE CUSTOMER REGISTRATION MODAL (CM-09 / CM-10) -->
+  <div class="modal-overlay" id="register-customer-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Register New Customer</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-reg-cust-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="pos-register-customer-form" class="modal-body" style="padding:24px;">
+        <div id="pos-reg-cust-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+        <div class="form-grid">
+          <div class="form-group col-12">
+            <label for="pos-cust-name">Customer Name <span class="required">*</span></label>
+            <input type="text" id="pos-cust-name" class="form-control" required placeholder="e.g. Anindita Sen">
+          </div>
+          <div class="form-group col-6">
+            <label for="pos-cust-phone">Phone</label>
+            <input type="text" id="pos-cust-phone" class="form-control" placeholder="Optional">
+          </div>
+          <div class="form-group col-6">
+            <label for="pos-cust-code">Customer Ref</label>
+            <input type="text" id="pos-cust-code" class="form-control" placeholder="Optional (unique)">
+          </div>
+          <div class="form-group col-6">
+            <label for="pos-cust-email">Email</label>
+            <input type="email" id="pos-cust-email" class="form-control" placeholder="Optional">
+          </div>
+          <div class="form-group col-6">
+            <label for="pos-cust-city">City</label>
+            <input type="text" id="pos-cust-city" class="form-control" placeholder="Optional">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-reg-cust-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-reg-cust">Register &amp; Select</button>
+        </div>
+      </form>
     </div>
   </div>
 
