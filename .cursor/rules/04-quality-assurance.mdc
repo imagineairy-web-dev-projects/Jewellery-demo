@@ -1,0 +1,15 @@
+---
+description: BOP quality assurance — tests, evidence, acceptance
+alwaysApply: true
+---
+
+# Quality Assurance
+
+- Every implementation must trace to acceptance criteria in an approved specification (or Blueprint for authorised Scope A pre-spec work).
+- Run automated tests and record results in the completion report.
+- Run regression after significant changes.
+- Verify cross-module business transactions where the change touches shared state.
+- Perform browser-level checks for user-facing workflows when available.
+- A successful test report alone does **not** constitute Product Owner acceptance.
+- Never claim a workflow was tested unless it was actually tested.
+- Do not infer completion from the mere presence of a screen or test file.

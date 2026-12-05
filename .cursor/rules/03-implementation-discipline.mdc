@@ -1,0 +1,16 @@
+---
+description: BOP implementation discipline — specs, ownership, contracts
+alwaysApply: true
+---
+
+# Implementation Discipline
+
+- No module implementation against a CM-SPEC that is not **Product Owner Approved**.
+- **CM-05 application implementation is frozen** until CJ-SPEC-CM-05 is approved.
+- No undocumented changes to business rules.
+- No unnecessary rewrites of existing functionality.
+- No overlapping file ownership among Antigravity agents — agree ownership in the plan.
+- Shared state and transaction contracts must be agreed before dependent modules proceed.
+- Antigravity owns final integration.
+
+Pre-spec Blueprint-era screens are observation only; they do not equal CM acceptance (`STATUS-MODEL.md`).

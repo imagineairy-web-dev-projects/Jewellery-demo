@@ -5,8 +5,9 @@
 **Module:** CM-05 — Goods Receipt (GRN)  
 **Audience:** Product Owner, UX, Engineering (Antigravity), QA  
 **Role:** Product Strategist  
-**Date:** 4 December 2026  
-**Status:** Ready for Product Owner Review  
+**Date:** 5 December 2026  
+**Status:** Product Owner Approved (5 December 2026)  
+**Revision note:** Product Owner Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes, no Majors, Ready for PO Approval). Major Spec Reviewer findings (CJ-C1 §9 transaction map, CM05-Q2 reconciliation, piece-tracking dependency) were addressed prior to approval.
 
 **Purpose:** Define implementation-ready business requirements for recording physical supplier deliveries into stock — with or without a Purchase Order — including quantities, receipt costs, destination location, discrepancy capture and a single inventory post on completion. CM-05 does not own POs, inventory valuation thereafter, barcode issuance or supplier payables.
 
@@ -22,10 +23,10 @@
 | [CJ-C1](../CJ-C1-PRODUCT-DEFINITION.md) / [CJ-C2](../CJ-C2-COMMERCIAL-MODULE-CATALOGUE.md) | **Scope B** boundaries; cost ownership |
 | [CJ-C3](../CJ-C3-ROLES-AND-PERMISSIONS.md) | Roles / permissions (CM-05 matrix) |
 | [Scope Matrix](../CJ-PROTOTYPE-VS-COMMERCIAL-SCOPE-MATRIX.md) | Scope A vs B |
-| [CJ-SPEC-CM-02](./CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md) | Products/SKUs; PR-004 Inactive/PO receivable |
+| [CJ-SPEC-CM-02](./CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md) | Products/SKUs; PR-004 Inactive/PO receivable; PR-005 / PV-006 piece-tracking |
 | [CJ-SPEC-CM-03](./CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md) | Suppliers; SR-002 / SR-008 |
 | [CJ-SPEC-CM-04](./CJ-SPEC-CM-04-PROCUREMENT.md) | POs; PO-013 / PO-015 / PO-016 |
-| [Clarification Register](../CJ-CLARIFICATION-REGISTER.md) | CJ-15, CJ-16, CJ-17, CJ-21, CJ-24, etc. |
+| [Clarification Register](../CJ-CLARIFICATION-REGISTER.md) | CJ-05, CJ-15, CJ-16, CJ-17, CJ-21, CJ-24, etc. |
 | [Dependency report CM-01→CM-05](../CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md) | Ownership map |
 
 | Marker | Meaning |
@@ -83,8 +84,10 @@ It answers: *What was received, against which commitment (if any), into which lo
 - Calculate line and document totals  
 - Save Draft; Complete GRN; Cancel Draft  
 - Partial receipt against a PO; multiple completed GRNs against one PO  
+- PO-linked GRN may cover a **subset** of PO lines; omitted lines remain outstanding on the PO  
 - Discrepancy / notes capture (qty variance vs ordered; free-text)  
 - Optional split of accepted / damaged / held quantities on a line (see §8 — default Available post when unused)  
+- When a line SKU has individual-piece tracking **On** (CM-02): unit identity capture required at Complete for that line’s received qty (coordinate with CM-06 / CM-07; full unit UX not invented here)  
 - Activity / receipt history visibility  
 
 ### 3.2 In scope — Scope B **[Scope B]**
@@ -129,7 +132,7 @@ It answers: *What was received, against which commitment (if any), into which lo
 |------|-------|
 | Supplier identity / status | **CM-03** |
 | PO / PO lines / fulfilment state | **CM-04** |
-| Product / SKU / catalogue status | **CM-02** |
+| Product / SKU / catalogue status; individual-piece tracking flag (default Off) | **CM-02** (PR-005 / PV-006) |
 | Receiving location | **CM-01** |
 | Inventory on-hand balances & cost lots | **CM-07** (posted into on Complete) |
 | Document numbering, tax display config, SoD mode | **CM-16** |
@@ -185,7 +188,8 @@ Preconditions: CM-04 PO exists in Open or Partial; user authorised (typically BR
 → Optionally enter supplier invoice / bill reference, receipt date, notes
 → System presents eligible PO lines with:
      ordered qty | previously received (completed GRNs only) | outstanding qty
-→ Enter current received qty per line (≤ outstanding unless over-receipt policy applies — CJ-16)
+→ Enter current received qty on selected lines (subset of PO lines allowed; omitted lines stay outstanding)
+→ Received qty ≤ outstanding unless over-receipt policy applies — CJ-16
 → Default / enter receipt unit cost (may default from PO commitment price; editable per CJ-15)
 → Optionally enter additional landed cost (header and/or line — CJ-15)
 → Optionally enter accepted / damaged / held split and discrepancy notes (§8)
@@ -330,7 +334,7 @@ If the split is not used, only `qty received` is captured and it posts as Availa
 |----|----------|------------------------|---------------|
 | **CJ-21** | Full damaged disposition paths? | Allow Damaged qty on GRN; further write-off/return paths wait for CM-08 / policy | No |
 | **CM05-Q1** | Is inspection mandatory before Complete? | **No** for Scope A — optional capture only | No |
-| **CM05-Q2** | Can Accepted < Received with remainder unexplained? | Prefer force split or treat unexplained as Hold **[Provisional]**; flag for PO | Soft |
+| **CM05-Q2** | Unexplained shortfall / Accepted less than Received? | When split is used: accepted + damaged + held must equal received (**GRV-008**). When split is **not** used: qty received posts to Available. For **PO-linked** variance of received vs ordered outstanding, require discrepancy notes. Do **not** invent mandatory Hold for unexplained shortfall vs PO. **[Provisional]** | Soft |
 
 Do not invent a mandatory multi-step QC approval workflow for Scope A.
 
@@ -341,9 +345,10 @@ Do not invent a mandatory multi-step QC approval workflow for Scope A.
 | Case | Behaviour |
 |------|-----------|
 | **Partial receipt** | Allowed. Outstanding remains receivable on later GRNs against same Open/Partial PO. |
+| **Subset of PO lines** | A PO-linked GRN may receive against some PO lines only; omitted lines stay outstanding and remain receivable on later GRNs. |
 | **Complete receipt** | When cumulative **completed** received qty meets ordered (per policy), PO → Complete. |
 | **Under-receipt** | Allowed as Partial; short-close of PO is CM-04 / **CM04-Q2** — not invented here. |
-| **Over-receipt** | **[Open] CJ-16** — do **not** invent tolerance %. Scope A safe behaviour: **warn** and allow Complete only if policy switch permits; otherwise block pending config. Label as provisional until CJ-16 closes. |
+| **Over-receipt** | **[Open] CJ-16** — do **not** invent tolerance %. Scope A safe behaviour: **warn** + configurable **allow / block**; no invented %. Label provisional until CJ-16 closes. |
 | **Zero qty line** | Block Complete for that line (received must be > 0 if line present); remove line or enter qty. |
 | **Duplicate Complete** | Idempotent: second Complete on same GRN must not post stock again. |
 | **Cancelled / invalid PO** | Cannot create or Complete PO-linked GRN against Cancelled/Draft/Rejected PO. |
@@ -377,20 +382,22 @@ Do not invent a mandatory multi-step QC approval workflow for Scope A.
 
 ### 10.3 CJ-C1 §9 — Completing a GRN (required elements)
 
+Transaction documented: **Complete Goods Receipt (GRN)**. Elements map 1:1 to [CJ-C1 §9](../CJ-C1-PRODUCT-DEFINITION.md).
+
 | Element | Definition for Complete GRN |
 |---------|------------------------------|
-| 1. Name | Complete Goods Receipt (GRN) |
-| 2. Business purpose | Confirm physical receipt into location and update stock/cost |
-| 3. Trigger | User Complete on a valid Draft |
-| 4. Preconditions | Draft; valid supplier; location; ≥1 valid line; PO Open/Partial if PO-linked; mode-specific Active rules satisfied |
-| 5. Permissions | BR-05 Ops/X; BR-04 X\* as scoped; exception Appr\* if policy requires |
-| 6. Inputs | Header + lines (qty, costs, optional splits, invoice ref) |
-| 7. Processing | Validate → mark Completed → post CM-07 → update CM-04 if linked → audit |
-| 8. Outputs | Completed GRN; inventory movements; updated PO fulfilment |
-| 9. Inventory impact | +qty at location by status bucket (Available / Damaged / Hold) once |
-| 10. Financial impact | Receipt costs recorded for CM-07 cost basis; payable obligation **as configured** for CM-12 (CM-05 does not post a ledger itself) |
-| 11. Notifications | Optional: GRN completed / pending discrepancy (**CM-15**) |
-| 12. Reversal | No silent edit; governed Z / adjusting path (**CJ-17**) |
+| **1. Transaction name** | Complete Goods Receipt (GRN) |
+| **2. Owning module** | **CM-05** — Goods Receipt |
+| **3. Business purpose** | Confirm that goods physically arrived at the receiving location and update inventory and receipt cost exactly once |
+| **4. Preconditions** | GRN is **Draft**; supplier present; receiving location valid; ≥1 valid line; if PO-linked, PO is **Open** or **Partial** and lines reference that PO; mode-specific Active rules satisfied (Direct: Active supplier/SKUs; PO-linked: Inactive still allowed per CM-02/CM-03/CM-04); if a line SKU has individual-piece tracking **On**, unit identities are captured for that line’s received qty |
+| **5. Permissions** | **BR-05** Ops / Complete (X); **BR-04** Complete\* within scoped policy; exception **Appr\*** only if configured policy requires it |
+| **6. Validations** | Business checks in **§14** (including GRV-001–GRV-011): lines present; qty received > 0; costs ≥ 0; location; mode Active rules; PO eligibility; over-receipt gate (CJ-16); if split used, accepted + damaged + held = received (**GRV-008**); piece-tracking identity when required (**GRV-011**) |
+| **7. State transitions** | **Draft → Completed** only (see **§15**). Draft and Cancelled never post stock or change PO fulfilment |
+| **8. Affected records** | GRN header and lines (status Completed; costs frozen as recorded); **CM-07** inventory balances and movement history at receiving location; if PO-linked, **CM-04** PO received quantities and PO status (Partial / Complete); optional CM-15 notification hooks |
+| **9. Inventory impact** | Increase stock **once** at receiving location: accepted → Available, damaged → Damaged, held → Hold; when split unused, qty received → Available |
+| **10. Financial impact** | Receipt / landed costs recorded on the GRN for **CM-07** cost basis; supplier payable obligation **as configured** for **CM-12** (CM-05 does not post a payable ledger) |
+| **11. Audit requirements** | Who completed and when; GRN reference on attributable inventory movements (via CM-07); Completed document not silently overwritten |
+| **12. Reversal / correction rules** | No silent edit of Completed; governed Reverse/Correct (**Z\***) / adjusting path per **CJ-17** and CJ-C3 |
 
 ---
 
@@ -445,7 +452,8 @@ Do not invent CJ-specific landed-cost formulae beyond provisional demo behaviour
 | Receipt unit cost | Yes | ≥ 0 |
 | Line additional cost | Optional | CJ-15 |
 | Line amount | Calculated | |
-| Discrepancy note | Recommended when variance | |
+| Discrepancy note | Recommended when variance; **required** for PO-linked received vs ordered-outstanding variance (CM05-Q2 provisional) | |
+| Unit identities (piece-tracked SKUs) | Conditional | Required at Complete when CM-02 individual-piece tracking flag = **On** for that SKU — one identity per received unit qty; coordinate capture/storage with **CM-06** / **CM-07**. Do not invent full unit UX here. Flag default remains **Off** (PR-005). **CJ-05** stays Open for when On is mandatory commercially. |
 
 ### 12.3 Historical integrity
 
@@ -472,10 +480,11 @@ Supplier and product references on completed GRNs remain intact even if masters 
 | **GR-013** | No silent overwrite of Completed GRNs (CJ-17 / SoD-07). |
 | **GR-014** | Receipt costs recorded on GRN; inventory cost basis thereafter owned by CM-07. |
 | **GR-015** | CM-05 does not own supplier payables or payments (CM-12). |
-| **GR-016** | Over-receipt hard tolerance not invented; follow CJ-16 safe Scope A behaviour (§9). |
+| **GR-016** | Over-receipt hard tolerance not invented; follow CJ-16 safe Scope A behaviour (§9): warn + configurable allow/block; no invented %. |
 | **GR-017** | Qty accepted/damaged/held: damaged and held must not post as Available. |
 | **GR-018** | Barcode printing is not performed by CM-05 (CM-06 may load completed GRN). |
 | **GR-019** | No precious-metal rate, purity, HUID, old-gold, bullion or manufacturing receipt logic. |
+| **GR-020** | Individual-piece tracking: Scope A default is **Off** per SKU (CM-02 PR-005). When flag is **On**, Complete requires unit identity capture for that line’s received qty (CM-02 PV-006); coordinate with CM-06/CM-07. Direct vs PO-linked **Active** rules are unchanged. Do not close **CJ-05**. |
 
 ---
 
@@ -493,6 +502,7 @@ Supplier and product references on completed GRNs remain intact even if masters 
 | **GRV-008** | If qty split used: accepted + damaged + held = received. |
 | **GRV-009** | Cannot Complete an already Completed or Cancelled GRN. |
 | **GRV-010** | Cannot edit Completed/Cancelled as if Draft. |
+| **GRV-011** | If line SKU has individual-piece tracking **On**: unit identity count must equal qty received for that line before Complete (CM-02 PV-006). When flag **Off**, no unit-identity requirement. |
 
 ---
 
@@ -523,12 +533,12 @@ Correction of Completed uses **Reverse/Correct** producing audited adjusting eff
 | Module | Relationship |
 |--------|--------------|
 | **CM-01** | Receiving location master |
-| **CM-02** | SKU identity; Active for Direct; Inactive still receivable on approved PO lines |
+| **CM-02** | SKU identity; Active for Direct; Inactive still receivable on approved PO lines; piece-tracking flag (PR-005 / PV-006) |
 | **CM-03** | Supplier identity; Active for Direct; Inactive still OK on PO-linked |
 | **CM-04** | Optional PO; owns fulfilment counters updated from completed GRNs |
-| **CM-05** | Owns GRN + receipt cost elements |
-| **CM-06** | May load products/units from completed GRN; printing does not change stock |
-| **CM-07** | Receives stock and cost basis on Complete; owns balances thereafter |
+| **CM-05** | Owns GRN + receipt cost elements; requires unit identity at Complete when piece-tracking On |
+| **CM-06** | May load products/units from completed GRN; printing does not change stock; coordinates unit identity when piece-tracking On |
+| **CM-07** | Receives stock and cost basis on Complete; owns balances thereafter; may hold unit-level stock identity when piece-tracking On |
 | **CM-12** | Owns payables/payments; may consume GRN for obligation when implemented |
 | **CM-15** | Optional alerts (pending GRN, discrepancy) |
 | **CM-16** | Numbering, tax display, SoD mode, business switches (e.g. allow Direct GRN) |
@@ -604,14 +614,18 @@ Correction of Completed uses **Reverse/Correct** producing audited adjusting eff
 12. Damaged/held qty (when entered) do not increase Available.  
 13. Permissions match CJ-C3: BR-05 Ops+Complete; BR-04 Appr*/X*; BR-03 Appr*/Z*; BR-01 Z*; BR-06 View.  
 14. No precious-metal receipt behaviours.  
-15. End-to-end: Supplier → Product → PO → PO-linked GRN Complete → inventory qty & receipt cost correct (Blueprint Scenario A).
+15. End-to-end: Supplier → Product → PO → PO-linked GRN Complete → inventory qty & receipt cost correct (Blueprint Scenario A).  
+16. Cancel Draft GRN — status Cancelled; inventory unchanged; PO fulfilment unchanged.  
+17. Optional additional / landed cost can be captured on the GRN (header and/or line) and remains visible after Complete; CM-07 owns ongoing valuation thereafter.  
+18. PO-linked GRN may receive a subset of PO lines; omitted lines remain outstanding on the PO.  
+19. When SKU piece-tracking is Off (default), Complete does not require unit identities. When On for a line SKU, Complete requires unit identity capture for that line’s received qty (without inventing full CM-06/CM-07 unit UX).
 
 ### Scope B
 
-16. Governed Reverse/Correct of completed GRN with audit and inventory/PO reconciliation.  
-17. Enforced over-receipt / exception approval per closed CJ-16 + thresholds.  
-18. Richer inspection disposition per closed CJ-21.  
-19. Payable recognition hand-off verified with CM-12.
+20. Governed Reverse/Correct of completed GRN with audit and inventory/PO reconciliation.  
+21. Enforced over-receipt / exception approval per closed CJ-16 + thresholds.  
+22. Richer inspection disposition per closed CJ-21.  
+23. Payable recognition hand-off verified with CM-12.
 
 ---
 
@@ -619,14 +633,15 @@ Correction of Completed uses **Reverse/Correct** producing audited adjusting eff
 
 | ID | Question | Impact if unresolved | Safe Scope A behaviour | Blocks implementation? |
 |----|----------|----------------------|------------------------|------------------------|
+| **CJ-05** | When is individual-piece tracking required commercially? | Flag On policy | Scope A: flag default **Off** (CM-02 PR-005). When On: Complete requires unit identity for that line’s received qty (PV-006); coordinate with CM-06/CM-07. Do **not** invent full unit UX or close CJ-05. Direct/PO-linked Active rules unchanged | No |
 | **CJ-15** | Landed cost components & allocation? | Allocation ambiguity | Capture optional additional cost; simple provisional allocation; CM-07 owns basis after post | No |
-| **CJ-16** | Over-receipt policy / tolerance? | Warn vs block | Partial OK; over-receipt **warn**; hard tolerance not invented | No (soft gate) |
+| **CJ-16** | Over-receipt policy / tolerance? | Warn vs block | Partial OK; over-receipt **warn** + configurable **allow / block**; **no invented %** | No (soft gate) |
 | **CJ-17** | Correction procedure detail? | Correction UX | No silent edit; stub/simulate Z path | No for Draft/Complete happy path |
 | **CJ-21** | Damaged disposition beyond intake? | Post-intake paths | Record Damaged qty on GRN; further paths later | No |
 | **CJ-24** | Tax treatment? | Tax on totals | Configurable demo tax; not precious 3% | No |
 | **CJ-C3 SoD / CJ-42** | SoD mode default? | Who may Complete exceptions | Simulate Standard-like; routine Complete by BR-05 | No |
 | **CM05-Q1** | Mandatory inspection before Complete? | Extra status | **Not mandatory** in Scope A | No |
-| **CM05-Q2** | Unexplained shortfall vs ordered on a receipt line? | Hold vs note-only | Notes required on variance **[Provisional]** | No |
+| **CM05-Q2** | Unexplained shortfall vs ordered on a receipt line? | Hold vs note-only | When split is used: accepted + damaged + held = received (**GRV-008**). When split is **not** used: qty received posts to Available. For PO-linked variance vs ordered outstanding, require discrepancy notes — do **not** invent mandatory Hold for unexplained shortfall vs PO. **[Provisional]** | No |
 | **CM04-Q2** | Short-close PO when under-received permanently? | PO remains Partial | Leave Partial until CM-04 policy | No |
 
 **Do not close or alter Clarification Register decisions in this specification.**
@@ -640,6 +655,7 @@ Correction of Completed uses **Reverse/Correct** producing audited adjusting eff
 | Scenario A requires PO-linked receive + Complete → inventory | **[Confirmed]** |
 | Direct GRN remains allowed | **[Confirmed]** |
 | Default post to Available when damaged/held unused | **[Provisional]** / Scenario A necessity |
+| Individual-piece tracking default Off; On requires unit identity at Complete | **[Confirmed]** via CM-02 PR-005 / PV-006; **CJ-05** remains Open |
 | Landed-cost capture simple until CJ-15 closes | **[Provisional]** |
 | Purchase returns are CM-04 Scope B / not required for CM-05 Scenario A | **[Confirmed]** |
 | CM-07 exists as stock owner for Complete posting | **[Confirmed]** dependency |
@@ -661,11 +677,30 @@ Correction of Completed uses **Reverse/Correct** producing audited adjusting eff
 
 | Item | Status |
 |------|--------|
-| CJ-SPEC-CM-05 | **Ready for Product Owner Review** (not Product Owner Approved) |
+| CJ-SPEC-CM-05 | **Product Owner Approved** (5 December 2026) |
 | CJ-C1/C2/C3 / Blueprint / Clarification Register modified? | No |
 | CM-02 / CM-03 / CM-04 modified? | No |
 | Application code modified? | No |
 | CM-06 or later module specs started? | No |
+
+---
+
+## Specification submission
+
+| Field | Value |
+|-------|-------|
+| Specification name / version | CJ-SPEC-CM-05 — Goods Receipt (GRN); revision 5 December 2026 |
+| Modules covered | CM-05 |
+| Documents referenced | Blueprint; CJ-C1/C2/C3; Scope Matrix; Clarification Register; CJ-SPEC-CM-02/03/04; dependency CM-01→CM-05 |
+| Self-review result | Pass with notes — Major findings remapped; Minors (CJ-16 wording, Cancel Draft / landed-cost / subset-line ACs) applied |
+| Dependencies | CM-01 location; CM-02 SKU/Active/piece-tracking; CM-03 supplier; CM-04 PO fulfilment; CM-07 stock post; CM-06/CM-07 unit identity when piece-tracking On; CM-12 payable later |
+| Unresolved decisions | CJ-05, CJ-15, CJ-16, CJ-17, CJ-21, CJ-24, CM05-Q1 (closed as not mandatory), CM05-Q2 (Open with single provisional safe behaviour), CM04-Q2 |
+| Acceptance criteria | §19 |
+| Readiness status | **Product Owner Approved** (5 December 2026); CM-05 implementation freeze lifted |
+
+### Notes
+- Implementation freeze lifted upon Product Owner Approval; Antigravity may plan and implement CM-05 against this approved spec.
+- Next Cursor priority: CM-01.
 
 ---
 

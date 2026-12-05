@@ -31,6 +31,7 @@ docs/product/
 
 | Module | Spec |
 |--------|------|
+| CM-01 Organisation & Locations | [cj/specs/CJ-SPEC-CM-01-ORGANISATION-AND-LOCATIONS.md](./cj/specs/CJ-SPEC-CM-01-ORGANISATION-AND-LOCATIONS.md) *(Product Owner Approved)* |
 | CM-02 Product & Catalogue | [cj/specs/CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md](./cj/specs/CJ-SPEC-CM-02-PRODUCT-AND-CATALOGUE.md) |
 | CM-03 Supplier Management | [cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-03-SUPPLIER-MANAGEMENT.md) |
 | CM-04 Procurement | [cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md](./cj/specs/CJ-SPEC-CM-04-PROCUREMENT.md) |
