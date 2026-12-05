@@ -52,8 +52,9 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-07 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 73/73 automated tests & independent review (Compliant) complete |
 | CM-08 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
 | CM-08 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 80/80 automated tests & independent review findings resolved |
-| CM-09 specification | Cursor | **Ready for Product Owner Review** — not Product Owner Approved (5 December 2026) |
-| Next Cursor specification | Cursor | **CM-09** (Customer Management) — Ready for PO Review; later modules when programme prioritises |
+| CM-09 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
+| CM-09 implementation | Antigravity | **Implementation Planned** — AG may plan/implement against approved CJ-SPEC-CM-09 (not Accepted) |
+| Next Cursor specification | Cursor | **TBD** (CM-10+) — later modules when programme prioritises |
 
 ---
 
@@ -76,7 +77,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CJ-SPEC-CM-06 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; findings closed); implementation authorised |
 | CJ-SPEC-CM-07 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; findings closed); implementation authorised |
 | CJ-SPEC-CM-08 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; findings closed); implementation authorised |
-| CJ-SPEC-CM-09 | **Ready for Product Owner Review** | Spec Reviewer Minors 1–6 closed 5 December 2026; **not** Product Owner Approved; CM-09 impl not authorised |
+| CJ-SPEC-CM-09 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; Minors closed); implementation authorised |
 
 ---
 
@@ -94,7 +95,7 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 | CM-06 | Barcode & Tagging | `barcode.html` / `barcode.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm06-tests.js`: 8/8; regression: 59/59; browser not run) | Acceptance Pending |
 | CM-07 | Inventory Management | `inventory.html` / `inventory.js`; `js/core/transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm07-tests.js`: 6/6; regression: 67/67; browser not run) | Acceptance Pending |
 | CM-08 | Stock Operations | `stock_operations.html` / `.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm08-tests.js`: 7/7; regression: 73/73; browser not run) | Acceptance Pending |
-| CM-09 | Customer Management | Not separately confirmed | **Ready for PO Review** | Not Started (impl not authorised) | Ready for PO Review (CJ-SPEC) | None recorded | — |
+| CM-09 | Customer Management | Not separately confirmed | **Approved** | **Implementation Planned** | Approved (CJ-SPEC) | None recorded | — |
 | CM-10 | Sales & Billing | `sale.html` / `sale.js` exist | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
 | CM-11 | Pricing & Discounts | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
 | CM-12 | Operational Finance | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
@@ -116,7 +117,7 @@ Seeded from suite governance; not a replacement for the Clarification Register.
 | GOV-01 | Dual Scope A/B authority (Blueprint vs CJ-C1/C2) | Closed | PO / Architect | All | Documented in product README and CJ suite |
 | GOV-02 | CM-01–CM-16 commercial numbering | Closed | PO | All | CJ-C2 |
 | GOV-03 | CM-05 implementation freeze until spec approved | Closed | PO | CM-05 | Freeze applied until CJ-SPEC-CM-05 approved; **lifted 5 December 2026** upon Product Owner Approval (Workflow §5) |
-| GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; then CM-06 Approved; then CM-07 Approved; then CM-08 Approved; next Cursor = **CM-09** (Ready for PO Review) |
+| GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; then CM-06 Approved; then CM-07 Approved; then CM-08 Approved; then CM-09 Approved; next Cursor = **TBD** (CM-10+) |
 | GOV-05 | AG continues CM-02 acceptance + CM-03/CM-04 impl | Closed | PO | CM-02–04 | Scope A implemented; remaining gate = **PO acceptance** |
 | CJ-* | Individual business clarifications | See Clarification Register | PO | Varies | Many remain Open / Assumed |
 
@@ -134,7 +135,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-06 | CM-02, CM-05, CM-07, CM-16 | Identity labels; print ≠ stock; Scope A resolve = CM-06 Register | Spec **Product Owner Approved** (5 Dec 2026); impl authorised — Implementation Planned |
 | CM-07 | CM-01, CM-02, CM-05, CM-06; reflects CM-08/CM-10 | Inventory ledger, cost basis, history | Spec **Product Owner Approved** (5 Dec 2026); impl authorised — Implementation Planned |
 | CM-08 | CM-01, CM-07 (reflect); CM-02 SKUs; CM-05 feeds WH for Scenario C narrative | Transfer/count/adjust/damage process docs | Spec **Product Owner Approved** (5 Dec 2026); impl authorised — Implementation Planned |
-| CM-09 | CM-01; CM-10 (Assumed sale-link); CM-12 (balance display) | Customer master; walk-in constraint | Spec **Ready for Product Owner Review** (5 Dec 2026) — not PO Approved; impl not authorised |
+| CM-09 | CM-01; CM-10 (Assumed sale-link); CM-12 (balance display) | Customer master; walk-in constraint | Spec **Product Owner Approved** (5 Dec 2026); impl authorised — Implementation Planned |
 | CM-10+ | CM-09 / commercial spine | Later commercial modules | Specs not started |
 | Multi-store ops | CM-01 | Locations model | CM-01 spec **Product Owner Approved** (5 Dec 2026); Scope A impl **Implementation Planned** |
 
@@ -163,6 +164,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-06 spec approved | PO approval of CJ-SPEC-CM-06 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
 | CM-07 spec approved | PO approval of CJ-SPEC-CM-07 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
 | CM-08 spec approved | PO approval of CJ-SPEC-CM-08 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
+| CM-09 spec approved | PO approval of CJ-SPEC-CM-09 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
 
 ---
 
@@ -188,6 +190,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-05 | PO Approved CJ-SPEC-CM-08 (explicit “Approved”); Scope A = Implementation Planned (not Accepted); AG may plan/implement CM-08; next Cursor spec TBD (CM-09+) |
 | 2026-12-05 | CJ-SPEC-CM-09 drafted (Specification In Progress / not PO Approved); control + product README linked; next Cursor = CM-09; CM-09 impl not authorised; CM-01–CM-08 bodies not amended |
 | 2026-12-05 | CJ-SPEC-CM-09 Spec Reviewer Minors 1–6 closed → Ready for Product Owner Review (not PO Approved); CM-09 impl not authorised; CM-01–CM-08 bodies not amended |
+| 2026-12-05 | PO Approved CJ-SPEC-CM-09 (explicit “Approved”); Scope A = Implementation Planned (not Accepted); AG may plan/implement CM-09; next Cursor spec TBD (CM-10+) |
 | — | CM-02 acceptance + CM-03/CM-04 impl: Antigravity active |
 | 2026-12-05 | CM-05 end-to-end Scope A delivery complete: `js/core/transactions.js`, `app.js`, `grn_list.html`, `grn_list.js`, `tests/cm05-tests.js`; 52/52 automated tests pass; independent review findings fixed; Acceptance Pending |
 | 2026-12-05 | PO clarified CM-02–04 already implemented; control updated to Acceptance Pending with recorded automated pass (6+10+15); not Product Owner Accepted |

@@ -39,6 +39,7 @@ docs/product/
 | CM-06 Barcode & Tagging | [cj/specs/CJ-SPEC-CM-06-BARCODE-AND-TAGGING.md](./cj/specs/CJ-SPEC-CM-06-BARCODE-AND-TAGGING.md) *(Product Owner Approved)* |
 | CM-07 Inventory Management | [cj/specs/CJ-SPEC-CM-07-INVENTORY-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-07-INVENTORY-MANAGEMENT.md) *(Product Owner Approved)* |
 | CM-08 Stock Operations | [cj/specs/CJ-SPEC-CM-08-STOCK-OPERATIONS.md](./cj/specs/CJ-SPEC-CM-08-STOCK-OPERATIONS.md) *(Product Owner Approved)* |
+| CM-09 Customer Management | [cj/specs/CJ-SPEC-CM-09-CUSTOMER-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-09-CUSTOMER-MANAGEMENT.md) *(Product Owner Approved)* |
 
 ### Cross-module analysis
 
