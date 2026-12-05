@@ -42,6 +42,7 @@ docs/product/
 | CM-09 Customer Management | [cj/specs/CJ-SPEC-CM-09-CUSTOMER-MANAGEMENT.md](./cj/specs/CJ-SPEC-CM-09-CUSTOMER-MANAGEMENT.md) *(Product Owner Approved)* |
 | CM-10 Sales & Billing | [cj/specs/CJ-SPEC-CM-10-SALES-AND-BILLING.md](./cj/specs/CJ-SPEC-CM-10-SALES-AND-BILLING.md) *(Product Owner Approved)* |
 | CM-11 Pricing & Discounts | [cj/specs/CJ-SPEC-CM-11-PRICING-AND-DISCOUNTS.md](./cj/specs/CJ-SPEC-CM-11-PRICING-AND-DISCOUNTS.md) *(Product Owner Approved)* |
+| CM-12 Operational Finance | [cj/specs/CJ-SPEC-CM-12-OPERATIONAL-FINANCE.md](./cj/specs/CJ-SPEC-CM-12-OPERATIONAL-FINANCE.md) *(Ready for Product Owner Review — not PO Approved)* |
 
 ### Cross-module analysis
 
