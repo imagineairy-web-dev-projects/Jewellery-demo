@@ -108,7 +108,7 @@ test('4. Stock transfer dispatch & receive preserves total organisational stock'
     whBefore - 4
   );
   assert.strictEqual(
-    BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1002', locationId: 'LOC-ST-02' }).inTransit,
+    BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1002', locationId: 'LOC-WH-01' }).inTransit,
     4
   );
   assert.strictEqual(
@@ -125,7 +125,7 @@ test('4. Stock transfer dispatch & receive preserves total organisational stock'
     stBefore + 4
   );
   assert.strictEqual(
-    BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1002', locationId: 'LOC-ST-02' }).inTransit,
+    BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1002', locationId: 'LOC-WH-01' }).inTransit,
     0
   );
   assert.strictEqual(

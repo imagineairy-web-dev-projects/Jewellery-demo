@@ -301,12 +301,12 @@
     // Seed inventory across Central Warehouse + 4 Retail Stores
     const inventory = [
       // Central Warehouse (LOC-WH-01)
-      makeInv('NK-1001', 'PRD-001', 'LOC-WH-01', 18, 650, { grnNumber: 'GRN-2026-0001' }),
+      makeInv('NK-1001', 'PRD-001', 'LOC-WH-01', 18, 650, { grnNumber: 'GRN-2026-0001', inTransit: 4 }),
       makeInv('NK-1002', 'PRD-002', 'LOC-WH-01', 14, 880),
       makeInv('NK-1003', 'PRD-003', 'LOC-WH-01', 12, 550),
       makeInv('NK-1004', 'PRD-004', 'LOC-WH-01', 20, 310),
       makeInv('NK-1005', 'PRD-005', 'LOC-WH-01', 25, 225),
-      makeInv('ER-1006', 'PRD-006', 'LOC-WH-01', 22, 255, { grnNumber: 'GRN-2026-0002' }),
+      makeInv('ER-1006', 'PRD-006', 'LOC-WH-01', 22, 255, { grnNumber: 'GRN-2026-0002', inTransit: 5 }),
       makeInv('ER-1007', 'PRD-007', 'LOC-WH-01', 24, 205),
       makeInv('ER-1008', 'PRD-008', 'LOC-WH-01', 30, 195),
       makeInv('ER-1009', 'PRD-009', 'LOC-WH-01', 18, 330),
@@ -366,9 +366,9 @@
       makeInv('AK-1028', 'PRD-028', 'LOC-ST-02', 8, 185),
 
       // Gariahat Store (LOC-ST-03)
-      makeInv('NK-1001', 'PRD-001', 'LOC-ST-03', 6, 650, { inTransit: 4 }),
+      makeInv('NK-1001', 'PRD-001', 'LOC-ST-03', 6, 650),
       makeInv('NK-1002', 'PRD-002', 'LOC-ST-03', 6, 880),
-      makeInv('ER-1006', 'PRD-006', 'LOC-ST-03', 10, 255, { inTransit: 5 }),
+      makeInv('ER-1006', 'PRD-006', 'LOC-ST-03', 10, 255),
       makeInv('ER-1009', 'PRD-009', 'LOC-ST-03', 8, 330),
       makeInv('BG-1011', 'PRD-011', 'LOC-ST-03', 5, 570),
       makeInv('BG-1013', 'PRD-013', 'LOC-ST-03', 9, 275),
@@ -688,6 +688,8 @@
       barcodeRecords: barcodeRecords,
       stockTransfers: stockTransfers,
       stockCounts: [],
+      stockAdjustments: [],
+      damagedDispositions: [],
       sales: sales,
       salesReturns: salesReturns,
       payments: payments,

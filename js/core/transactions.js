@@ -823,24 +823,44 @@
     return ok(updatedRec);
   }
 
+  const CM08_ALLOWED_OPS_ROLES = ['BR-05', 'BR-04', 'BR-03', 'BR-01'];
+  const CM08_ADJUSTMENT_REASONS = [
+    'Count Variance',
+    'Shrinkage',
+    'Found Stock',
+    'Damage Write-off',
+    'Data Correction',
+    'Sample / Demo Issue'
+  ];
+
+  function assertCm08OpsPermission(actorRoleId) {
+    if (actorRoleId && CM08_ALLOWED_OPS_ROLES.indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is not authorised for CM-08 stock operations (OPSV-012 / CJ-C3).');
+    }
+    return ok(true);
+  }
+
   /**
-   * Create a Draft Stock Transfer.
+   * Create a Draft Stock Transfer (WF-CM08-01).
    */
-  function createStockTransfer(input) {
+  function createStockTransfer(input, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId || (input && input.actorRoleId));
+    if (!perm.ok) return perm;
+
     const state = BOP.getState();
     if (!input || !input.fromLocationId || !input.toLocationId) {
-      return fail('Source and destination locations are required.');
+      return fail('Source and destination locations are required (OPSV-001).');
     }
     if (input.fromLocationId === input.toLocationId) {
-      return fail('Source and destination locations must be different.');
+      return fail('Source and destination locations must be different (OPSV-001).');
     }
     const fromLoc = (state.locations || []).find(function (l) { return l.id === input.fromLocationId; });
     const toLoc = (state.locations || []).find(function (l) { return l.id === input.toLocationId; });
     if (!fromLoc || fromLoc.status !== 'Active') {
-      return fail('Source location must exist and be Active.');
+      return fail('Source location must exist and be Active (OPSV-001).');
     }
     if (!toLoc || toLoc.status !== 'Active') {
-      return fail('Destination location must exist and be Active.');
+      return fail('Destination location must exist and be Active (OPSV-001).');
     }
     if (!Array.isArray(input.items) || input.items.length === 0) {
       return fail('At least one item is required for a stock transfer.');
@@ -871,7 +891,7 @@
         status: 'Draft',
         dispatchedAt: null,
         receivedAt: null,
-        createdBy: input.user || 'Demo User',
+        createdBy: input.user || actorRoleId || 'BR-05',
         notes: input.notes || '',
         items: input.items.map(function (it) {
           const prod = draft.products.find(function (p) { return p.sku === it.sku; });
@@ -881,6 +901,7 @@
             name: prod ? prod.name : (it.name || it.sku),
             qty: Number(it.qty),
             receivedQty: 0,
+            shortfallClosedQty: 0,
             unitCost: prod ? Number(prod.landedCost || prod.purchaseCost || 0) : 0
           };
         })
@@ -892,24 +913,53 @@
   }
 
   /**
-   * Dispatch a Draft Stock Transfer: reduces source available, increases destination inTransit.
-   * Total organisational stock remains unchanged.
+   * Cancel a Draft Stock Transfer (OPS-009).
    */
-  function dispatchStockTransfer(transferId, user) {
+  function cancelDraftTransfer(transferId, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+
     const state = BOP.getState();
     const trf = (state.stockTransfers || []).find(function (t) {
       return t.id === transferId || t.transferNumber === transferId;
     });
     if (!trf) return fail('Stock transfer not found: ' + transferId);
     if (trf.status !== 'Draft') {
-      return fail('Only Draft transfers can be dispatched (current status: ' + trf.status + ').');
+      return fail('Only Draft transfers can be cancelled (current status: ' + trf.status + ').');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.stockTransfers.find(function (t) { return t.id === trf.id; });
+      target.status = 'Cancelled';
+      target.cancelledAt = new Date().toISOString();
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * Dispatch a Draft Stock Transfer (WF-CM08-02 / OPS-024 / OPSV-015):
+   * Reduces source available, increases source inTransit. Total org stock unchanged.
+   */
+  function dispatchStockTransfer(transferId, user, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const trf = (state.stockTransfers || []).find(function (t) {
+      return t.id === transferId || t.transferNumber === transferId;
+    });
+    if (!trf) return fail('Stock transfer not found: ' + transferId);
+    if (trf.status !== 'Draft') {
+      return fail('Only Draft transfers can be dispatched (current status: ' + trf.status + ') (OPSV-002).');
     }
 
     for (let i = 0; i < trf.items.length; i++) {
       const it = trf.items[i];
       const avail = BOP.calculations.getStockSummary(state, { sku: it.sku, locationId: trf.fromLocationId }).available;
       if (avail < it.qty) {
-        return fail('Insufficient available stock for ' + it.sku + ' at ' + trf.fromLocationName + '.');
+        return fail('Insufficient available stock for ' + it.sku + ' at ' + trf.fromLocationName + ' (OPSV-002).');
       }
     }
 
@@ -921,18 +971,18 @@
       for (let i = 0; i < target.items.length; i++) {
         const line = target.items[i];
         const srcInv = findOrCreateInventoryRecord(draft, line.sku, line.productId, target.fromLocationId);
-        const dstInv = findOrCreateInventoryRecord(draft, line.sku, line.productId, target.toLocationId);
 
         const fifoCost = consumeFifoLots(srcInv, line.qty, line.unitCost);
         line.unitCost = line.qty > 0 ? BOP.calculations.round2(fifoCost / line.qty) : line.unitCost;
 
         srcInv.available -= line.qty;
-        dstInv.inTransit += line.qty;
+        srcInv.inTransit += line.qty;
         totalQty += line.qty;
 
         addMovement(draft, {
           date: todayISO(),
           type: 'TRANSFER_OUT',
+          sourceModule: 'CM-08',
           reference: target.transferNumber,
           sku: line.sku,
           locationId: target.fromLocationId,
@@ -943,12 +993,13 @@
         addMovement(draft, {
           date: todayISO(),
           type: 'TRANSFER_IN_TRANSIT',
+          sourceModule: 'CM-08',
           reference: target.transferNumber,
           sku: line.sku,
-          locationId: target.toLocationId,
+          locationId: target.fromLocationId,
           qtyChange: line.qty,
           bucket: 'inTransit',
-          note: 'In transit from ' + target.fromLocationName
+          note: 'In transit at source for ' + target.toLocationName
         });
       }
 
@@ -973,70 +1024,105 @@
   }
 
   /**
-   * Receive an In-Transit Stock Transfer at destination.
-   * Moves inTransit -> available (and damaged if shortages/damages reported).
+   * Receive an In-Transit or Partially Received Stock Transfer (WF-CM08-03 / OPS-025..028).
+   * Moves source inTransit -> destination available for received qty only.
+   * Blocks over-receive; leaves shortfall inTransit; preserves org total on every receive.
    */
-  function receiveStockTransfer(transferId, receivedItemsOpt, user) {
+  function receiveStockTransfer(transferId, receivedItemsOpt, user, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+
     const state = BOP.getState();
     const trf = (state.stockTransfers || []).find(function (t) {
       return t.id === transferId || t.transferNumber === transferId;
     });
     if (!trf) return fail('Stock transfer not found: ' + transferId);
-    if (trf.status !== 'In Transit') {
-      return fail('Only In Transit transfers can be received (current status: ' + trf.status + ').');
+    if (trf.status !== 'In Transit' && trf.status !== 'Partially Received') {
+      return fail('Only In Transit or Partially Received transfers can be received (current status: ' + trf.status + ') (OPSV-003).');
+    }
+
+    // Pre-validate all receive quantities against remaining inTransit (OPSV-004)
+    const lineReceives = [];
+    for (let i = 0; i < trf.items.length; i++) {
+      const line = trf.items[i];
+      const remaining = Number(line.qty) - Number(line.receivedQty || 0) - Number(line.shortfallClosedQty || 0);
+      const override = Array.isArray(receivedItemsOpt)
+        ? receivedItemsOpt.find(function (r) { return r.sku === line.sku; })
+        : null;
+      const recQty = override && override.receivedQty !== undefined ? Number(override.receivedQty) : remaining;
+
+      if (recQty < 0) {
+        return fail('Receive quantity cannot be negative for ' + line.sku + '.');
+      }
+      if (recQty > remaining) {
+        return fail('Over-receive blocked for ' + line.sku + ': receive ' + recQty + ' exceeds remaining In Transit ' + remaining + ' (OPSV-004).');
+      }
+      lineReceives.push({ sku: line.sku, recQty: recQty, remaining: remaining });
+    }
+
+    if (lineReceives.every(function (lr) { return lr.recQty === 0; })) {
+      return fail('At least one item must have a positive receive quantity.');
     }
 
     let updated = null;
     BOP.updateState(function (draft) {
       const target = draft.stockTransfers.find(function (t) { return t.id === trf.id; });
-      let totalReceived = 0;
+      let totalReceivedThisStep = 0;
+      let totalRemainingInTransit = 0;
 
       for (let i = 0; i < target.items.length; i++) {
         const line = target.items[i];
-        const override = Array.isArray(receivedItemsOpt)
-          ? receivedItemsOpt.find(function (r) { return r.sku === line.sku; })
-          : null;
-        const recQty = override && override.receivedQty !== undefined ? Number(override.receivedQty) : line.qty;
-        const dmgQty = override && override.damagedQty !== undefined ? Number(override.damagedQty) : 0;
+        const recQty = lineReceives[i].recQty;
 
-        if (recQty + dmgQty > line.qty) {
-          throw new Error('Received + damaged quantity cannot exceed dispatched quantity for ' + line.sku);
-        }
-
-        const dstInv = findOrCreateInventoryRecord(draft, line.sku, line.productId, target.toLocationId);
-        dstInv.inTransit = Math.max(0, dstInv.inTransit - line.qty);
-        dstInv.available += recQty;
-        if (dmgQty > 0) {
-          dstInv.damaged += dmgQty;
-        }
         if (recQty > 0) {
+          const srcInv = findOrCreateInventoryRecord(draft, line.sku, line.productId, target.fromLocationId);
+          const dstInv = findOrCreateInventoryRecord(draft, line.sku, line.productId, target.toLocationId);
+
+          srcInv.inTransit = Math.max(0, srcInv.inTransit - recQty);
+          dstInv.available += recQty;
           dstInv.costLots.push({
-            lotId: 'LOT-' + target.transferNumber + '-' + (i + 1),
+            lotId: 'LOT-' + target.transferNumber + '-' + (i + 1) + '-' + Date.now(),
             grnNumber: target.transferNumber,
             date: todayISO(),
             unitCost: line.unitCost,
             qtyRemaining: recQty
           });
+
+          line.receivedQty = Number(line.receivedQty || 0) + recQty;
+          totalReceivedThisStep += recQty;
+
+          addMovement(draft, {
+            date: todayISO(),
+            type: 'TRANSFER_IN_TRANSIT_OUT',
+            sourceModule: 'CM-08',
+            reference: target.transferNumber,
+            sku: line.sku,
+            locationId: target.fromLocationId,
+            qtyChange: -recQty,
+            bucket: 'inTransit',
+            note: 'Cleared In Transit on receive at ' + target.toLocationName
+          });
+          addMovement(draft, {
+            date: todayISO(),
+            type: 'TRANSFER_IN',
+            sourceModule: 'CM-08',
+            reference: target.transferNumber,
+            sku: line.sku,
+            locationId: target.toLocationId,
+            qtyChange: recQty,
+            bucket: 'available',
+            note: 'Received from ' + target.fromLocationName
+          });
         }
 
-        line.receivedQty = recQty;
-        line.damagedQty = dmgQty;
-        totalReceived += recQty;
-
-        addMovement(draft, {
-          date: todayISO(),
-          type: 'TRANSFER_IN',
-          reference: target.transferNumber,
-          sku: line.sku,
-          locationId: target.toLocationId,
-          qtyChange: recQty,
-          bucket: 'available',
-          note: 'Received from ' + target.fromLocationName
-        });
+        const remAfter = Number(line.qty) - Number(line.receivedQty || 0) - Number(line.shortfallClosedQty || 0);
+        totalRemainingInTransit += Math.max(0, remAfter);
       }
 
-      target.status = 'Received';
-      target.receivedAt = new Date().toISOString();
+      target.status = totalRemainingInTransit > 0 ? 'Partially Received' : 'Received';
+      if (target.status === 'Received') {
+        target.receivedAt = new Date().toISOString();
+      }
       if (user) target.receivedBy = user;
 
       addActivity(draft, {
@@ -1045,14 +1131,350 @@
         date: todayISO(),
         locationId: target.toLocationId,
         locationName: target.toLocationName,
-        status: 'Received',
-        summary: 'Received ' + totalReceived + ' units from ' + target.fromLocationName
+        status: target.status,
+        summary: 'Received ' + totalReceivedThisStep + ' units from ' + target.fromLocationName + ' (' + target.status + ')'
       });
 
       updated = target;
     });
 
     return ok(updated);
+  }
+
+  /**
+   * Close remaining In Transit shortfall on a Partially Received transfer via Adjustment/Damage Post (§5.5 / OPS-025).
+   */
+  function closeTransferShortfall(transferId, sku, qty, reason, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId);
+    if (!perm.ok) return perm;
+    if (!String(reason || '').trim()) return fail('Reason is required to close transfer shortfall (OPSV-007).');
+
+    const state = BOP.getState();
+    const trf = (state.stockTransfers || []).find(function (t) {
+      return t.id === transferId || t.transferNumber === transferId;
+    });
+    if (!trf) return fail('Transfer not found: ' + transferId);
+    if (trf.status !== 'Partially Received' && trf.status !== 'In Transit') {
+      return fail('Transfer has no open In Transit shortfall.');
+    }
+    const line = (trf.items || []).find(function (l) { return l.sku === sku; });
+    if (!line) return fail('SKU ' + sku + ' not found on transfer.');
+    const remaining = Number(line.qty) - Number(line.receivedQty || 0) - Number(line.shortfallClosedQty || 0);
+    const closeQty = Number(qty || remaining);
+    if (closeQty <= 0 || closeQty > remaining) {
+      return fail('Shortfall close qty must be between 1 and ' + remaining + '.');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.stockTransfers.find(function (t) { return t.id === trf.id; });
+      const tLine = target.items.find(function (l) { return l.sku === sku; });
+      const srcInv = findOrCreateInventoryRecord(draft, tLine.sku, tLine.productId, target.fromLocationId);
+      srcInv.inTransit = Math.max(0, srcInv.inTransit - closeQty);
+      tLine.shortfallClosedQty = Number(tLine.shortfallClosedQty || 0) + closeQty;
+
+      addMovement(draft, {
+        date: todayISO(),
+        type: 'TRANSFER_SHORTFALL_CLOSE',
+        sourceModule: 'CM-08',
+        reference: target.transferNumber,
+        sku: tLine.sku,
+        locationId: target.fromLocationId,
+        qtyChange: -closeQty,
+        bucket: 'inTransit',
+        note: 'Shortfall closed: ' + reason
+      });
+
+      const remTotal = target.items.reduce(function (s, l) {
+        return s + Math.max(0, Number(l.qty) - Number(l.receivedQty || 0) - Number(l.shortfallClosedQty || 0));
+      }, 0);
+      if (remTotal === 0) {
+        target.status = 'Received';
+        target.receivedAt = new Date().toISOString();
+      }
+      updated = target;
+    });
+
+    return ok(updated);
+  }
+
+  /**
+   * Create Stock Count (WF-CM08-04 / OPS-010 / OPSV-006).
+   * Baseline = CM-07 system on-hand at count time.
+   */
+  function createStockCount(input, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId || (input && input.actorRoleId));
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    if (!input || !input.locationId) return fail('Location is required for Stock Count.');
+    const loc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
+    if (!loc || loc.status !== 'Active') return fail('Location must exist and be Active.');
+    if (!Array.isArray(input.items) || input.items.length === 0) return fail('At least one line is required for Stock Count.');
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.stockCounts)) draft.stockCounts = [];
+      const countNo = nextDraftRef(draft, 'CNT-2026', 'CNT', 4);
+      const lines = input.items.map(function (it) {
+        const prod = draft.products.find(function (p) { return p.sku === it.sku; });
+        const baseline = BOP.calculations.getStockSummary(draft, { sku: it.sku, locationId: input.locationId }).available;
+        const counted = Math.max(0, Number(it.countedQty !== undefined ? it.countedQty : baseline));
+        return {
+          sku: it.sku,
+          name: prod ? prod.name : it.sku,
+          baselineQty: baseline,
+          countedQty: counted,
+          variance: counted - baseline
+        };
+      });
+      const hasVariance = lines.some(function (l) { return l.variance !== 0; });
+      created = {
+        id: countNo,
+        countNumber: countNo,
+        date: todayISO(),
+        locationId: input.locationId,
+        locationName: getLocationName(draft, input.locationId),
+        baselineRef: 'CM07-SNAP-' + Date.now(),
+        isMaterial: Boolean(input.isMaterial),
+        hasVariance: hasVariance,
+        status: (hasVariance && input.isMaterial) ? 'Pending Approval' : 'Draft',
+        createdBy: input.user || actorRoleId || 'BR-05',
+        createdByRole: actorRoleId || 'BR-05',
+        approvedBy: null,
+        items: lines
+      };
+      draft.stockCounts.unshift(created);
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * Complete Stock Count & reflect variances into CM-07 (OPSV-006 / OPSV-008 / SoD-01).
+   */
+  function completeStockCount(countId, approverRoleId, approverName) {
+    const perm = assertCm08OpsPermission(approverRoleId);
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const cnt = (state.stockCounts || []).find(function (c) { return c.id === countId || c.countNumber === countId; });
+    if (!cnt) return fail('Stock count not found: ' + countId);
+    if (cnt.status === 'Completed') return fail('Stock count is already Completed.');
+    if (!cnt.baselineRef) return fail('CM-07 baseline reference is required (OPSV-006).');
+
+    if (cnt.isMaterial && cnt.hasVariance) {
+      if (!approverRoleId || ['BR-01', 'BR-03', 'BR-04'].indexOf(approverRoleId) === -1) {
+        return fail('Material count variance requires approval (BR-04 / BR-03 / BR-01) (OPSV-008).');
+      }
+      const sodMode = (state.config && state.config.sodMode) || 'Standard';
+      const sameActor = (approverName && cnt.createdBy === approverName) || (approverRoleId && cnt.createdByRole === approverRoleId && !approverName);
+      if (sodMode !== 'Relaxed' && sameActor) {
+        return fail('SoD-01: Creator cannot be sole approver for material count variance.');
+      }
+    }
+
+    for (let i = 0; i < cnt.items.length; i++) {
+      const line = cnt.items[i];
+      if (line.variance !== 0) {
+        const refRes = reflectStockOperation({
+          sourceModule: 'CM-08',
+          reference: cnt.countNumber,
+          eventType: 'COUNT_VARIANCE',
+          sku: line.sku,
+          locationId: cnt.locationId,
+          bucket: 'available',
+          deltaQty: line.variance,
+          note: 'Count variance (baseline ' + line.baselineQty + ' -> counted ' + line.countedQty + ')'
+        });
+        if (!refRes.ok) return refRes;
+      }
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.stockCounts.find(function (c) { return c.id === cnt.id; });
+      target.status = 'Completed';
+      target.completedAt = new Date().toISOString();
+      if (approverName || approverRoleId) target.approvedBy = approverName || approverRoleId;
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * Create & Post Stock Adjustment (WF-CM08-05 / OPS-011..013 / OPSV-007 / OPSV-008).
+   */
+  function createStockAdjustment(input, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId || (input && input.actorRoleId));
+    if (!perm.ok) return perm;
+
+    if (!input || !input.locationId || !input.sku) return fail('Location and SKU are required.');
+    if (!String(input.reason || '').trim()) return fail('Controlled reason is required for Stock Adjustment (OPSV-007).');
+    if (CM08_ADJUSTMENT_REASONS.indexOf(input.reason) === -1) {
+      return fail('Reason must be from controlled Assumed demo set: ' + CM08_ADJUSTMENT_REASONS.join(', '));
+    }
+    const deltaQty = Number(input.deltaQty || 0);
+    if (deltaQty === 0) return fail('Adjustment delta cannot be zero.');
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.stockAdjustments)) draft.stockAdjustments = [];
+      const adjNo = nextDraftRef(draft, 'ADJ-2026', 'ADJ', 4);
+      created = {
+        id: adjNo,
+        adjustmentNumber: adjNo,
+        date: todayISO(),
+        locationId: input.locationId,
+        locationName: getLocationName(draft, input.locationId),
+        sku: input.sku,
+        bucket: input.bucket || 'available',
+        deltaQty: deltaQty,
+        reason: input.reason,
+        isMaterial: Boolean(input.isMaterial),
+        status: input.isMaterial ? 'Pending Approval' : 'Draft',
+        createdBy: input.user || actorRoleId || 'BR-05',
+        createdByRole: actorRoleId || 'BR-05',
+        approvedBy: null
+      };
+      draft.stockAdjustments.unshift(created);
+    });
+    return ok(created);
+  }
+
+  function postStockAdjustment(adjId, approverRoleId, approverName) {
+    const perm = assertCm08OpsPermission(approverRoleId);
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const adj = (state.stockAdjustments || []).find(function (a) { return a.id === adjId || a.adjustmentNumber === adjId; });
+    if (!adj) return fail('Adjustment not found: ' + adjId);
+    if (adj.status === 'Posted') return fail('Adjustment is already Posted.');
+
+    if (adj.isMaterial) {
+      if (!approverRoleId || ['BR-01', 'BR-03', 'BR-04'].indexOf(approverRoleId) === -1) {
+        return fail('Material adjustment requires approval (BR-04 / BR-03 / BR-01) (OPSV-008).');
+      }
+      const sodMode = (state.config && state.config.sodMode) || 'Standard';
+      const sameActor = (approverName && adj.createdBy === approverName) || (approverRoleId && adj.createdByRole === approverRoleId && !approverName);
+      if (sodMode !== 'Relaxed' && sameActor) {
+        return fail('SoD-01: Creator cannot be sole approver for material adjustment (OPSV-008).');
+      }
+    }
+
+    const refRes = reflectStockOperation({
+      sourceModule: 'CM-08',
+      reference: adj.adjustmentNumber,
+      eventType: 'ADJUSTMENT',
+      sku: adj.sku,
+      locationId: adj.locationId,
+      bucket: adj.bucket,
+      deltaQty: adj.deltaQty,
+      note: 'Adjustment (' + adj.reason + ')'
+    });
+    if (!refRes.ok) return refRes;
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const target = draft.stockAdjustments.find(function (a) { return a.id === adj.id; });
+      target.status = 'Posted';
+      target.postedAt = new Date().toISOString();
+      if (approverName || approverRoleId) target.approvedBy = approverName || approverRoleId;
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * Damaged Stock Disposition (WF-CM08-06 / OPS-014 / OPSV-009).
+   */
+  function recordDamagedDisposition(input, actorRoleId) {
+    const perm = assertCm08OpsPermission(actorRoleId || (input && input.actorRoleId));
+    if (!perm.ok) return perm;
+
+    if (!input || !input.locationId || !input.sku) return fail('Location and SKU are required.');
+    const qty = Number(input.qty || 0);
+    if (qty <= 0) return fail('Quantity must be greater than 0.');
+    const disposition = input.disposition || 'Move to Damaged';
+    if (['Move to Damaged', 'Write-off', 'Return to Supplier'].indexOf(disposition) === -1) {
+      return fail('Invalid disposition: ' + disposition);
+    }
+
+    const state = BOP.getState();
+    if (disposition === 'Write-off' && input.isMaterial) {
+      const approverRole = input.approverRoleId;
+      if (!approverRole || ['BR-01', 'BR-03', 'BR-04'].indexOf(approverRole) === -1) {
+        return fail('Material damage write-off requires approval (BR-04 / BR-03 / BR-01) (OPSV-008).');
+      }
+      const sodMode = (state.config && state.config.sodMode) || 'Standard';
+      const creator = input.user || actorRoleId || 'BR-05';
+      const approver = input.approverName || approverRole;
+      const sameActor = (input.approverName && creator === input.approverName) || (actorRoleId && approverRole === actorRoleId && !input.approverName);
+      if (sodMode !== 'Relaxed' && sameActor && creator === approver) {
+        return fail('SoD-01: Creator cannot be sole approver for material damage write-off (OPSV-008).');
+      }
+    }
+
+    const inv = (state.inventory || []).find(function (r) { return r.sku === input.sku && r.locationId === input.locationId; });
+    if (disposition === 'Move to Damaged') {
+      if (!inv || Number(inv.available || 0) < qty) {
+        return fail('Insufficient Available stock to mark Damaged (OPSV-009).');
+      }
+    } else {
+      if (!inv || Number(inv.damaged || 0) < qty) {
+        return fail('Insufficient Damaged stock for ' + disposition + ' (OPSV-009).');
+      }
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.damagedDispositions)) draft.damagedDispositions = [];
+      const dmgNo = nextDraftRef(draft, 'DMG-2026', 'DMG', 4);
+      const rec = draft.inventory.find(function (r) { return r.sku === input.sku && r.locationId === input.locationId; });
+
+      if (disposition === 'Move to Damaged') {
+        rec.available -= qty;
+        rec.damaged += qty;
+        addMovement(draft, {
+          date: todayISO(),
+          type: 'DAMAGE_MARK',
+          sourceModule: 'CM-08',
+          reference: dmgNo,
+          sku: input.sku,
+          locationId: input.locationId,
+          qtyChange: qty,
+          bucket: 'damaged',
+          note: input.reason || 'Moved Available -> Damaged'
+        });
+      } else {
+        rec.damaged -= qty;
+        addMovement(draft, {
+          date: todayISO(),
+          type: disposition === 'Write-off' ? 'DAMAGE_WRITEOFF' : 'DAMAGE_RETURN_SUPPLIER',
+          sourceModule: 'CM-08',
+          reference: dmgNo,
+          sku: input.sku,
+          locationId: input.locationId,
+          qtyChange: -qty,
+          bucket: 'damaged',
+          note: disposition + (input.reason ? ': ' + input.reason : '')
+        });
+      }
+
+      created = {
+        id: dmgNo,
+        date: todayISO(),
+        locationId: input.locationId,
+        locationName: getLocationName(draft, input.locationId),
+        sku: input.sku,
+        qty: qty,
+        disposition: disposition,
+        reason: input.reason || '',
+        createdBy: input.user || actorRoleId || 'BR-05'
+      };
+      draft.damagedDispositions.unshift(created);
+    });
+    return ok(created);
   }
 
   /**
@@ -2915,8 +3337,16 @@
     reflectStockOperation: reflectStockOperation,
     adjustInventory: adjustInventory,
     createStockTransfer: createStockTransfer,
+    cancelDraftTransfer: cancelDraftTransfer,
     dispatchStockTransfer: dispatchStockTransfer,
     receiveStockTransfer: receiveStockTransfer,
+    closeTransferShortfall: closeTransferShortfall,
+    createStockCount: createStockCount,
+    completeStockCount: completeStockCount,
+    createStockAdjustment: createStockAdjustment,
+    postStockAdjustment: postStockAdjustment,
+    recordDamagedDisposition: recordDamagedDisposition,
+    CM08_ADJUSTMENT_REASONS: CM08_ADJUSTMENT_REASONS,
     completeSale: completeSale,
     processSalesReturn: processSalesReturn,
     recordExpense: recordExpense,

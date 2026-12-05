@@ -23,11 +23,14 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
-  // Wire Suppliers & Purchase links across all pages
+  // Wire Suppliers, Purchase & CM-08 Stock Operations links across all pages
   navUl.querySelectorAll('a.nav-item').forEach(a => {
     const label = a.textContent.trim();
     if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
     if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
+    if (label === 'Stock Transfer') a.setAttribute('href', 'stock_operations.html?tab=transfers');
+    if (label === 'Stock Count') a.setAttribute('href', 'stock_operations.html?tab=counts');
+    if (label === 'Damaged Stock') a.setAttribute('href', 'stock_operations.html?tab=damaged');
   });
 
   if (!navUl.querySelector('a[href="locations.html"]')) {
