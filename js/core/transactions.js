@@ -5226,6 +5226,268 @@
     };
   }
 
+  // =========================================================================
+  // CM-13 — STORE PERFORMANCE & P&L
+  // =========================================================================
+
+  function assertPerformancePermission(actorRoleId, surface, options) {
+    if (!actorRoleId) return ok(true);
+    const opts = options || {};
+    const s = surface || 'MULTI_STORE_OVERVIEW';
+
+    if (['BR-01', 'BR-03', 'BR-08', 'BR-09'].indexOf(actorRoleId) !== -1) {
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-02') {
+      if (s === 'EXPORT') {
+        return fail('Org Admin (BR-02) is View-only on CM-13 (not default Export).');
+      }
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-04') {
+      if (s === 'CONSOLIDATED_PNL') {
+        return fail('Store Manager (BR-04) is scoped to assigned store(s) and cannot view Consolidated P&L (PL-027 / PLV-002).');
+      }
+      if (opts.locationId && opts.assignedStoreId && opts.locationId !== opts.assignedStoreId) {
+        return fail('Store Manager (BR-04) cannot view P&L for unassigned store ' + opts.locationId + ' (PL-027 / PLV-002).');
+      }
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-05') {
+      if (s === 'STORE_INVENTORY') return ok(true);
+      return fail('Inventory Executive (BR-05) is limited to Store-wise Inventory context only in CM-13 (§10.1).');
+    }
+    if (actorRoleId === 'BR-06') {
+      if (s === 'MULTI_STORE_OVERVIEW') return ok(true);
+      return fail('Procurement (BR-06) is limited to Multi-Store Overview headline sales only in CM-13 (§10.1).');
+    }
+    if (actorRoleId === 'BR-07') {
+      if (s === 'STORE_SALES' || s === 'TX_HISTORY') return ok(true);
+      return fail('Sales Executive (BR-07) is limited to Store-wise Sales & Sales Drill for assigned store only in CM-13 (§10.1).');
+    }
+    return fail('Role ' + actorRoleId + ' is not recognised for CM-13.');
+  }
+
+  function validatePerformancePeriod(options) {
+    const opts = options || {};
+    if (opts.requirePeriod && (!opts.fromDate || !opts.toDate)) {
+      return fail('Reporting period (fromDate and toDate) is required for CM-13 P&L (PLV-001).');
+    }
+    if (opts.fromDate && opts.toDate && String(opts.fromDate) > String(opts.toDate)) {
+      return fail('Period fromDate cannot be after toDate (PLV-001).');
+    }
+    return ok(true);
+  }
+
+  /**
+   * CM-13 (§11.1): Assemble Store-wise P&L for one retail store.
+   */
+  function assembleStorePnL(locationId, options) {
+    const opts = options || {};
+    const periodCheck = validatePerformancePeriod(opts);
+    if (!periodCheck.ok) return periodCheck;
+    if (!locationId) return fail('Store identity (CM-01) is required for Store-wise P&L (PLV-002).');
+    if (opts.allocateHoExpenses && !opts.explicitAllocationBasis) {
+      return fail('Silent Head-Office expense allocation without an explicit confirmed basis is rejected while CJ-32 is Open (PL-009 / PLV-006).');
+    }
+
+    const perm = assertPerformancePermission(opts.actorRoleId, 'STORE_PNL', {
+      locationId: locationId,
+      assignedStoreId: opts.assignedStoreId
+    });
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const loc = (state.locations || []).find(function (l) { return l.id === locationId; });
+    if (!loc) return fail('Location not found: ' + locationId + ' (PLV-002).');
+    if (loc.type !== 'Store') {
+      return fail('Warehouse/HO location "' + loc.name + '" is not a retail Store P&L peer (PL-032 / PLV-002).');
+    }
+
+    const pnl = BOP.calculations.calculateStoreProfitability(state, locationId, {
+      fromDate: opts.fromDate,
+      toDate: opts.toDate,
+      allocateHoExpenses: false
+    });
+    pnl.costingMethodLabel = ((state.config && state.config.costingMethod) || 'FIFO') + ' Assumed (CJ-31)';
+    pnl.atvLabel = 'Provisional: Net Sales ÷ Invoice Count (PL-018)';
+    pnl.hoAllocationNote = 'HO expenses not allocated (CJ-32 Open)';
+    return ok(pnl);
+  }
+
+  /**
+   * CM-13 (§11.2): Assemble Consolidated P&L across retail stores + separate HO expenses.
+   */
+  function assembleConsolidatedPnL(options) {
+    const opts = options || {};
+    const periodCheck = validatePerformancePeriod(opts);
+    if (!periodCheck.ok) return periodCheck;
+    if (opts.allocateHoExpenses && !opts.explicitAllocationBasis) {
+      return fail('Silent Head-Office expense allocation is rejected while CJ-32 is Open (PLV-006).');
+    }
+
+    const perm = assertPerformancePermission(opts.actorRoleId, 'CONSOLIDATED_PNL');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const cons = BOP.calculations.calculateConsolidatedProfitability(state, {
+      fromDate: opts.fromDate,
+      toDate: opts.toDate
+    });
+    cons.costingMethodLabel = ((state.config && state.config.costingMethod) || 'FIFO') + ' Assumed (CJ-31)';
+    cons.hoAllocationNote = 'Head-Office expenses shown separately (CJ-32 Open — no silent allocation)';
+    return ok(cons);
+  }
+
+  /**
+   * CM-13 (§11.3): Assemble Store Comparison / Multi-Store Overview.
+   */
+  function assembleStoreComparison(options) {
+    const opts = options || {};
+    const periodCheck = validatePerformancePeriod(opts);
+    if (!periodCheck.ok) return periodCheck;
+    const perm = assertPerformancePermission(opts.actorRoleId, opts.surface || 'COMPARISON');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const cons = BOP.calculations.calculateConsolidatedProfitability(state, {
+      fromDate: opts.fromDate,
+      toDate: opts.toDate
+    });
+    return ok(cons.stores);
+  }
+
+  /**
+   * CM-13 (PL-019 / PL-031): Store-wise Inventory performance context (cost basis as-of snapshot).
+   */
+  function getStoreInventoryContext(options) {
+    const opts = options || {};
+    const perm = assertPerformancePermission(opts.actorRoleId, 'STORE_INVENTORY');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const locs = (state.locations || []).filter(function (l) {
+      return l.type === 'Store' || l.type === 'Warehouse';
+    });
+    const rows = locs.map(function (l) {
+      const stock = BOP.calculations.getStockSummary(state, { locationId: l.id });
+      const val = BOP.calculations.calculateInventoryValuation(state, { locationId: l.id });
+      return {
+        locationId: l.id,
+        locationName: l.name,
+        locationType: l.type,
+        availableQty: stock.available,
+        reservedQty: stock.reserved,
+        inTransitQty: stock.inTransit,
+        damagedQty: stock.damaged,
+        holdQty: stock.hold,
+        totalOnHand: stock.totalOnHand,
+        inventoryValueCostBasis: val.totalValue,
+        snapshotLabel: opts.toDate ? ('As of ' + opts.toDate + ' (Cost Basis — FIFO Assumed)') : 'Current As-Of Snapshot (Cost Basis — FIFO Assumed)'
+      };
+    });
+    return ok(rows);
+  }
+
+  /**
+   * CM-13 (WF-CM13-05): Read-only Store Transaction History drill (sales, returns, expenses).
+   */
+  function getStoreTransactionHistory(locationId, options) {
+    const opts = options || {};
+    const perm = assertPerformancePermission(opts.actorRoleId, 'TX_HISTORY', {
+      locationId: locationId,
+      assignedStoreId: opts.assignedStoreId
+    });
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const fromDate = opts.fromDate;
+    const toDate = opts.toDate;
+    function inRange(d) {
+      if (!d) return true;
+      if (fromDate && d < fromDate) return false;
+      if (toDate && d > toDate) return false;
+      return true;
+    }
+
+    const items = [];
+    (state.sales || []).forEach(function (s) {
+      const dt = s.completedAt ? String(s.completedAt).slice(0, 10) : s.date;
+      if (s.status === 'Completed' && (!locationId || s.locationId === locationId) && inRange(dt)) {
+        items.push({
+          date: dt,
+          sourceModule: 'CM-10',
+          type: 'Completed Sale',
+          reference: s.invoiceNumber,
+          locationName: s.locationName || s.locationId,
+          netSalesImpact: BOP.calculations.round2(Number(s.grossSales || 0) - Number(s.discountAmount || 0)),
+          cogsImpact: Number(s.cogsTotal || 0),
+          expenseImpact: 0,
+          href: 'sales_history.html'
+        });
+      }
+    });
+    (state.salesReturns || []).forEach(function (r) {
+      const dt = r.completedAt ? String(r.completedAt).slice(0, 10) : r.date;
+      if ((!r.status || r.status === 'Completed') && (!locationId || r.locationId === locationId) && inRange(dt)) {
+        let revCogs = 0;
+        if (r.restockStatus === 'Available') {
+          (r.items || []).forEach(function (it) {
+            revCogs = BOP.calculations.round2(revCogs + Number(it.qty || 0) * Number(it.unitCost || 0));
+          });
+        }
+        items.push({
+          date: dt,
+          sourceModule: 'CM-10 / CM-07',
+          type: 'Sales Return (' + (r.restockStatus || 'Hold') + ')',
+          reference: r.returnNumber,
+          locationName: r.locationName || r.locationId,
+          netSalesImpact: -BOP.calculations.round2(r.netReturnAmount || 0),
+          cogsImpact: -revCogs,
+          expenseImpact: 0,
+          href: 'returns.html'
+        });
+      }
+    });
+    if (opts.actorRoleId !== 'BR-07') {
+      (state.expenses || []).forEach(function (e) {
+        if (e.status !== 'Cancelled' && e.status !== 'Draft' && (!locationId || e.locationId === locationId) && inRange(e.date)) {
+          items.push({
+            date: e.date,
+            sourceModule: 'CM-12',
+            type: 'Expense (' + (e.category || 'Other') + ')',
+            reference: e.expenseNumber,
+            locationName: e.locationName || e.scope,
+            netSalesImpact: 0,
+            cogsImpact: 0,
+            expenseImpact: Number(e.amount || 0),
+            href: 'payments.html?tab=expenses'
+          });
+        }
+      });
+    }
+
+    items.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    return ok(items);
+  }
+
+  function exportPerformanceReport(options) {
+    const opts = options || {};
+    const perm = assertPerformancePermission(opts.actorRoleId, 'EXPORT');
+    if (!perm.ok) return perm;
+    const consRes = assembleConsolidatedPnL(opts);
+    if (!consRes.ok) return consRes;
+    return ok({
+      exportedAt: new Date().toISOString(),
+      exportedBy: opts.actorRoleId || 'BR-01',
+      consolidated: consRes.data
+    });
+  }
+
+  function blockCm13SourceMutation() {
+    return fail('CM-13 is a read-only performance & P&L model and cannot create, edit, or post source sales, stock, expenses, or payments (PL-022 / PLV-007).');
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -5308,6 +5570,14 @@
     getFinanceOverview: getFinanceOverview,
     CM12_EXPENSE_CATEGORIES: CM12_EXPENSE_CATEGORIES,
     CM12_ALLOWED_MODES: CM12_ALLOWED_MODES,
+    assertPerformancePermission: assertPerformancePermission,
+    assembleStorePnL: assembleStorePnL,
+    assembleConsolidatedPnL: assembleConsolidatedPnL,
+    assembleStoreComparison: assembleStoreComparison,
+    getStoreInventoryContext: getStoreInventoryContext,
+    getStoreTransactionHistory: getStoreTransactionHistory,
+    exportPerformanceReport: exportPerformanceReport,
+    blockCm13SourceMutation: blockCm13SourceMutation,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
     reprintBarcode: reprintBarcode,

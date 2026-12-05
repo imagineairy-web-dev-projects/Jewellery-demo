@@ -61,7 +61,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-12 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
 | CM-12 implementation | Antigravity | **Acceptance Pending** — Scope A impl, 103/103 automated tests (`cm12-tests.js` 5/5); browser QA not run per user |
 | CM-13 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-13 implementation | Antigravity | **Implementation Planned** — AG may plan/implement against approved CJ-SPEC-CM-13 (not Accepted) |
+| CM-13 implementation | Antigravity | **Acceptance Pending** — Scope A impl, 108/108 automated tests (`cm13-tests.js` 5/5); browser QA not run |
 | Next Cursor specification | Cursor | **CM-14+** — TBD (CM-13 Approved) |
 
 ---
@@ -111,7 +111,7 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 | CM-10 | Sales & Billing | `sale.html` / `sale.js`; `sales_history.html` / `.js`; `returns.html` / `.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm10-tests.js`: 6/6; regression: 93/93; browser E2E verified) | **Accepted (5 Dec 2026)** |
 | CM-11 | Pricing & Discounts | `pricing.html` / `pricing.js`; `sale.js`; `sidebar.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm11-tests.js`: 5/5; regression: 98/98; browser check running) | Acceptance Pending |
 | CM-12 | Operational Finance | `payments.html` / `payments.js`; `sidebar.js`; `returns.js`; `js/core/seed.js`, `calculations.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm12-tests.js`: 5/5; regression: 103/103; browser QA not run per user) | Acceptance Pending |
-| CM-13 | Store Performance & P&L | Not separately confirmed | **Approved** | **Implementation Planned** | Approved (CJ-SPEC) | None recorded | — |
+| CM-13 | Store Performance & P&L | `performance.html` / `performance.js`; `sidebar.js`; `js/core/calculations.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm13-tests.js`: 5/5; regression: 108/108; browser QA not run) | Acceptance Pending |
 | CM-14 | Reporting & Insights | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
 | CM-15 | Notifications & Alerts | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
 | CM-16 | Admin & Configuration | Partial/simulate per Matrix; not CM-spec-driven | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
@@ -238,6 +238,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-05 | CM-10 end-to-end Scope A delivery complete: `sale.html`, `sale.js`, `sales_history.html`, `sales_history.js`, `returns.html`, `returns.js`, `sidebar.js`, `js/core/seed.js`, `js/core/transactions.js`, `tests/cm10-tests.js`; 93/93 automated tests pass; independent review Compliant; Acceptance Pending |
 | 2026-12-05 | Product Owner Accepted CM-01–CM-10 (Scope A) following browser verification and 93/93 automated test pass; CM-11 (Pricing & Discounts) is Product Owner Approved and ready for Implementation Planned |
 | 2026-12-05 | CM-11 end-to-end Scope A delivery complete: `pricing.html`, `pricing.js`, `sale.js`, `sidebar.js`, `js/core/seed.js`, `js/core/transactions.js`, `tests/cm11-tests.js`; 98/98 automated tests pass; independent review findings resolved; Acceptance Pending |
+| 2026-12-05 | CM-13 independent implementation review vs CJ-SPEC-CM-13 (PO Approved): verdict **Gaps** — core P&L formulas / Scenario E / HO-separate / no silent CJ-32 allocation / refund≠second cut aligned; no material Scope B surface creep; gaps: BR-07 assigned-store enforcement, PL-031 as-of honesty, AC-13 Unavailable labelling, latent equal-split HO hook in calculations; browser QA not run; remains Acceptance Pending (not PO Accepted) |
 
 ---
 

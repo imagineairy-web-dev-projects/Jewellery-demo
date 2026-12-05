@@ -105,8 +105,35 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
+  // Ensure Reports (Performance & P&L) is a consistent dropdown across all pages
+  const reportsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => {
+    const sp = a.querySelector('span');
+    return sp && sp.textContent.trim() === 'Reports';
+  });
+  if (reportsLink && reportsLink.parentElement && !reportsLink.parentElement.querySelector('.submenu')) {
+    if (!reportsLink.querySelector('.chevron-icon')) {
+      const chev = document.createElement('i');
+      chev.setAttribute('data-lucide', 'chevron-down');
+      chev.className = 'chevron-icon';
+      reportsLink.appendChild(chev);
+    }
+    const rSub = document.createElement('ul');
+    rSub.className = 'submenu';
+    rSub.innerHTML = `
+      <li><a href="performance.html?tab=overview" class="submenu-item">Multi-Store Overview</a></li>
+      <li><a href="performance.html?tab=store-pnl" class="submenu-item">Store-wise P&amp;L</a></li>
+      <li><a href="performance.html?tab=consolidated-pnl" class="submenu-item">Consolidated P&amp;L</a></li>
+      <li><a href="performance.html?tab=comparison" class="submenu-item">Store Comparison</a></li>
+      <li><a href="performance.html?tab=store-sales" class="submenu-item">Store-wise Sales</a></li>
+      <li><a href="performance.html?tab=store-inventory" class="submenu-item">Store-wise Inventory</a></li>
+      <li><a href="performance.html?tab=history" class="submenu-item">Store Tx History</a></li>
+    `;
+    reportsLink.parentElement.appendChild(rSub);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });
@@ -115,6 +142,12 @@ function injectCatalogueNavLink() {
       accountsLink.parentElement.classList.add('active-group');
       const tabParam = new URLSearchParams(window.location.search).get('tab') || 'overview';
       const subItem = accountsLink.parentElement.querySelector(`a[href="payments.html?tab=${tabParam}"]`);
+      if (subItem) subItem.classList.add('active');
+    } else if (currentFile === 'performance.html' && reportsLink) {
+      reportsLink.classList.add('active-parent');
+      reportsLink.parentElement.classList.add('active-group');
+      const tabParam = new URLSearchParams(window.location.search).get('tab') || 'overview';
+      const subItem = reportsLink.parentElement.querySelector(`a[href="performance.html?tab=${tabParam}"]`);
       if (subItem) subItem.classList.add('active');
     } else {
       const activeLink = navUl.querySelector(`a[href="${currentFile}"]`);

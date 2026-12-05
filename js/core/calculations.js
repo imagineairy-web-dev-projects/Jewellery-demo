@@ -245,14 +245,17 @@
     }).length || 1;
 
     const storeSales = (state.sales || []).filter(function (s) {
+      const compDate = s.completedAt ? String(s.completedAt).slice(0, 10) : s.date;
       return s.locationId === locationId &&
         s.status === 'Completed' &&
-        inDateRange(s.date, opts.fromDate, opts.toDate);
+        inDateRange(compDate, opts.fromDate, opts.toDate);
     });
 
     const storeReturns = (state.salesReturns || []).filter(function (r) {
+      const compDate = r.completedAt ? String(r.completedAt).slice(0, 10) : r.date;
       return r.locationId === locationId &&
-        inDateRange(r.date, opts.fromDate, opts.toDate);
+        (!r.status || r.status === 'Completed') &&
+        inDateRange(compDate, opts.fromDate, opts.toDate);
     });
 
     let grossSales = 0;
@@ -284,7 +287,7 @@
     const netSales = round2(grossSales - discounts - returnsNet);
     const netCogs = round2(Math.max(0, cogs - returnedCogs));
     const grossProfit = round2(netSales - netCogs);
-    const grossMarginPct = netSales > 0 ? round2((grossProfit / netSales) * 100) : 0;
+    const grossMarginPct = netSales !== 0 ? round2((grossProfit / netSales) * 100) : null;
 
     const expSummary = calculateExpensesSummary(state, {
       locationId: locationId,
@@ -293,7 +296,7 @@
     });
 
     let allocatedHoExpenses = 0;
-    if (opts.allocateHoExpenses) {
+    if (opts.allocateHoExpenses && opts.explicitAllocationBasis) {
       const hoSummary = calculateExpensesSummary(state, {
         locationId: 'HEAD_OFFICE',
         fromDate: opts.fromDate,
@@ -301,6 +304,15 @@
       });
       allocatedHoExpenses = round2(hoSummary.headOfficeExpenses / storeCount);
     }
+
+    // Provisional CM-08 write-off / damaged disposition loss (CJ-21 Open)
+    const writeOffLoss = round2((state.damagedDispositions || [])
+      .filter(function (d) {
+        return d.locationId === locationId &&
+          d.status === 'Posted' &&
+          inDateRange(d.date, opts.fromDate, opts.toDate);
+      })
+      .reduce(function (sum, d) { return sum + Number(d.costValue || 0); }, 0));
 
     const operatingProfit = round2(grossProfit - expSummary.storeExpenses - allocatedHoExpenses);
     const invoiceCount = storeSales.length;
@@ -321,6 +333,7 @@
       grossMarginPct: grossMarginPct,
       storeExpenses: expSummary.storeExpenses,
       allocatedHoExpenses: allocatedHoExpenses,
+      writeOffLoss: writeOffLoss,
       operatingProfit: operatingProfit
     };
   }
@@ -372,7 +385,7 @@
       totals.storeExpenses = round2(totals.storeExpenses + b.storeExpenses);
     }
 
-    totals.grossMarginPct = totals.netSales > 0 ? round2((totals.grossProfit / totals.netSales) * 100) : 0;
+    totals.grossMarginPct = totals.netSales !== 0 ? round2((totals.grossProfit / totals.netSales) * 100) : null;
     totals.avgTransactionValue = totals.invoiceCount > 0 ? round2(totals.netSales / totals.invoiceCount) : 0;
     totals.operatingProfit = round2(totals.grossProfit - totals.storeExpenses - totals.headOfficeExpenses);
 
