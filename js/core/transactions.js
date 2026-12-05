@@ -1618,7 +1618,7 @@
       taxRate
     );
 
-    const maxDiscPct = Number(state.config.maxDiscountPct || 15);
+    const maxDiscPct = getDiscountPolicy().normalDiscountLimitPct;
     let discountApproval = null;
     if (totals.grossSales > 0) {
       const actualPct = (totals.discountAmount / totals.grossSales) * 100;
@@ -2902,6 +2902,13 @@
     if (isNaN(landedCost) || landedCost < 0) return fail('Landed cost must be 0 or greater.');
     if (isNaN(sellingPrice) || sellingPrice < 0) return fail('Selling price must be 0 or greater.');
 
+    const roundedSell = BOP.calculations.round2(sellingPrice);
+    const oldSell = BOP.calculations.round2(Number(existing.sellingPrice || 0));
+    const sellPriceChanged = roundedSell !== oldSell;
+    if (sellPriceChanged && (existing.status !== 'Active' || status !== 'Active')) {
+      return fail('Selling price changes must go through CM-11 for Active SKUs only (PRC-004 / PRC-017).');
+    }
+
     if (updates.individualTracking !== undefined && Boolean(updates.individualTracking) && !existing.individualTracking) {
       const stockSummary = BOP.calculations.getStockSummary(state, { sku: existing.sku });
       if (stockSummary.totalOrg > 0) {
@@ -2928,7 +2935,23 @@
       target.variant = updates.variant !== undefined ? String(updates.variant).trim() : target.variant;
       target.purchaseCost = BOP.calculations.round2(purchaseCost);
       target.landedCost = BOP.calculations.round2(landedCost);
-      target.sellingPrice = BOP.calculations.round2(sellingPrice);
+      target.sellingPrice = roundedSell;
+      if (sellPriceChanged) {
+        if (!Array.isArray(draft.priceHistory)) draft.priceHistory = [];
+        draft.priceHistory.unshift({
+          id: nextDraftRef(draft, 'PH-2026', 'PH-2026', 4),
+          kind: 'SKU_PRICE',
+          productId: target.id,
+          sku: target.sku,
+          productName: target.name,
+          oldPrice: oldSell,
+          newPrice: roundedSell,
+          reason: 'CM-02 reference edit routed as CM-11 publish (PRC-004)',
+          changedAt: todayISO(),
+          changedBy: (updates && updates.actorName) || 'CM-02 / CM-11 Publish',
+          approverBy: 'CM-11 Policy Alignment'
+        });
+      }
       target.image = updates.image !== undefined ? String(updates.image).trim() : target.image;
       target.status = status;
       if (updates.individualTracking !== undefined) {
@@ -4222,6 +4245,448 @@
     return res;
   }
 
+  // =========================================================================
+  // CM-11 — PRICING & DISCOUNTS
+  // =========================================================================
+
+  function resolvePricingActor(state, input) {
+    const users = state.users || [];
+    const activeUserId = (input && input.actorUserId) || (state.session && state.session.activeUserId) || 'USR-001';
+    const activeUser = users.find(function (u) { return u.id === activeUserId; }) || null;
+    const roleCode = (input && input.actorRoleId) || (activeUser && activeUser.roleCode) || 'BR-01';
+    const actorName = (input && input.actorName) || (activeUser && activeUser.name) || roleCode;
+    return {
+      userId: activeUser ? activeUser.id : activeUserId,
+      roleCode: roleCode,
+      name: actorName
+    };
+  }
+
+  function canAccessPricingPolicyOps(actorRoleId) {
+    return actorRoleId !== 'BR-06';
+  }
+
+  function validateNoForbiddenPricingFields(input) {
+    if (!input) return ok(true);
+    if (input.metalRate !== undefined || input.purity !== undefined || input.makingCharge !== undefined || input.oldGoldRate !== undefined) {
+      return fail('Metal-rate, purity, making-charge, and old-gold valuation fields are forbidden in CM-11 (PRC-001 / PRCV-004 / PRCV-005).');
+    }
+    if (input.purchaseCost !== undefined || input.landedCost !== undefined || input.inventoryCost !== undefined) {
+      return fail('Inventory cost / valuation cannot be edited in CM-11 (read-only margin context only) (PRC-012 / PRCV-008).');
+    }
+    if (input.wholesalePrice !== undefined || input.tradePriceTier !== undefined) {
+      return fail('Wholesale / trade-pricing engines are out of Scope A while CJ-37a is Open (PRC-015 / PRCV-009).');
+    }
+    return ok(true);
+  }
+
+  /**
+   * CM-11 (PRC-004 / PRC-012): Read current governed working selling price + read-only margin context.
+   */
+  function getWorkingSellingPrice(skuOrProductId) {
+    const state = BOP.getState();
+    const prod = (state.products || []).find(function (p) {
+      return p.sku === skuOrProductId || p.id === skuOrProductId;
+    });
+    if (!prod) return null;
+
+    const sellingPrice = BOP.calculations.round2(Number(prod.sellingPrice || 0));
+    const costRef = prod.landedCost !== undefined && prod.landedCost !== null
+      ? Number(prod.landedCost)
+      : (prod.purchaseCost !== undefined && prod.purchaseCost !== null ? Number(prod.purchaseCost) : null);
+
+    let marginAmount = null;
+    let marginPct = null;
+    if (costRef !== null && !isNaN(costRef)) {
+      marginAmount = BOP.calculations.round2(sellingPrice - costRef);
+      marginPct = sellingPrice > 0 ? BOP.calculations.round2((marginAmount / sellingPrice) * 100) : null;
+    }
+
+    return {
+      productId: prod.id,
+      sku: prod.sku,
+      name: prod.name,
+      category: prod.category,
+      status: prod.status,
+      sellingPrice: sellingPrice,
+      costContext: costRef,
+      marginAmount: marginAmount,
+      marginPct: marginPct
+    };
+  }
+
+  /**
+   * CM-11 (PRC-020): Read current discount policy / demo thresholds (SSoT for CM-10).
+   */
+  function getDiscountPolicy() {
+    const state = BOP.getState();
+    const pol = state.pricingPolicy || {};
+    const limitPct = pol.normalDiscountLimitPct !== undefined
+      ? Number(pol.normalDiscountLimitPct)
+      : Number((state.config && state.config.maxDiscountPct) || 15);
+    return {
+      normalDiscountLimitPct: limitPct,
+      beyondLimitRule: pol.beyondLimitRule || 'Discounts exceeding demo limit require independent approval (BR-04 / BR-03 / BR-01) at sale (SR-030).',
+      demoLabel: pol.demoLabel || 'Demo Threshold — CJ-25 / CJ-41 Open (not closed production law)',
+      isDemoThreshold: true,
+      updatedAt: pol.updatedAt || null,
+      updatedBy: pol.updatedBy || 'System Default'
+    };
+  }
+
+  /**
+   * CM-11 (§11.1): Change Selling Price (BR-01 direct Publish; BR-03/BR-04 must propose).
+   * Aligns CM-02 selling-price reference equal to CM-11 Current & writes Price History.
+   */
+  function changeSellingPrice(input) {
+    const state = BOP.getState();
+    const actor = resolvePricingActor(state, input);
+    if (actor.roleCode === 'BR-06') {
+      return fail('Role BR-06 (Procurement Executive) has None access for CM-11 price policy Ops.');
+    }
+    if (actor.roleCode === 'BR-03' || actor.roleCode === 'BR-04') {
+      return fail('Role ' + actor.roleCode + ' must submit a proposal (proposePriceChange) for BR-01 approval (WF-CM11-03 / CJ-46).');
+    }
+    if (actor.roleCode !== 'BR-01') {
+      return fail('Role ' + actor.roleCode + ' is View-only on CM-11 selling price Ops (BR-01 Ops/Approve required).');
+    }
+
+    const forb = validateNoForbiddenPricingFields(input);
+    if (!forb.ok) return forb;
+
+    const skuOrId = input && (input.sku || input.productId);
+    if (!skuOrId) return fail('Product SKU is required (PRCV-001).');
+    const prod = (state.products || []).find(function (p) { return p.sku === skuOrId || p.id === skuOrId; });
+    if (!prod) return fail('Product SKU not found in CM-02 catalogue: ' + skuOrId + ' (PRCV-001).');
+    if (prod.status !== 'Active') {
+      return fail('New selling-price Ops rejected: SKU "' + prod.sku + '" is Inactive (PRC-017 / PRCV-001a).');
+    }
+
+    const newPrice = input && input.newPrice !== undefined && input.newPrice !== '' ? Number(input.newPrice) : NaN;
+    if (isNaN(newPrice) || newPrice < 0) {
+      return fail('Selling price must be 0 or greater (PRC-005 / PRCV-002).');
+    }
+
+    const roundedPrice = BOP.calculations.round2(newPrice);
+    const oldPrice = BOP.calculations.round2(Number(prod.sellingPrice || 0));
+    const now = todayISO();
+    let historyEntry = null;
+
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.priceHistory)) draft.priceHistory = [];
+      const target = draft.products.find(function (p) { return p.id === prod.id; });
+      target.sellingPrice = roundedPrice;
+
+      const histId = nextDraftRef(draft, 'PH-2026', 'PH-2026', 4);
+      historyEntry = {
+        id: histId,
+        kind: 'SKU_PRICE',
+        productId: target.id,
+        sku: target.sku,
+        productName: target.name,
+        oldPrice: oldPrice,
+        newPrice: roundedPrice,
+        reason: input.reason ? String(input.reason).trim() : '',
+        changedAt: now,
+        changedBy: actor.name + ' (' + actor.roleCode + ')',
+        approverBy: input.approverBy || (actor.name + ' (' + actor.roleCode + ')')
+      };
+      draft.priceHistory.unshift(historyEntry);
+
+      addActivity(draft, {
+        type: 'Pricing',
+        reference: target.sku,
+        date: now,
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: 'Published',
+        summary: 'Published selling price for ' + target.sku + ': ' + BOP.calculations.formatCurrency(oldPrice) + ' → ' + BOP.calculations.formatCurrency(roundedPrice)
+      });
+    });
+
+    return ok({
+      sku: prod.sku,
+      oldPrice: oldPrice,
+      newPrice: roundedPrice,
+      historyEntry: historyEntry
+    });
+  }
+
+  /**
+   * CM-11 (§11.3): Propose Selling Price Change (BR-03 / BR-04 / BR-01).
+   */
+  function proposePriceChange(input) {
+    const state = BOP.getState();
+    const actor = resolvePricingActor(state, input);
+    if (actor.roleCode === 'BR-06') {
+      return fail('Role BR-06 has None access for CM-11 price policy Ops.');
+    }
+    if (['BR-01', 'BR-03', 'BR-04'].indexOf(actor.roleCode) === -1) {
+      return fail('Role ' + actor.roleCode + ' cannot propose selling-price changes (BR-03 / BR-04 / BR-01 required).');
+    }
+
+    const forb = validateNoForbiddenPricingFields(input);
+    if (!forb.ok) return forb;
+
+    const skuOrId = input && (input.sku || input.productId);
+    if (!skuOrId) return fail('Product SKU is required (PRCV-001).');
+    const prod = (state.products || []).find(function (p) { return p.sku === skuOrId || p.id === skuOrId; });
+    if (!prod) return fail('Product SKU not found in CM-02 catalogue (PRCV-001).');
+    if (prod.status !== 'Active') {
+      return fail('New selling-price proposal rejected: SKU "' + prod.sku + '" is Inactive (PRC-017 / PRCV-001a).');
+    }
+
+    const newPrice = input && input.newPrice !== undefined && input.newPrice !== '' ? Number(input.newPrice) : NaN;
+    if (isNaN(newPrice) || newPrice < 0) {
+      return fail('Selling price must be 0 or greater (PRCV-002).');
+    }
+
+    let created = null;
+    const now = todayISO();
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.priceProposals)) draft.priceProposals = [];
+      const propId = nextDraftRef(draft, 'PRP-2026', 'PRP-2026', 4);
+      created = {
+        id: propId,
+        kind: 'SKU_PRICE',
+        productId: prod.id,
+        sku: prod.sku,
+        productName: prod.name,
+        oldPrice: BOP.calculations.round2(Number(prod.sellingPrice || 0)),
+        newPrice: BOP.calculations.round2(newPrice),
+        reason: input.reason ? String(input.reason).trim() : '',
+        status: 'Pending',
+        proposedAt: now,
+        proposedByUserId: actor.userId,
+        proposedByRole: actor.roleCode,
+        proposedByName: actor.name
+      };
+      draft.priceProposals.unshift(created);
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-11 (§11.2 / PRC-020): Maintain Discount Policy / Demo Thresholds (BR-01 direct; BR-03/BR-04 propose).
+   */
+  function maintainDiscountPolicy(input) {
+    const state = BOP.getState();
+    const actor = resolvePricingActor(state, input);
+    if (actor.roleCode === 'BR-06') {
+      return fail('Role BR-06 has None access for CM-11 discount policy Ops.');
+    }
+    if (actor.roleCode === 'BR-03' || actor.roleCode === 'BR-04') {
+      return fail('Role ' + actor.roleCode + ' must submit a policy proposal (proposeDiscountPolicyChange) for BR-01 approval.');
+    }
+    if (actor.roleCode !== 'BR-01') {
+      return fail('Role ' + actor.roleCode + ' is View-only on CM-11 discount policy Ops (BR-01 required).');
+    }
+
+    const forb = validateNoForbiddenPricingFields(input);
+    if (!forb.ok) return forb;
+
+    const limitPct = input && input.normalDiscountLimitPct !== undefined && input.normalDiscountLimitPct !== ''
+      ? Number(input.normalDiscountLimitPct)
+      : NaN;
+    if (isNaN(limitPct) || limitPct < 0 || limitPct > 100) {
+      return fail('Demo normal discount limit (%) must be between 0 and 100.');
+    }
+    const beyondLimitRule = input && input.beyondLimitRule ? String(input.beyondLimitRule).trim() : '';
+    if (!beyondLimitRule || !/appr|approv/i.test(beyondLimitRule)) {
+      return fail('Discount policy must state that beyond-limit discounts require approval (PRCV-003).');
+    }
+
+    const prevPolicy = getDiscountPolicy();
+    const now = todayISO();
+    let saved = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.priceHistory)) draft.priceHistory = [];
+      draft.pricingPolicy = {
+        normalDiscountLimitPct: BOP.calculations.round2(limitPct),
+        beyondLimitRule: beyondLimitRule,
+        demoLabel: 'Demo Threshold — CJ-25 / CJ-41 Open (not closed production law)',
+        updatedAt: now,
+        updatedBy: actor.name + ' (' + actor.roleCode + ')'
+      };
+      if (!draft.config) draft.config = {};
+      draft.config.maxDiscountPct = BOP.calculations.round2(limitPct);
+
+      draft.priceHistory.unshift({
+        id: nextDraftRef(draft, 'PH-2026', 'PH-2026', 4),
+        kind: 'DISCOUNT_POLICY',
+        sku: 'DISCOUNT-POLICY',
+        productName: 'Demo Discount Limit (%)',
+        oldPrice: prevPolicy.normalDiscountLimitPct,
+        newPrice: BOP.calculations.round2(limitPct),
+        reason: beyondLimitRule,
+        changedAt: now,
+        changedBy: actor.name + ' (' + actor.roleCode + ')',
+        approverBy: input.approverBy || (actor.name + ' (' + actor.roleCode + ')')
+      });
+
+      addActivity(draft, {
+        type: 'Pricing',
+        reference: 'DISCOUNT-POLICY',
+        date: now,
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: 'Published',
+        summary: 'Updated demo discount limit: ' + prevPolicy.normalDiscountLimitPct + '% → ' + BOP.calculations.round2(limitPct) + '% (CJ-25/41 Open)'
+      });
+      saved = draft.pricingPolicy;
+    });
+
+    return ok(saved);
+  }
+
+  /**
+   * CM-11 (§11.3): Propose Discount Policy Change (BR-03 / BR-04 / BR-01).
+   */
+  function proposeDiscountPolicyChange(input) {
+    const state = BOP.getState();
+    const actor = resolvePricingActor(state, input);
+    if (['BR-01', 'BR-03', 'BR-04'].indexOf(actor.roleCode) === -1) {
+      return fail('Role ' + actor.roleCode + ' cannot propose discount policy changes.');
+    }
+    const forb = validateNoForbiddenPricingFields(input);
+    if (!forb.ok) return forb;
+
+    const limitPct = input && input.normalDiscountLimitPct !== undefined && input.normalDiscountLimitPct !== ''
+      ? Number(input.normalDiscountLimitPct)
+      : NaN;
+    if (isNaN(limitPct) || limitPct < 0 || limitPct > 100) {
+      return fail('Demo normal discount limit (%) must be between 0 and 100.');
+    }
+    const beyondLimitRule = input && input.beyondLimitRule ? String(input.beyondLimitRule).trim() : '';
+    if (!beyondLimitRule || !/appr|approv/i.test(beyondLimitRule)) {
+      return fail('Discount policy must state that beyond-limit discounts require approval (PRCV-003).');
+    }
+
+    const prevPolicy = getDiscountPolicy();
+    let created = null;
+    const now = todayISO();
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.priceProposals)) draft.priceProposals = [];
+      const propId = nextDraftRef(draft, 'DPP-2026', 'DPP-2026', 4);
+      created = {
+        id: propId,
+        kind: 'DISCOUNT_POLICY',
+        sku: 'DISCOUNT-POLICY',
+        productName: 'Demo Discount Limit (%)',
+        oldLimitPct: prevPolicy.normalDiscountLimitPct,
+        newLimitPct: BOP.calculations.round2(limitPct),
+        beyondLimitRule: beyondLimitRule,
+        reason: input.reason ? String(input.reason).trim() : beyondLimitRule,
+        status: 'Pending',
+        proposedAt: now,
+        proposedByUserId: actor.userId,
+        proposedByRole: actor.roleCode,
+        proposedByName: actor.name
+      };
+      draft.priceProposals.unshift(created);
+    });
+
+    return ok(created);
+  }
+
+  /**
+   * CM-11 (§11.3): Approve / Reject Pricing or Discount Policy Proposal (BR-01 only; proposer ≠ sole approver).
+   */
+  function approvePricingProposal(proposalId, decision, options) {
+    const state = BOP.getState();
+    const actor = resolvePricingActor(state, options);
+    if (actor.roleCode !== 'BR-01') {
+      return fail('Only BR-01 (Organisation Owner) can approve or reject pricing/discount proposals (§11.3).');
+    }
+    if (decision !== 'Approved' && decision !== 'Rejected') {
+      return fail('Decision must be Approved or Rejected.');
+    }
+
+    const proposal = (state.priceProposals || []).find(function (p) { return p.id === proposalId; });
+    if (!proposal) return fail('Proposal not found: ' + proposalId);
+    if (proposal.status !== 'Pending') return fail('Proposal ' + proposalId + ' is already ' + proposal.status + '.');
+
+    if (decision === 'Approved' && proposal.proposedByUserId === actor.userId) {
+      return fail('Self-approval is blocked: proposer cannot be the sole approver (PRC-019 / PRCV-006).');
+    }
+
+    if (decision === 'Approved' && proposal.kind === 'SKU_PRICE') {
+      const prod = (state.products || []).find(function (p) { return p.id === proposal.productId || p.sku === proposal.sku; });
+      if (!prod) return fail('Product SKU not found in CM-02 catalogue (PRCV-001).');
+      if (prod.status !== 'Active') {
+        return fail('Cannot approve price proposal: SKU "' + prod.sku + '" is now Inactive (PRC-017 / PRCV-001a).');
+      }
+    }
+
+    const now = todayISO();
+    let updated = null;
+    BOP.updateState(function (draft) {
+      if (!Array.isArray(draft.priceHistory)) draft.priceHistory = [];
+      const targetProp = draft.priceProposals.find(function (p) { return p.id === proposalId; });
+      targetProp.status = decision;
+      targetProp.decidedAt = now;
+      targetProp.decidedByUserId = actor.userId;
+      targetProp.decidedByName = actor.name + ' (' + actor.roleCode + ')';
+
+      if (decision === 'Approved') {
+        if (targetProp.kind === 'SKU_PRICE') {
+          const prod = draft.products.find(function (p) { return p.id === targetProp.productId || p.sku === targetProp.sku; });
+          const oldP = BOP.calculations.round2(Number(prod.sellingPrice || 0));
+          prod.sellingPrice = targetProp.newPrice;
+          draft.priceHistory.unshift({
+            id: nextDraftRef(draft, 'PH-2026', 'PH-2026', 4),
+            kind: 'SKU_PRICE',
+            productId: prod.id,
+            sku: prod.sku,
+            productName: prod.name,
+            oldPrice: oldP,
+            newPrice: targetProp.newPrice,
+            reason: targetProp.reason,
+            changedAt: now,
+            changedBy: targetProp.proposedByName + ' (' + targetProp.proposedByRole + ')',
+            approverBy: actor.name + ' (' + actor.roleCode + ')'
+          });
+          addActivity(draft, {
+            type: 'Pricing',
+            reference: prod.sku,
+            date: now,
+            locationId: 'HEAD_OFFICE',
+            locationName: 'Head Office',
+            status: 'Published',
+            summary: 'Approved & published ' + prod.sku + ' price: ' + BOP.calculations.formatCurrency(oldP) + ' → ' + BOP.calculations.formatCurrency(targetProp.newPrice)
+          });
+        } else if (targetProp.kind === 'DISCOUNT_POLICY') {
+          const prevLimit = getDiscountPolicy().normalDiscountLimitPct;
+          draft.pricingPolicy = {
+            normalDiscountLimitPct: targetProp.newLimitPct,
+            beyondLimitRule: targetProp.beyondLimitRule,
+            demoLabel: 'Demo Threshold — CJ-25 / CJ-41 Open (not closed production law)',
+            updatedAt: now,
+            updatedBy: actor.name + ' (' + actor.roleCode + ')'
+          };
+          if (!draft.config) draft.config = {};
+          draft.config.maxDiscountPct = targetProp.newLimitPct;
+          draft.priceHistory.unshift({
+            id: nextDraftRef(draft, 'PH-2026', 'PH-2026', 4),
+            kind: 'DISCOUNT_POLICY',
+            sku: 'DISCOUNT-POLICY',
+            productName: 'Demo Discount Limit (%)',
+            oldPrice: prevLimit,
+            newPrice: targetProp.newLimitPct,
+            reason: targetProp.beyondLimitRule,
+            changedAt: now,
+            changedBy: targetProp.proposedByName + ' (' + targetProp.proposedByRole + ')',
+            approverBy: actor.name + ' (' + actor.roleCode + ')'
+          });
+        }
+      }
+      updated = targetProp;
+    });
+
+    return ok(updated);
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -4270,6 +4735,14 @@
     recordDamagedDisposition: recordDamagedDisposition,
     CM08_ADJUSTMENT_REASONS: CM08_ADJUSTMENT_REASONS,
     canViewSales: canViewSales,
+    canAccessPricingPolicyOps: canAccessPricingPolicyOps,
+    getWorkingSellingPrice: getWorkingSellingPrice,
+    getDiscountPolicy: getDiscountPolicy,
+    changeSellingPrice: changeSellingPrice,
+    proposePriceChange: proposePriceChange,
+    maintainDiscountPolicy: maintainDiscountPolicy,
+    proposeDiscountPolicyChange: proposeDiscountPolicyChange,
+    approvePricingProposal: approvePricingProposal,
     completeSale: completeSale,
     saveEstimate: saveEstimate,
     holdSale: holdSale,

@@ -427,12 +427,17 @@
         document.getElementById('modal-grand-total-val').textContent = BOP.ui.formatCurrency(totals.grandTotal);
 
         const state = BOP.getState();
-        const maxDiscPct = Number((state.config && state.config.maxDiscountPct) || 15);
+        const policy = BOP.transactions.getDiscountPolicy ? BOP.transactions.getDiscountPolicy() : { normalDiscountLimitPct: Number((state.config && state.config.maxDiscountPct) || 15) };
+        const maxDiscPct = Number(policy.normalDiscountLimitPct);
         const actualPct = totals.grossSales > 0 ? (totals.discountAmount / totals.grossSales) * 100 : 0;
         const apprBox = document.getElementById('checkout-approval-box');
         const apprSel = document.getElementById('checkout-approver-select');
         if (apprBox && apprSel) {
           if (actualPct > maxDiscPct + 0.01) {
+            const titleEl = apprBox.querySelector('div');
+            if (titleEl) {
+              titleEl.textContent = `Discount exceeds CM-11 demo limit (${maxDiscPct}% — CJ-25/41 Open): Independent Approver Required (SR-030)`;
+            }
             apprBox.style.display = 'block';
             const activeUid = state.session && state.session.activeUserId;
             apprSel.innerHTML = '<option value="">Select independent approver (BR-04 / BR-03 / BR-01)...</option>';

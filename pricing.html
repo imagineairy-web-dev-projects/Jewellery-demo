@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing &amp; Discounts (CM-11) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="#" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
+            </ul>
+          </li>
+          <li><a href="customers.html" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="pricing.html" class="nav-item active-parent"><i data-lucide="tag"></i><span>Pricing &amp; Discounts</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="files"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Commercial Policy</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Pricing &amp; Discounts (CM-11)</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
+            <label for="cm11-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <select id="cm11-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
+          </div>
+          <div class="user-profile">
+            <div class="avatar" id="cm11-avatar">VB</div>
+            <div class="user-info">
+              <span class="user-name" id="cm11-user-name">Vikramaditya Bose</span>
+              <span class="user-role" id="cm11-user-role">Organisation Owner (BR-01)</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div id="cm11-role-banner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;font-size:13px;"></div>
+
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Pricing &amp; Discount Policy</h1>
+            <span class="status-badge completed">Product-Based (No Metal Rates)</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;">
+            <button type="button" class="btn btn-outline" id="btn-open-discount-modal">
+              <i data-lucide="percent"></i><span>Discount Policy Config</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-priced-skus">
+            <div class="kpi-info"><span class="kpi-label">Active Priced SKUs</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container"><i data-lucide="tag"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-discount-limit">
+            <div class="kpi-info"><span class="kpi-label">Demo Discount Limit (CJ-25 Open)</span><span class="kpi-value">15%</span></div>
+            <div class="kpi-icon-container blue"><i data-lucide="percent"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-pending-proposals">
+            <div class="kpi-info"><span class="kpi-label">Pending Proposals</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container"><i data-lucide="clock"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-history-count">
+            <div class="kpi-info"><span class="kpi-label">Price History Entries</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container green"><i data-lucide="history"></i></div>
+          </div>
+        </div>
+
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="pr-search-input" class="search-hero-input" placeholder="Search by SKU, Product Name, or Category...">
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="chip-btn active" data-pr-tab="PRICELIST">Price List</button>
+              <button type="button" class="chip-btn" data-pr-tab="PROPOSALS">Proposals</button>
+              <button type="button" class="chip-btn" data-pr-tab="HISTORY">Price History</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="layout-grid">
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="pr-main-table">
+                  <thead id="pr-table-head"></thead>
+                  <tbody id="pr-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="summary-column">
+            <section class="card detail-panel-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h2 class="detail-name" id="pr-detail-title" style="margin:0;">Select a Product</h2>
+                <span class="status-badge completed" id="pr-detail-status" style="display:none;">Active</span>
+              </div>
+              <div id="pr-detail-empty" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
+                Click any SKU to inspect working selling price, read-only cost/margin context (CM-05/CM-07), and price history.
+              </div>
+              <div id="pr-detail-body" style="display:none;">
+                <div class="specs-grid" style="margin-bottom:12px;">
+                  <div class="spec-tile"><span class="tile-label">Working Sell Price (CM-11=CM-02)</span><span class="tile-value" id="pr-d-sell">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Cost Context (Read-Only)</span><span class="tile-value" id="pr-d-cost">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Indicative Margin</span><span class="tile-value" id="pr-d-margin">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Demo Discount Limit</span><span class="tile-value" id="pr-d-limit">15%</span></div>
+                </div>
+                <p style="font-size:11.5px;color:#64748B;margin-bottom:12px;">
+                  Inventory cost basis is owned by CM-07 / CM-05 (read-only margin context only).
+                </p>
+                <h4 class="detail-section-title">SKU Price History</h4>
+                <div id="pr-d-history" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;margin-bottom:14px;"></div>
+                <button type="button" class="btn btn-primary btn-full-width" id="pr-btn-edit-price">Change / Propose Price</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Change / Propose Selling Price Modal -->
+  <div class="modal-overlay" id="price-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:480px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="price-modal-title">Change Selling Price</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-price-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="price-form" class="modal-body" style="padding:24px;">
+        <div id="price-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+        <div class="form-group">
+          <label>Product SKU</label>
+          <input type="text" id="pm-sku-label" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+          <label>Current Working Selling Price (₹)</label>
+          <input type="text" id="pm-old-price" class="form-control" readonly>
+        </div>
+        <div class="form-group">
+          <label for="pm-new-price">New Working Selling Price (₹) <span class="required">*</span></label>
+          <input type="number" id="pm-new-price" class="form-control" min="0" step="1" required>
+        </div>
+        <div class="form-group">
+          <label for="pm-reason">Change Reason (Optional — CJ-26)</label>
+          <input type="text" id="pm-reason" class="form-control" placeholder="e.g. Festive seasonal revision">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-price-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-price">Publish Price</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Discount Policy Configuration Modal (PRC-020 SSoT) -->
+  <div class="modal-overlay" id="discount-policy-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2>Discount Policy &amp; Configuration (Demo — CJ-25/41 Open)</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-disc-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="discount-policy-form" class="modal-body" style="padding:24px;">
+        <div id="disc-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+        <p style="font-size:12px;color:#475569;margin-bottom:12px;">
+          CM-11 owns editable demo discount thresholds consumed by CM-10 (PRC-020). Production limits remain Open (CJ-25 / CJ-41).
+        </p>
+        <div class="form-group">
+          <label for="dp-limit-pct">Demo Normal Discount Limit (%) <span class="required">*</span></label>
+          <input type="number" id="dp-limit-pct" class="form-control" min="0" max="100" step="1" required>
+        </div>
+        <div class="form-group">
+          <label for="dp-beyond-rule">Beyond-Limit Approval Rule <span class="required">*</span></label>
+          <textarea id="dp-beyond-rule" class="form-control" rows="2" required></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-disc-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-disc-policy">Save Policy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="pricing.js"></script>
+</body>
+</html>

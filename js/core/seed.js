@@ -655,6 +655,13 @@
         sodMode: 'Standard',
         cm12Integrated: false
       },
+      pricingPolicy: {
+        normalDiscountLimitPct: 15,
+        beyondLimitRule: 'Discounts exceeding demo limit require independent approval (BR-04 / BR-03 / BR-01) at sale (SR-030).',
+        demoLabel: 'Demo Threshold — CJ-25 / CJ-41 Open (not closed production law)',
+        updatedAt: '2026-12-01',
+        updatedBy: 'Vikramaditya Bose (BR-01)'
+      },
       session: {
         activeLocationId: 'LOC-ST-01',
         activeUserId: 'USR-003'
@@ -695,6 +702,8 @@
       sales: sales,
       estimates: [],
       heldSales: [],
+      priceProposals: [],
+      priceHistory: [],
       salesReturns: salesReturns,
       payments: payments,
       expenses: expenses,
