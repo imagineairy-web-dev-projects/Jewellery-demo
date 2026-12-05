@@ -1,0 +1,178 @@
+# BOP Project Control
+
+**Product:** BOP — Back Office Portal (Calcutta Jewellers programme)  
+**Document type:** Project control and delivery register  
+**Status:** Active  
+**Status vocabulary:** [STATUS-MODEL.md](./STATUS-MODEL.md)  
+**Workflow:** [WORKFLOW-AND-HANDOVER.md](./WORKFLOW-AND-HANDOVER.md)
+
+On-disk product document banners may lag PO approval history. **This control document** records approval history for tracking. Governance work does not rewrite product banners.
+
+---
+
+## A. Project Overview
+
+### Objectives
+
+- Deliver an interactive browser-based **Scope A** prototype (HTML, CSS, Vanilla JS) governed by the Master Prototype Blueprint.
+- Define **Scope B** commercial BOP ERP through CJ-C1/C2/C3 and module specifications — without expanding into production ERP infrastructure in the current prototype.
+
+### Authority
+
+| Scope | Governor |
+|-------|----------|
+| Scope A — Interactive prototype | `docs/product/blueprint/MASTER-PROTYPE-BLUEPRINT.md` |
+| Scope B — Commercial product | CJ-C1 + CJ-C2 |
+| Roles & permissions | CJ-C3 |
+| Scope separation | Prototype vs Commercial Scope Matrix |
+| Open questions | CJ Clarification Register (document approved; items may be Open) |
+| Module implementation | Approved CJ-SPEC for that module |
+
+### Responsibilities
+
+| Role | Responsibility |
+|------|----------------|
+| Product Owner (Human) | Requirements priorities, final business decisions, significant scope approval, workflow review, milestone acceptance |
+| ChatGPT | Material architecture and business-rule escalations; cross-module consistency at milestone level |
+| Cursor | Product specifications, documentation governance; **no application code** |
+| Antigravity | Implementation, integration, QA evidence, completion reports; **no independent product scope redefinition** |
+
+### Active priorities
+
+| Track | Owner | Notes |
+|-------|-------|-------|
+| CM-05 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
+| CM-01 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
+| CM-02 acceptance; CM-03/CM-04 implementation | Antigravity | Against approved specs |
+| CM-05 implementation | Antigravity | **Acceptance Pending** — Scope A impl, 52/52 automated tests & independent review complete |
+| CM-01 implementation | Antigravity | **Implementation Planned** — authorised against approved CJ-SPEC-CM-01 (freeze/block lifted) |
+| Next Cursor specification | Cursor | **TBD** — no next CM decided; later modules (CM-06+) when programme prioritises |
+
+---
+
+## B. Suite document register
+
+| Document | Control approval status | Notes |
+|----------|-------------------------|-------|
+| Master Prototype Blueprint | Approved Product Direction (Scope A governor) | On-disk: Approved Product Direction |
+| CJ-C1 Product Definition | **Product Owner Approved** | Banner may still say Ready for Approval — do not sync in this assignment |
+| CJ-C2 Commercial Module Catalogue | **Product Owner Approved** | Same |
+| CJ-C3 Roles & Permissions | **Product Owner Approved** | Same |
+| Prototype vs Commercial Scope Matrix | **Product Owner Approved** | Same |
+| CJ Clarification Register | **Document Approved** | Individual clarification rows may remain Open / Assumed |
+| CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05 | Ready for Product Owner Review | Not claimed PO-approved here |
+| CJ-SPEC-CM-02 | **Product Owner Approved** | |
+| CJ-SPEC-CM-03 | **Product Owner Approved** | |
+| CJ-SPEC-CM-04 | **Product Owner Approved** | |
+| CJ-SPEC-CM-05 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes) |
+| CJ-SPEC-CM-01 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes + targeted clarifications) |
+
+---
+
+## C. Module Implementation Register
+
+Columns are independent. **Prototype presence ≠ implementation complete ≠ accepted.**
+
+| CM | Module | Prototype presence (observation) | Spec status | Scope A impl status | Scope B spec depth | QA evidence | PO acceptance |
+|----|--------|----------------------------------|-------------|---------------------|--------------------|-------------|---------------|
+| CM-01 | Organisation & Locations | Shared foundation / seed may include org-location concepts | **Approved** | **Implementation Planned** | Approved (CJ-SPEC) | None recorded | — |
+| CM-02 | Product & Catalogue | `products.html` / `products.js`; `tests/cm02-tests.js` exist | **Approved** | In Development *(AG: acceptance track)* | Approved (CJ-SPEC) | Suite exists; **results not recorded in this control doc** | — |
+| CM-03 | Supplier Management | `suppliers.html` / `suppliers.js`; `tests/cm03-tests.js` exist | **Approved** | In Development *(AG: implementation)* | Approved (CJ-SPEC) | Suite exists; results not recorded | — |
+| CM-04 | Procurement | `purchase_orders.html` / `.js`; `tests/cm04-tests.js` exist | **Approved** | In Development *(AG: implementation)* | Approved (CJ-SPEC) | Suite exists; results not recorded | — |
+| CM-05 | Goods Receipt | `grn_list.html` / `grn_list.js` / `index.html` / `app.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm05-tests.js`: 12/12; regression: 40/40; browser not run) | Acceptance Pending |
+| CM-06 | Barcode & Tagging | `barcode.html` / `barcode.js` exist | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
+| CM-07 | Inventory Management | `inventory.html` / `inventory.js` exist | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
+| CM-08 | Stock Operations | Not separately confirmed as CM-08-owned screens | Not Started | Not Started | Not Started | None recorded | — |
+| CM-09 | Customer Management | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-10 | Sales & Billing | `sale.html` / `sale.js` exist | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
+| CM-11 | Pricing & Discounts | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-12 | Operational Finance | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-13 | Store Performance & P&L | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-14 | Reporting & Insights | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-15 | Notifications & Alerts | Not separately confirmed | Not Started | Not Started | Not Started | None recorded | — |
+| CM-16 | Admin & Configuration | Partial/simulate per Matrix; not CM-spec-driven | Not Started | N/A — Pre-spec prototype | Not Started | None recorded | — |
+
+**No module is marked Accepted** — no PO acceptance evidence recorded in this control document.
+
+---
+
+## D. Decision Register
+
+Seeded from suite governance; not a replacement for the Clarification Register.
+
+| Decision ID | Description | Status | Owner | Impacted modules | Resolution |
+|-------------|-------------|--------|-------|------------------|------------|
+| GOV-01 | Dual Scope A/B authority (Blueprint vs CJ-C1/C2) | Closed | PO / Architect | All | Documented in product README and CJ suite |
+| GOV-02 | CM-01–CM-16 commercial numbering | Closed | PO | All | CJ-C2 |
+| GOV-03 | CM-05 implementation freeze until spec approved | Closed | PO | CM-05 | Freeze applied until CJ-SPEC-CM-05 approved; **lifted 5 December 2026** upon Product Owner Approval (Workflow §5) |
+| GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; next Cursor spec TBD (CM-06+ later) |
+| GOV-05 | AG continues CM-02 acceptance + CM-03/CM-04 impl | Closed | PO | CM-02–04 | Active priority |
+| CJ-* | Individual business clarifications | See Clarification Register | PO | Varies | Many remain Open / Assumed |
+
+---
+
+## E. Dependency Register
+
+High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
+
+| From | Depends on | Nature | Notes |
+|------|------------|--------|-------|
+| CM-03 | CM-01 (commercial) | Org context | Soft for early demo |
+| CM-04 | CM-02, CM-03 | Active SKUs + suppliers | Approved specs |
+| CM-05 | CM-02, CM-03, CM-04 | Receipt posts stock; PO fulfilment | Spec **Product Owner Approved** (5 Dec 2026); impl unfrozen — Implementation Planned |
+| CM-06+ | CM-05 / CM-07 spine | Identification & inventory | Specs not started |
+| Multi-store ops | CM-01 | Locations model | CM-01 spec **Product Owner Approved** (5 Dec 2026); Scope A impl **Implementation Planned** |
+
+---
+
+## F. Issue and Risk Register
+
+| ID | Item | Severity | Owner | Status |
+|----|------|----------|-------|--------|
+| R-01 | On-disk status banners lag PO approval for CJ-C1–C3, Matrix, CM-02–04 | Low | Docs agent | Open — banner sync not authorised in governance assignment |
+| R-02 | CM-05 prototype files pre-date approved spec; impl must align to CJ-SPEC-CM-05 | Medium | AG | Closed — aligned to CJ-SPEC-CM-05 (12/12 CM-05 tests pass; browser UI check not performed) |
+| R-03 | QA suite files exist for CM-02–04 but pass/fail evidence not recorded in control doc | Medium | AG QA | Open |
+| R-04 | Open clarifications may still constrain CM-02–05 behaviour | Medium | PO / Cursor | Living register |
+
+---
+
+## G. Milestone Register
+
+| Milestone | Acceptance criteria | Test evidence | Completion | Commit |
+|-----------|---------------------|---------------|------------|--------|
+| Governance system established | Agents, skills, rules, control docs present | N/A (docs) | In progress this assignment | — |
+| CM-02 PO acceptance | Per approved CJ-SPEC-CM-02 + PO | Required before Accepted | Not complete | — |
+| CM-03/CM-04 Scope A impl | Per approved specs | Required before Accepted | Not complete | — |
+| CM-05 spec approved | PO approval of CJ-SPEC-CM-05 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
+| CM-01 spec approved | PO approval of CJ-SPEC-CM-01 | N/A (docs / chat approval) | **Complete** — 5 December 2026 | Not required |
+
+---
+
+## H. Agent Activity (significant only)
+
+| Date | Event |
+|------|-------|
+| 2026-12-05 | Governance pack authorised: Cursor agents/skills/rules; Antigravity portable playbooks; project control seeded |
+| 2026-12-05 | PO Approved CJ-SPEC-CM-05; CM-05 impl freeze lifted; Scope A = Implementation Planned (not Accepted) |
+| 2026-12-05 | Next Cursor specification: CM-01 Organisation & Locations |
+| 2026-12-05 | CJ-SPEC-CM-01 drafted (Specification In Progress / not PO Approved); control + product README linked |
+| 2026-12-05 | CJ-SPEC-CM-01 Spec Reviewer Minors closed → Specification Review / Ready for PO Review (not PO Approved) |
+| 2026-12-05 | CJ-SPEC-CM-01 targeted PO clarifications (LOC-023/024, LOCV-010, fictional seed names); Spec Reviewer Pass with notes → Ready for PO Review (not PO Approved); CM-01 impl not authorised |
+| 2026-12-05 | PO Approved CJ-SPEC-CM-01 (explicit “Approved”); Scope A = Implementation Planned (not Accepted); next Cursor spec TBD |
+| — | CM-02 acceptance + CM-03/CM-04 impl: Antigravity active |
+| 2026-12-05 | CM-05 end-to-end Scope A delivery complete: `js/core/transactions.js`, `app.js`, `grn_list.html`, `grn_list.js`, `tests/cm05-tests.js`; 52/52 automated tests pass; independent review findings fixed; Acceptance Pending |
+
+---
+
+## I. Index of governance files
+
+| File | Role |
+|------|------|
+| [STATUS-MODEL.md](./STATUS-MODEL.md) | Status vocabulary |
+| [WORKFLOW-AND-HANDOVER.md](./WORKFLOW-AND-HANDOVER.md) | Process |
+| [REPORTING-TEMPLATES.md](./REPORTING-TEMPLATES.md) | Report formats |
+| [antigravity/README.md](./antigravity/README.md) | AG portable pack |
+| `AGENTS.md` (repo root) | Cursor entry index |
+| `.cursor/rules/` | Project rules |
+| `.cursor/agents/` | Cursor subagents |
+| `.cursor/skills/` | Cursor skills |

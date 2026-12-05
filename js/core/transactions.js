@@ -107,10 +107,41 @@
   }
 
   /**
+   * Shared helper: Compute previously completed received qty for a PO line SKU.
+   */
+  function getPoLineCompletedQty(state, po, sku) {
+    let sum = 0;
+    const grns = state.grns || [];
+    for (let i = 0; i < grns.length; i++) {
+      const g = grns[i];
+      if (g.status === 'Completed' && (g.poId === po.id || g.poNumber === po.poNumber)) {
+        const match = (g.items || []).find(function (it) { return it.sku === sku; });
+        if (match) sum += Number(match.qty || 0);
+      }
+    }
+    return sum;
+  }
+
+  /**
    * Shared helper: Validate GRN rules for PO-linked vs Direct GRN.
    */
-  function validateGrnPreconditions(state, payload) {
+  function validateGrnPreconditions(state, payload, existingGrn) {
+    const locationId = payload.locationId || (existingGrn && existingGrn.locationId) || 'LOC-WH-01';
+    const loc = (state.locations || []).find(function (l) { return l.id === locationId; });
+    if (!loc) {
+      return fail('Invalid receiving location: ' + locationId);
+    }
+
     const isPoLinked = Boolean(payload.poId || payload.poNumber);
+    const nextMode = isPoLinked ? 'PO_LINKED' : 'DIRECT';
+
+    if (existingGrn && Array.isArray(existingGrn.items) && existingGrn.items.length > 0) {
+      const prevMode = existingGrn.receiptMode || ((existingGrn.poId || existingGrn.poNumber) ? 'PO_LINKED' : 'DIRECT');
+      if (prevMode !== nextMode) {
+        return fail('Cannot switch GRN receipt mode (' + prevMode + ' -> ' + nextMode + ') after lines exist.');
+      }
+    }
+
     if (isPoLinked) {
       const po = (state.purchaseOrders || []).find(function (p) {
         return p.id === payload.poId || p.poNumber === payload.poNumber;
@@ -119,26 +150,101 @@
       if (po.status !== 'Open' && po.status !== 'Partial') {
         return fail('Cannot receive against PO ' + po.poNumber + ' with status "' + po.status + '".');
       }
+      if (payload.supplierId && po.supplierId && payload.supplierId !== po.supplierId) {
+        return fail('PO-linked GRN supplier must match PO ' + po.poNumber + '.');
+      }
+
+      const items = payload.items || [];
+      let hasOverReceipt = false;
+      for (let i = 0; i < items.length; i++) {
+        const line = items[i];
+        const poLine = (po.items || []).find(function (pl) { return pl.sku === line.sku; });
+        if (!poLine) {
+          return fail('SKU ' + line.sku + ' is not on PO ' + po.poNumber + '.');
+        }
+        const prevRec = getPoLineCompletedQty(state, po, line.sku);
+        const outstanding = Math.max(0, Number(poLine.orderedQty || 0) - prevRec);
+        if (Number(line.qty || 0) > outstanding) {
+          hasOverReceipt = true;
+          if (state.config && state.config.blockOverReceipt === true && !payload.allowOverReceiptOverride) {
+            return fail('Over-receipt blocked for ' + line.sku + ': received ' + line.qty + ' exceeds outstanding ' + outstanding + '.');
+          }
+        }
+      }
       // PO-linked GRNs remain permitted even if supplier or product later became Inactive (SR-008, PR-004).
-      return ok(po);
+      return ok({ po: po, receiptMode: 'PO_LINKED', overReceiptWarning: hasOverReceipt });
     }
 
     // Direct GRN (no PO): requires Active supplier & Active SKUs
-    if (payload.supplierId) {
-      const sup = (state.suppliers || []).find(function (s) { return s.id === payload.supplierId; });
-      if (sup && sup.status !== 'Active') {
-        return fail('Inactive supplier "' + sup.name + '" cannot be used on a new direct GRN.');
-      }
+    if (!payload.supplierId) {
+      return fail('Supplier is required for a Direct GRN.');
     }
+    const sup = (state.suppliers || []).find(function (s) { return s.id === payload.supplierId; });
+    if (!sup) {
+      return fail('Supplier not found: ' + payload.supplierId);
+    }
+    if (sup.status !== 'Active') {
+      return fail('Inactive supplier "' + sup.name + '" cannot be used on a new direct GRN.');
+    }
+
     for (let i = 0; i < payload.items.length; i++) {
       const prod = (state.products || []).find(function (p) {
         return p.sku === payload.items[i].sku || p.id === payload.items[i].productId;
       });
-      if (prod && prod.status !== 'Active') {
+      if (!prod) {
+        return fail('Product not found: ' + (payload.items[i].sku || payload.items[i].productId));
+      }
+      if (prod.status !== 'Active') {
         return fail('Inactive product ' + prod.sku + ' cannot be added to a new direct GRN.');
       }
     }
-    return ok(null);
+    return ok({ po: null, receiptMode: 'DIRECT', overReceiptWarning: false });
+  }
+
+  /**
+   * Shared helper: Validate GRN line quantities, costs, inspection split, and piece tracking for Complete.
+   */
+  function validateGrnLinesForComplete(state, items) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return fail('Cannot complete GRN without at least one product line.');
+    }
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const qty = Number(item.qty || 0);
+      const unitCost = Number(item.unitCost !== undefined ? item.unitCost : item.rate || 0);
+      if (qty <= 0) {
+        return fail('All GRN items must have a received quantity greater than 0.');
+      }
+      if (unitCost < 0) {
+        return fail('Receipt unit cost cannot be negative for ' + item.sku + '.');
+      }
+
+      const hasSplit = item.qtyAccepted !== undefined || item.qtyDamaged !== undefined || item.qtyHeld !== undefined;
+      if (hasSplit) {
+        const acc = Number(item.qtyAccepted || 0);
+        const dmg = Number(item.qtyDamaged || 0);
+        const hld = Number(item.qtyHeld || 0);
+        if (acc < 0 || dmg < 0 || hld < 0) {
+          return fail('Accepted, damaged, and held quantities cannot be negative for ' + item.sku + '.');
+        }
+        if (acc + dmg + hld !== qty) {
+          return fail('Accepted (' + acc + ') + Damaged (' + dmg + ') + Held (' + hld + ') must equal Received (' + qty + ') for ' + item.sku + '.');
+        }
+      }
+
+      const prod = (state.products || []).find(function (p) {
+        return p.sku === item.sku || p.id === item.productId;
+      });
+      if (prod && prod.individualTracking === true) {
+        const ids = Array.isArray(item.unitIdentities)
+          ? item.unitIdentities.map(function (u) { return String(u || '').trim(); }).filter(Boolean)
+          : [];
+        if (ids.length !== qty) {
+          return fail('Individual-piece tracking is On for ' + item.sku + ': ' + qty + ' unit identity/identities required before Complete.');
+        }
+      }
+    }
+    return ok(true);
   }
 
   /**
@@ -149,7 +255,12 @@
     if (!input || !Array.isArray(input.items) || input.items.length === 0) {
       return fail('At least one product line is required to save a draft GRN.');
     }
-    const precheck = validateGrnPreconditions(state, input);
+    const existingRead = input.id ? (state.grns || []).find(function (g) { return g.id === input.id; }) : null;
+    if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled')) {
+      return fail(existingRead.status + ' GRNs cannot be edited as draft.');
+    }
+
+    const precheck = validateGrnPreconditions(state, input, existingRead);
     if (!precheck.ok) return precheck;
 
     const locationId = input.locationId || 'LOC-WH-01';
@@ -160,19 +271,24 @@
     let savedGrn = null;
     BOP.updateState(function (draft) {
       const existing = input.id ? draft.grns.find(function (g) { return g.id === input.id; }) : null;
-      if (existing && existing.status === 'Completed') {
-        throw new Error('Completed GRNs cannot be edited as draft.');
+      if (existing && (existing.status === 'Completed' || existing.status === 'Cancelled')) {
+        throw new Error(existing.status + ' GRNs cannot be edited as draft.');
       }
 
       if (existing) {
         existing.date = input.date || existing.date;
+        existing.receiptMode = precheck.data.receiptMode;
+        existing.poId = input.poId !== undefined ? input.poId : existing.poId;
+        existing.poNumber = input.poNumber !== undefined ? input.poNumber : existing.poNumber;
         existing.supplierId = input.supplierId || existing.supplierId;
         existing.supplierName = supplier ? supplier.name : (input.supplierName || existing.supplierName);
-        existing.invoiceNo = input.invoiceNo || '';
+        existing.invoiceNo = input.invoiceNo !== undefined ? input.invoiceNo : existing.invoiceNo;
         existing.invoiceDate = input.invoiceDate || todayISO();
         existing.locationId = locationId;
         existing.locationName = getLocationName(draft, locationId);
         existing.employee = input.employee || existing.employee;
+        existing.notes = input.notes !== undefined ? input.notes : (existing.notes || '');
+        existing.overReceiptWarning = precheck.data.overReceiptWarning;
         existing.items = calc.items;
         existing.subtotal = calc.subtotal;
         existing.additionalCosts = calc.additionalCosts;
@@ -185,6 +301,7 @@
         savedGrn = {
           id: grnNumber,
           grnNumber: grnNumber,
+          receiptMode: precheck.data.receiptMode,
           date: input.date || todayISO(),
           poId: input.poId || null,
           poNumber: input.poNumber || null,
@@ -195,6 +312,8 @@
           locationId: locationId,
           locationName: getLocationName(draft, locationId),
           employee: input.employee || 'Demo User',
+          notes: input.notes || '',
+          overReceiptWarning: precheck.data.overReceiptWarning,
           status: 'Draft',
           items: calc.items,
           subtotal: calc.subtotal,
@@ -202,7 +321,8 @@
           taxRate: calc.taxRate,
           taxAmount: calc.taxAmount,
           totalAmount: calc.totalAmount,
-          completedAt: null
+          completedAt: null,
+          cancelledAt: null
         };
         draft.grns.unshift(savedGrn);
       }
@@ -225,43 +345,47 @@
    * Complete a GRN (either by ID of an existing Draft GRN, or from a new GRN payload).
    * Guarantees inventory is updated exactly once.
    */
-  function completeGRN(inputOrId) {
+  function completeGRN(inputOrId, actorRoleId) {
     const state = BOP.getState();
     let targetGrn = null;
+    let payloadForCheck = null;
+    let existingRead = null;
+
+    const effectiveRole = actorRoleId || (inputOrId && typeof inputOrId === 'object' ? inputOrId.actorRoleId : null);
+    if (effectiveRole) {
+      const allowedCompleteRoles = ['BR-05', 'BR-04'];
+      if (allowedCompleteRoles.indexOf(effectiveRole) === -1) {
+        return fail('Role ' + effectiveRole + ' is not authorised to Complete GRN (BR-05 / scoped BR-04 only).');
+      }
+    }
 
     if (typeof inputOrId === 'string') {
       targetGrn = (state.grns || []).find(function (g) {
         return g.id === inputOrId || g.grnNumber === inputOrId;
       });
       if (!targetGrn) return fail('GRN not found: ' + inputOrId);
-      if (targetGrn.status === 'Completed') {
-        return fail('GRN ' + targetGrn.grnNumber + ' is already completed.');
+      if (targetGrn.status === 'Completed' || targetGrn.status === 'Cancelled') {
+        return fail('GRN ' + targetGrn.grnNumber + ' is already ' + targetGrn.status + '.');
       }
+      existingRead = targetGrn;
+      payloadForCheck = targetGrn;
     } else if (inputOrId && typeof inputOrId === 'object') {
       if (inputOrId.id) {
-        const existing = (state.grns || []).find(function (g) { return g.id === inputOrId.id; });
-        if (existing && existing.status === 'Completed') {
-          return fail('GRN ' + existing.grnNumber + ' is already completed.');
+        existingRead = (state.grns || []).find(function (g) { return g.id === inputOrId.id; });
+        if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled')) {
+          return fail('GRN ' + existingRead.grnNumber + ' is already ' + existingRead.status + '.');
         }
       }
-      if (!Array.isArray(inputOrId.items) || inputOrId.items.length === 0) {
-        return fail('Cannot complete GRN without at least one product line.');
-      }
-      for (let i = 0; i < inputOrId.items.length; i++) {
-        if (Number(inputOrId.items[i].qty || 0) <= 0) {
-          return fail('All GRN items must have a received quantity greater than 0.');
-        }
-      }
-      const precheck = validateGrnPreconditions(state, inputOrId);
-      if (!precheck.ok) return precheck;
+      payloadForCheck = inputOrId;
     } else {
       return fail('Invalid GRN input.');
     }
 
-    if (targetGrn) {
-      const precheckDraft = validateGrnPreconditions(state, targetGrn);
-      if (!precheckDraft.ok) return precheckDraft;
-    }
+    const lineCheck = validateGrnLinesForComplete(state, payloadForCheck.items);
+    if (!lineCheck.ok) return lineCheck;
+
+    const precheck = validateGrnPreconditions(state, payloadForCheck, existingRead);
+    if (!precheck.ok) return precheck;
 
     let completedGrn = null;
     BOP.updateState(function (draft) {
@@ -283,6 +407,7 @@
         grn = {
           id: grnNumber,
           grnNumber: grnNumber,
+          receiptMode: precheck.data.receiptMode,
           date: payload.date || todayISO(),
           poId: payload.poId || null,
           poNumber: payload.poNumber || null,
@@ -293,6 +418,8 @@
           locationId: locationId,
           locationName: getLocationName(draft, locationId),
           employee: payload.employee || 'Demo User',
+          notes: payload.notes || '',
+          overReceiptWarning: precheck.data.overReceiptWarning,
           status: 'Completed',
           items: calc.items,
           subtotal: calc.subtotal,
@@ -300,17 +427,21 @@
           taxRate: calc.taxRate,
           taxAmount: calc.taxAmount,
           totalAmount: calc.totalAmount,
-          completedAt: new Date().toISOString()
+          completedAt: new Date().toISOString(),
+          cancelledAt: null
         };
         draft.grns.unshift(grn);
       } else {
         grn.date = payload.date || grn.date;
+        grn.receiptMode = precheck.data.receiptMode;
         grn.supplierId = payload.supplierId || grn.supplierId;
         grn.supplierName = supplier ? supplier.name : (payload.supplierName || grn.supplierName);
         grn.invoiceNo = payload.invoiceNo !== undefined ? payload.invoiceNo : grn.invoiceNo;
         grn.invoiceDate = payload.invoiceDate || grn.invoiceDate;
         grn.locationId = locationId;
         grn.locationName = getLocationName(draft, locationId);
+        grn.notes = payload.notes !== undefined ? payload.notes : (grn.notes || '');
+        grn.overReceiptWarning = precheck.data.overReceiptWarning;
         grn.items = calc.items;
         grn.subtotal = calc.subtotal;
         grn.additionalCosts = calc.additionalCosts;
@@ -329,26 +460,63 @@
         const sku = prod ? prod.sku : line.sku;
         const invRec = findOrCreateInventoryRecord(draft, sku, productId, grn.locationId);
 
-        invRec.available += line.qty;
-        invRec.costLots.push({
-          lotId: 'LOT-' + grn.grnNumber + '-' + (i + 1),
-          grnNumber: grn.grnNumber,
-          date: grn.date,
-          unitCost: line.landedUnitCost,
-          qtyRemaining: line.qty
-        });
+        const hasSplit = line.qtyAccepted !== undefined || line.qtyDamaged !== undefined || line.qtyHeld !== undefined;
+        const qtyAccepted = hasSplit ? Number(line.qtyAccepted || 0) : Number(line.qty || 0);
+        const qtyDamaged = hasSplit ? Number(line.qtyDamaged || 0) : 0;
+        const qtyHeld = hasSplit ? Number(line.qtyHeld || 0) : 0;
 
-        totalUnits += line.qty;
-        addMovement(draft, {
-          date: grn.date,
-          type: 'GRN_RECEIPT',
-          reference: grn.grnNumber,
-          sku: sku,
-          locationId: grn.locationId,
-          qtyChange: line.qty,
-          bucket: 'available',
-          note: 'Received from ' + grn.supplierName
-        });
+        line.qtyAccepted = qtyAccepted;
+        line.qtyDamaged = qtyDamaged;
+        line.qtyHeld = qtyHeld;
+
+        if (qtyAccepted > 0) {
+          invRec.available += qtyAccepted;
+          invRec.costLots.push({
+            lotId: 'LOT-' + grn.grnNumber + '-' + (i + 1),
+            grnNumber: grn.grnNumber,
+            date: grn.date,
+            unitCost: line.landedUnitCost,
+            qtyRemaining: qtyAccepted
+          });
+          addMovement(draft, {
+            date: grn.date,
+            type: 'GRN_RECEIPT',
+            reference: grn.grnNumber,
+            sku: sku,
+            locationId: grn.locationId,
+            qtyChange: qtyAccepted,
+            bucket: 'available',
+            note: 'Received from ' + grn.supplierName
+          });
+        }
+        if (qtyDamaged > 0) {
+          invRec.damaged += qtyDamaged;
+          addMovement(draft, {
+            date: grn.date,
+            type: 'GRN_RECEIPT_DAMAGED',
+            reference: grn.grnNumber,
+            sku: sku,
+            locationId: grn.locationId,
+            qtyChange: qtyDamaged,
+            bucket: 'damaged',
+            note: 'Damaged intake from ' + grn.supplierName
+          });
+        }
+        if (qtyHeld > 0) {
+          invRec.hold += qtyHeld;
+          addMovement(draft, {
+            date: grn.date,
+            type: 'GRN_RECEIPT_HOLD',
+            reference: grn.grnNumber,
+            sku: sku,
+            locationId: grn.locationId,
+            qtyChange: qtyHeld,
+            bucket: 'hold',
+            note: 'Inspection hold from ' + grn.supplierName
+          });
+        }
+
+        totalUnits += Number(line.qty || 0);
       }
 
       // Update linked PO fulfillment if applicable — derived from completed GRNs
@@ -391,6 +559,62 @@
     });
 
     return ok(completedGrn);
+  }
+
+  /**
+   * Cancel a Draft GRN (does NOT alter inventory or PO fulfilment).
+   */
+  function cancelDraftGRN(idOrNumber, actorRoleId) {
+    const state = BOP.getState();
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Draft') {
+      return fail('Only Draft GRNs can be cancelled (current status: ' + target.status + ').');
+    }
+    if (actorRoleId && ['BR-05', 'BR-04'].indexOf(actorRoleId) === -1) {
+      return fail('Role ' + actorRoleId + ' is not authorised to cancel Draft GRN.');
+    }
+
+    let cancelledGrn = null;
+    BOP.updateState(function (draft) {
+      const grn = draft.grns.find(function (g) { return g.id === target.id; });
+      if (!grn || grn.status !== 'Draft') throw new Error('Only Draft GRNs can be cancelled.');
+      grn.status = 'Cancelled';
+      grn.cancelledAt = new Date().toISOString();
+      addActivity(draft, {
+        type: 'GRN',
+        reference: grn.grnNumber,
+        date: todayISO(),
+        locationId: grn.locationId,
+        locationName: grn.locationName,
+        status: 'Cancelled',
+        summary: 'Cancelled Draft GRN ' + grn.grnNumber
+      });
+      cancelledGrn = grn;
+    });
+
+    return ok(cancelledGrn);
+  }
+
+  /**
+   * Scope A governed stub for Reverse/Correct Completed GRN (CJ-17 / SoD-07).
+   * Never silently overwrites a Completed GRN.
+   */
+  function reverseGRN(idOrNumber, reason, actorRoleId) {
+    const state = BOP.getState();
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Completed') {
+      return fail('Only Completed GRNs require Reverse/Correct (current status: ' + target.status + ').');
+    }
+    if (actorRoleId && ['BR-01', 'BR-03'].indexOf(actorRoleId) === -1) {
+      return fail('Only Organisation Owner (BR-01) or Operations Manager (BR-03) may initiate Reverse/Correct (Z*).');
+    }
+    return fail('Governed Reverse/Correct (CJ-17) is Scope B; Completed GRN ' + target.grnNumber + ' cannot be silently edited. Reason logged: ' + (reason || 'N/A'));
   }
 
   /**
@@ -1971,6 +2195,8 @@
     cancelPurchaseOrder: cancelPurchaseOrder,
     saveDraftGRN: saveDraftGRN,
     completeGRN: completeGRN,
+    cancelDraftGRN: cancelDraftGRN,
+    reverseGRN: reverseGRN,
     adjustInventory: adjustInventory,
     createStockTransfer: createStockTransfer,
     dispatchStockTransfer: dispatchStockTransfer,

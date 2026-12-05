@@ -61,10 +61,15 @@
     const q = searchQuery.toLowerCase();
     return state.grns.filter(g => {
       if (q) {
-        const hay = `${g.grnNumber} ${g.supplierName} ${g.invoiceNo} ${g.employee} ${g.locationName}`.toLowerCase();
+        const hay = `${g.grnNumber} ${g.supplierName} ${g.invoiceNo} ${g.poNumber || ''} ${g.employee} ${g.locationName}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      if (activeQuickChip !== 'ALL' && g.status !== activeQuickChip) return false;
+      const mode = g.receiptMode || ((g.poId || g.poNumber) ? 'PO_LINKED' : 'DIRECT');
+      if (activeQuickChip === 'PO_LINKED' || activeQuickChip === 'DIRECT') {
+        if (mode !== activeQuickChip) return false;
+      } else if (activeQuickChip !== 'ALL' && g.status !== activeQuickChip) {
+        return false;
+      }
       if (advFilters.supplier !== 'ALL' && g.supplierName !== advFilters.supplier) return false;
       if (advFilters.warehouse !== 'ALL' && g.locationName !== advFilters.warehouse) return false;
       if (advFilters.status !== 'ALL' && g.status !== advFilters.status) return false;
@@ -118,23 +123,26 @@
       const tr = document.createElement('tr');
       if (grn.id === activeGrnId) tr.classList.add('selected-row');
       const totalUnits = (grn.items || []).reduce((s, it) => s + Number(it.qty || 0), 0);
-      const badgeClass = grn.status === 'Completed' ? 'completed' : 'draft';
+      const badgeClass = grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' ? 'cancelled' : 'draft');
+      const modeLabel = (grn.poId || grn.poNumber) ? `PO: ${grn.poNumber}` : 'Direct';
 
       tr.innerHTML = `
         <td><input type="checkbox" class="grn-row-check" data-id="${grn.id}" ${selectedIds.has(grn.id) ? 'checked' : ''}></td>
-        <td><span class="item-code">${grn.grnNumber}</span></td>
+        <td><span class="item-code">${grn.grnNumber}</span><div style="font-size:11px;color:#64748B;">${modeLabel}</div></td>
         <td>${grn.date}</td>
         <td class="text-left font-medium">${grn.supplierName}</td>
         <td>${grn.invoiceNo || '—'}</td>
         <td>${grn.locationName}</td>
         <td class="text-right">${totalUnits} pcs</td>
         <td class="text-right font-semibold">${BOP.ui.formatCurrency(grn.totalAmount)}</td>
-        <td><span class="status-badge ${badgeClass}">${grn.status}</span></td>
+        <td><span class="status-badge ${badgeClass}" ${grn.status === 'Cancelled' ? 'style="background:#FEE2E2;color:#991B1B;"' : ''}>${grn.status}</span></td>
         <td>
           <div class="action-buttons">
             ${grn.status === 'Draft'
               ? `<button type="button" class="btn btn-primary btn-complete-inline" data-id="${grn.id}" style="padding:4px 8px;font-size:11px;">Complete</button>`
-              : `<a href="barcode.html?grn=${encodeURIComponent(grn.grnNumber)}" class="btn btn-outline" style="padding:4px 8px;font-size:11px;text-decoration:none;">Barcodes</a>`}
+              : (grn.status === 'Completed'
+                ? `<a href="barcode.html?grn=${encodeURIComponent(grn.grnNumber)}" class="btn btn-outline" style="padding:4px 8px;font-size:11px;text-decoration:none;">Barcodes</a>`
+                : `<span style="font-size:11px;color:#94A3B8;">Cancelled</span>`)}
           </div>
         </td>
       `;
@@ -187,7 +195,14 @@
 
     const badge = document.getElementById('detail-status-badge');
     badge.textContent = grn.status;
-    badge.className = `status-badge ${grn.status === 'Completed' ? 'completed' : 'draft'}`;
+    badge.className = `status-badge ${grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' ? 'cancelled' : 'draft')}`;
+    badge.style.cssText = grn.status === 'Cancelled' ? 'background:#FEE2E2;color:#991B1B;' : '';
+
+    const modeBadge = document.getElementById('detail-mode-badge');
+    if (modeBadge) {
+      const isPo = Boolean(grn.poId || grn.poNumber);
+      modeBadge.textContent = isPo ? `PO-Linked (${grn.poNumber})` : 'Direct GRN';
+    }
 
     document.getElementById('detail-invoice-no').textContent = grn.invoiceNo || '—';
     document.getElementById('detail-invoice-date').textContent = grn.invoiceDate || grn.date;
@@ -197,9 +212,15 @@
     const itemsBody = document.getElementById('grn-detail-items-body');
     itemsBody.innerHTML = '';
     (grn.items || []).forEach(it => {
+      const splitInfo = (it.qtyDamaged || it.qtyHeld)
+        ? `<div style="font-size:10px;color:#64748B;">Acc: ${it.qtyAccepted ?? it.qty}, Dmg: ${it.qtyDamaged || 0}, Hold: ${it.qtyHeld || 0}</div>`
+        : '';
+      const discInfo = it.discrepancyNote
+        ? `<div style="font-size:10px;color:#B45309;">Note: ${it.discrepancyNote}</div>`
+        : '';
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="padding:8px;">${it.name} <span style="color:#64748B;font-size:11px;">(${it.sku})</span></td>
+        <td style="padding:8px;">${it.name} <span style="color:#64748B;font-size:11px;">(${it.sku})</span>${splitInfo}${discInfo}</td>
         <td style="padding:8px;text-align:right;">${it.qty}</td>
         <td style="padding:8px;text-align:right;">${BOP.ui.formatCurrency(it.landedUnitCost || it.unitCost)}</td>
         <td style="padding:8px;text-align:right;font-weight:600;">${BOP.ui.formatCurrency(it.amount)}</td>
@@ -213,16 +234,37 @@
     document.getElementById('detail-grand-total').textContent = BOP.ui.formatCurrency(grn.totalAmount);
 
     const editBtn = document.getElementById('btn-edit-grn');
+    const cancelBtn = document.getElementById('btn-cancel-grn');
     if (editBtn) {
       if (grn.status === 'Draft') {
+        editBtn.style.display = 'flex';
         editBtn.innerHTML = '<i data-lucide="pencil"></i><span>Edit Draft</span>';
         editBtn.onclick = () => { window.location.href = `index.html?grn=${encodeURIComponent(grn.grnNumber)}`; };
-      } else {
+      } else if (grn.status === 'Completed') {
+        editBtn.style.display = 'flex';
         editBtn.innerHTML = '<i data-lucide="qr-code"></i><span>Print Barcodes</span>';
         editBtn.onclick = () => { window.location.href = `barcode.html?grn=${encodeURIComponent(grn.grnNumber)}`; };
+      } else {
+        editBtn.style.display = 'none';
       }
-      if (typeof lucide !== 'undefined') lucide.createIcons();
     }
+    if (cancelBtn) {
+      if (grn.status === 'Draft') {
+        cancelBtn.style.display = 'flex';
+        cancelBtn.onclick = () => {
+          const res = BOP.transactions.cancelDraftGRN(grn.id);
+          if (!res.ok) {
+            showToast(res.error, 'error');
+            return;
+          }
+          showToast(`Draft ${grn.grnNumber} cancelled.`, 'info');
+          renderAll();
+        };
+      } else {
+        cancelBtn.style.display = 'none';
+      }
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
   function updateBulkBar() {
@@ -261,9 +303,9 @@
       }
     });
 
-    document.querySelectorAll('.filter-chip').forEach(chip => {
+    document.querySelectorAll('.chip-btn').forEach(chip => {
       chip.addEventListener('click', () => {
-        document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.chip-btn').forEach(c => c.classList.remove('active'));
         chip.classList.add('active');
         activeQuickChip = chip.dataset.filter || 'ALL';
         renderAll();
@@ -301,6 +343,66 @@
       bulkClose.addEventListener('click', () => {
         selectedIds.clear();
         renderAll();
+      });
+    }
+
+    const selectAll = document.getElementById('header-select-all-grn');
+    if (selectAll) {
+      selectAll.addEventListener('change', (e) => {
+        const filtered = getFilteredGrns();
+        if (e.target.checked) {
+          filtered.forEach(g => selectedIds.add(g.id));
+        } else {
+          filtered.forEach(g => selectedIds.delete(g.id));
+        }
+        renderAll();
+      });
+    }
+
+    const emptyClear = document.getElementById('btn-empty-clear-filters');
+    if (emptyClear) {
+      emptyClear.addEventListener('click', () => {
+        if (resetBtn) resetBtn.click();
+      });
+    }
+
+    const bulkPrint = document.getElementById('btn-bulk-print');
+    if (bulkPrint) {
+      bulkPrint.addEventListener('click', () => window.print());
+    }
+
+    const bulkExport = document.getElementById('btn-bulk-export');
+    if (bulkExport) {
+      bulkExport.addEventListener('click', () => {
+        const state = BOP.getState();
+        const rows = state.grns.filter(g => selectedIds.has(g.id));
+        const csv = ['GRN Number,Date,Supplier,Mode,Location,Status,Total'].concat(
+          rows.map(g => `${g.grnNumber},${g.date},"${g.supplierName}",${g.receiptMode || 'DIRECT'},"${g.locationName}",${g.status},${g.totalAmount}`)
+        ).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'grn-export.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${rows.length} GRN(s) to CSV.`);
+      });
+    }
+
+    const bulkDelete = document.getElementById('btn-bulk-delete');
+    if (bulkDelete) {
+      bulkDelete.addEventListener('click', () => {
+        let cancelled = 0;
+        let skipped = 0;
+        selectedIds.forEach(id => {
+          const res = BOP.transactions.cancelDraftGRN(id);
+          if (res.ok) cancelled++;
+          else skipped++;
+        });
+        selectedIds.clear();
+        renderAll();
+        showToast(`Cancelled ${cancelled} Draft GRN(s)${skipped ? `; ${skipped} non-Draft skipped` : ''}.`, cancelled ? 'info' : 'error');
       });
     }
   }

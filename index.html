@@ -357,18 +357,17 @@
 
               <!-- Items Table -->
               <div class="table-scroll-container">
-                <table class="items-table" id="items-table">
+                <table class="items-table grn-items-table" id="items-table">
                   <thead>
                     <tr>
                       <th class="col-index">#</th>
-                      <th class="col-code">SKU</th>
-                      <th class="col-desc">Product Name</th>
-                      <th class="col-purity">Category / Plating</th>
-                      <th class="col-qty">Quantity</th>
-                      <th class="col-number">Purchase Cost (₹)</th>
-                      <th class="col-number">Landed Cost (₹)</th>
-                      <th class="col-number">Amount (₹)</th>
-                      <th class="col-actions">Actions</th>
+                      <th class="col-desc">Product</th>
+                      <th class="col-qty text-right">Received</th>
+                      <th class="col-condition">Condition (Acc / Dmg / Hold)</th>
+                      <th class="col-number text-right">Purchase Cost (₹)</th>
+                      <th class="col-number text-right">Landed Cost (₹)</th>
+                      <th class="col-number text-right">Amount (₹)</th>
+                      <th class="col-actions text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="items-table-body">
@@ -376,8 +375,9 @@
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colspan="4" class="text-left font-semibold">Total</td>
+                      <td colspan="2" class="text-left font-semibold">Total</td>
                       <td id="table-total-qty" class="text-right font-semibold">0 pcs</td>
+                      <td></td>
                       <td></td>
                       <td></td>
                       <td id="table-total-amount" class="text-right font-semibold">₹0.00</td>

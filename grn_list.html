@@ -257,12 +257,12 @@
           <div class="quick-chips-wrapper">
             <span class="chips-label">Quick Search:</span>
             <div class="chips-list">
+              <button class="chip-btn active" data-filter="ALL">All</button>
               <button class="chip-btn" data-filter="Completed">Completed</button>
               <button class="chip-btn" data-filter="Draft">Drafts</button>
-              <button class="chip-btn" data-filter="Today">Today</button>
-              <button class="chip-btn" data-filter="This Week">This Week</button>
-              <button class="chip-btn" data-filter="High Value">High Value (> ₹3L)</button>
-              <button class="chip-btn" data-filter="Radhe">Shree Radhe</button>
+              <button class="chip-btn" data-filter="Cancelled">Cancelled</button>
+              <button class="chip-btn" data-filter="PO_LINKED">PO-Linked</button>
+              <button class="chip-btn" data-filter="DIRECT">Direct</button>
             </div>
           </div>
         </div>
@@ -308,6 +308,7 @@
                   <option value="ALL">All Statuses</option>
                   <option value="Completed">Completed</option>
                   <option value="Draft">Draft</option>
+                  <option value="Cancelled">Cancelled</option>
                 </select>
                 <i data-lucide="chevron-down" class="select-chevron"></i>
               </div>
@@ -343,8 +344,8 @@
                       <th>Date</th>
                       <th class="text-left">Supplier</th>
                       <th>Invoice No.</th>
+                      <th>Location</th>
                       <th class="col-number">Items Qty</th>
-                      <th class="col-number">Total Wt (g)</th>
                       <th class="col-number">Invoice Amount (₹)</th>
                       <th>Status</th>
                       <th class="col-actions">Actions</th>
@@ -426,7 +427,10 @@
                 <div class="detail-title-block" style="padding-left: 0;">
                   <span class="detail-barcode" id="detail-grn-number">U3-GRN00002</span>
                   <h2 class="detail-name" id="detail-supplier-name" style="margin-top: 4px;">Shree Radhe Jewellers</h2>
-                  <span class="status-badge" id="detail-status-badge">Completed</span>
+                  <div style="display:flex;gap:6px;align-items:center;margin-top:4px;">
+                    <span class="status-badge" id="detail-status-badge">Completed</span>
+                    <span class="status-badge draft" id="detail-mode-badge" style="background:#EEF2FF;color:#3730A3;">Direct</span>
+                  </div>
                 </div>
               </div>
 
@@ -511,6 +515,10 @@
                 <button class="btn class-edit btn-primary" id="btn-edit-grn" style="flex: 1; justify-content: center; height: 36px; font-size: 13px;">
                   <i data-lucide="pencil"></i>
                   <span>Edit Details</span>
+                </button>
+                <button class="btn btn-outline" id="btn-cancel-grn" style="display:none; justify-content: center; height: 36px; font-size: 13px; color:#DC2626; border-color:#FCA5A5;">
+                  <i data-lucide="x-circle"></i>
+                  <span>Cancel Draft</span>
                 </button>
               </div>
 

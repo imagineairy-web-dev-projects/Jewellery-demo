@@ -6,6 +6,7 @@
 
   let grnLines = [];
   let editingDraftId = null;
+  const openNoteIndices = new Set();
 
   document.addEventListener('DOMContentLoaded', () => {
     BOP.init();
@@ -103,10 +104,28 @@
       const existing = state.grns.find(g => g.id === grnParam || g.grnNumber === grnParam);
       if (existing && existing.status === 'Draft') {
         editingDraftId = existing.id;
-        document.getElementById('supplier-select').value = existing.supplierId || '';
+        const poSel = document.getElementById('po-select');
+        if (poSel) {
+          poSel.value = existing.poId || 'none';
+          if (existing.items && existing.items.length > 0) {
+            poSel.disabled = true;
+          }
+        }
+        const supSelect = document.getElementById('supplier-select');
+        if (supSelect && existing.supplierId) {
+          if (!Array.from(supSelect.options).some(o => o.value === existing.supplierId)) {
+            const opt = document.createElement('option');
+            opt.value = existing.supplierId;
+            opt.textContent = `${existing.supplierName} (Inactive — PO-linked)`;
+            supSelect.appendChild(opt);
+          }
+          supSelect.value = existing.supplierId;
+        }
         document.getElementById('invoice-no-input').value = existing.invoiceNo || '';
         document.getElementById('invoice-date-input').value = existing.invoiceDate || '';
         document.getElementById('warehouse-select').value = existing.locationId || 'LOC-WH-01';
+        const notesEl = document.getElementById('notes-input');
+        if (notesEl) notesEl.value = existing.notes || '';
         document.getElementById('other-charges').value = existing.additionalCosts || 0;
         document.getElementById('tax-type').value = String(existing.taxRate !== undefined ? existing.taxRate : 3);
         grnLines = existing.items.map(it => {
@@ -117,7 +136,12 @@
             name: it.name,
             category: prod ? prod.category : '',
             plating: prod ? prod.plating : '',
+            individualTracking: prod ? Boolean(prod.individualTracking) : false,
             qty: it.qty,
+            qtyDamaged: it.qtyDamaged || 0,
+            qtyHeld: it.qtyHeld || 0,
+            discrepancyNote: it.discrepancyNote || '',
+            unitIdentities: it.unitIdentities || [],
             unitCost: it.unitCost
           };
         });
@@ -184,32 +208,107 @@
 
     const calc = getCalcResult();
     if (calc.items.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748B;">No items added yet. Scan a barcode or search a product above.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">No items added yet. Scan a barcode or search a product above.</td></tr>';
       return;
     }
 
+    const state = BOP.getState();
+    const poVal = document.getElementById('po-select') ? document.getElementById('po-select').value : 'none';
+    const linkedPo = poVal !== 'none' ? state.purchaseOrders.find(p => p.id === poVal) : null;
+
     calc.items.forEach((item, index) => {
+      const lineRef = grnLines[index] || {};
+      const prod = state.products.find(p => p.sku === item.sku || p.id === item.productId);
+      const isTracked = prod ? Boolean(prod.individualTracking) : Boolean(lineRef.individualTracking);
+      let poMetaHtml = '';
+      if (linkedPo) {
+        const poLine = (linkedPo.items || []).find(pl => pl.sku === item.sku);
+        if (poLine) {
+          const prevRec = Number(poLine.receivedQty || 0);
+          const outstanding = Math.max(0, Number(poLine.orderedQty || 0) - prevRec);
+          const overWarn = item.qty > outstanding
+            ? `<span class="grn-over-warn">Over-receipt (vs ${outstanding})</span>`
+            : '';
+          poMetaHtml = `<div class="grn-po-meta"><span>Ord: ${poLine.orderedQty}</span><span>Prev: ${prevRec}</span><span>Outst: ${outstanding}</span>${overWarn}</div>`;
+        }
+      }
+      const dmg = Math.max(0, Number(lineRef.qtyDamaged || 0));
+      const hld = Math.max(0, Number(lineRef.qtyHeld || 0));
+      const acc = item.qty - dmg - hld;
+      const isReconcileError = acc < 0;
+      const hasNote = Boolean((lineRef.discrepancyNote || '').trim());
+      const showSubrow = isTracked || hasNote || openNoteIndices.has(index);
+      const unitIdsVal = Array.isArray(lineRef.unitIdentities) ? lineRef.unitIdentities.join(', ') : '';
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${index + 1}</td>
-        <td><span class="item-code">${item.sku}</span></td>
-        <td class="text-left font-medium">${item.name}</td>
-        <td>${item.category || ''} ${item.plating ? '• ' + item.plating : ''}</td>
-        <td class="text-right">
-          <input type="number" class="form-control inline-qty-input" data-idx="${index}" value="${item.qty}" min="1" step="1" style="width:76px;text-align:right;padding:4px 6px;">
+        <td class="text-left">
+          <div class="grn-prod-cell">
+            <div class="grn-prod-title">
+              <span class="item-code">${item.sku}</span>
+              <span class="grn-prod-name">${item.name}</span>
+            </div>
+            <div class="grn-prod-meta">${item.category || ''}${item.plating ? ' • ' + item.plating : ''}</div>
+            ${poMetaHtml}
+          </div>
         </td>
         <td class="text-right">
-          <input type="number" class="form-control inline-cost-input" data-idx="${index}" value="${item.unitCost}" min="0" step="5" style="width:92px;text-align:right;padding:4px 6px;">
+          <input type="number" class="grn-qty-input inline-qty-input" data-idx="${index}" value="${item.qty}" min="1" step="1" aria-label="Received quantity for ${item.sku}">
+        </td>
+        <td>
+          <div class="grn-condition-group ${isReconcileError ? 'has-error' : ''}" title="Accepted = Received − Damaged − Hold">
+            <div class="grn-cond-field">
+              <span class="grn-cond-label">Accepted</span>
+              <span class="grn-acc-pill ${isReconcileError ? 'is-error' : ''}">${acc}</span>
+            </div>
+            <div class="grn-cond-field">
+              <span class="grn-cond-label">Damaged</span>
+              <input type="number" class="grn-cond-input inline-dmg-input" data-idx="${index}" value="${dmg}" min="0" aria-label="Damaged quantity for ${item.sku}">
+            </div>
+            <div class="grn-cond-field">
+              <span class="grn-cond-label">Hold</span>
+              <input type="number" class="grn-cond-input inline-hold-input" data-idx="${index}" value="${hld}" min="0" aria-label="Hold quantity for ${item.sku}">
+            </div>
+          </div>
+          ${isReconcileError ? `<div class="grn-cond-error">Damaged + Hold (${dmg + hld}) exceeds Received (${item.qty}).</div>` : ''}
+        </td>
+        <td class="text-right">
+          <input type="number" class="grn-cost-input inline-cost-input" data-idx="${index}" value="${item.unitCost}" min="0" step="5" aria-label="Purchase cost for ${item.sku}">
         </td>
         <td class="text-right">${BOP.ui.formatCurrency(item.landedUnitCost)}</td>
         <td class="text-right font-semibold">${BOP.ui.formatCurrency(item.amount)}</td>
         <td>
           <div class="action-buttons">
+            <button type="button" class="grn-note-btn inline-note-toggle ${hasNote ? 'has-note' : ''}" data-idx="${index}" title="${hasNote ? 'Edit discrepancy note' : 'Add discrepancy note'}">
+              <i data-lucide="message-square-plus"></i>
+              <span>${hasNote ? 'Note' : ''}</span>
+            </button>
             <button type="button" class="delete-row-btn" data-idx="${index}" title="Remove Line"><i data-lucide="trash-2"></i></button>
           </div>
         </td>
       `;
       tbody.appendChild(tr);
+
+      if (showSubrow) {
+        const subTr = document.createElement('tr');
+        subTr.className = 'grn-subrow';
+        subTr.innerHTML = `
+          <td colspan="8">
+            <div class="grn-subrow-inner">
+              ${(hasNote || openNoteIndices.has(index)) ? `
+                <span class="grn-subrow-label">Discrepancy Note:</span>
+                <input type="text" class="grn-disc-input inline-disc-input" data-idx="${index}" value="${(lineRef.discrepancyNote || '').replace(/"/g, '&quot;')}" placeholder="Optional discrepancy or variance note...">
+              ` : ''}
+              ${isTracked ? `
+                <span class="grn-subrow-label" style="color:#0F766E;">Unit IDs (${item.qty} req):</span>
+                <input type="text" class="grn-units-input inline-units-input" data-idx="${index}" value="${unitIdsVal.replace(/"/g, '&quot;')}" placeholder="Comma-separated unit IDs">
+              ` : ''}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(subTr);
+      }
     });
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -231,6 +330,45 @@
         grnLines[idx].unitCost = val;
         renderTable();
         updateSummary();
+      });
+    });
+
+    tbody.querySelectorAll('.inline-dmg-input').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        grnLines[idx].qtyDamaged = Math.max(0, parseInt(e.target.value || '0', 10));
+        renderTable();
+      });
+    });
+
+    tbody.querySelectorAll('.inline-hold-input').forEach(inp => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        grnLines[idx].qtyHeld = Math.max(0, parseInt(e.target.value || '0', 10));
+        renderTable();
+      });
+    });
+
+    tbody.querySelectorAll('.inline-disc-input').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        grnLines[idx].discrepancyNote = e.target.value;
+      });
+    });
+
+    tbody.querySelectorAll('.inline-units-input').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.idx);
+        grnLines[idx].unitIdentities = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+      });
+    });
+
+    tbody.querySelectorAll('.inline-note-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        if (openNoteIndices.has(idx)) openNoteIndices.delete(idx);
+        else openNoteIndices.add(idx);
+        renderTable();
       });
     });
 
@@ -294,7 +432,12 @@
     if (clearPoBtn && poSelect) {
       clearPoBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        if (editingDraftId && grnLines.length > 0) {
+          showToast('Cannot switch receipt mode after lines exist on a saved draft.', 'error');
+          return;
+        }
         poSelect.value = 'none';
+        renderTable();
       });
     }
 
@@ -384,6 +527,7 @@
     const poVal = document.getElementById('po-select').value;
     const state = BOP.getState();
     const po = poVal !== 'none' ? state.purchaseOrders.find(p => p.id === poVal) : null;
+    const notesEl = document.getElementById('notes-input');
     return {
       id: editingDraftId || undefined,
       supplierId: document.getElementById('supplier-select').value,
@@ -393,15 +537,31 @@
       poNumber: po ? po.poNumber : null,
       locationId: document.getElementById('warehouse-select').value,
       employee: document.getElementById('employee-select').value,
+      notes: notesEl ? notesEl.value.trim() : '',
       additionalCosts: Number(document.getElementById('other-charges').value || 0),
       taxRate: Number(document.getElementById('tax-type').value || 0),
-      items: grnLines.map(l => ({
-        productId: l.productId,
-        sku: l.sku,
-        name: l.name,
-        qty: l.qty,
-        unitCost: l.unitCost
-      }))
+      items: grnLines.map(l => {
+        const dmg = Number(l.qtyDamaged || 0);
+        const hld = Number(l.qtyHeld || 0);
+        const hasSplit = dmg > 0 || hld > 0;
+        const item = {
+          productId: l.productId,
+          sku: l.sku,
+          name: l.name,
+          qty: l.qty,
+          unitCost: l.unitCost,
+          discrepancyNote: l.discrepancyNote || ''
+        };
+        if (hasSplit) {
+          item.qtyAccepted = Number(l.qty) - dmg - hld;
+          item.qtyDamaged = dmg;
+          item.qtyHeld = hld;
+        }
+        if (Array.isArray(l.unitIdentities) && l.unitIdentities.length > 0) {
+          item.unitIdentities = l.unitIdentities;
+        }
+        return item;
+      })
     };
   }
 
@@ -425,10 +585,6 @@
 
     const handleComplete = (openBarcodeAfter) => {
       const payload = buildPayload();
-      if (!payload.invoiceNo) {
-        showToast('Supplier Invoice No. is required.', 'error');
-        return;
-      }
       const res = BOP.transactions.completeGRN(payload);
       if (!res.ok) {
         showToast(res.error, 'error');
