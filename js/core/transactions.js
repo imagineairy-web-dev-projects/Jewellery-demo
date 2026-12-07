@@ -2138,6 +2138,65 @@
   }
 
   /**
+   * Allocate an invoice-level discount proportionally across eligible invoice lines
+   * using largest-remainder paise rounding so the sum of allocations equals discountAmount exactly.
+   */
+  function allocateInvoiceDiscountToLines(origSale) {
+    const saleItems = origSale.items || [];
+    const lineMetrics = saleItems.map(function (sl, idx) {
+      const preLineDisc = sl.lineTotal !== undefined
+        ? Number(sl.lineTotal)
+        : BOP.calculations.round2(Number(sl.qty || 0) * Number(sl.unitPrice || 0));
+      const lineDisc = Number(sl.lineDiscount || 0);
+      const eligibleValue = BOP.calculations.round2(Math.max(0, preLineDisc - lineDisc));
+      return {
+        idx: idx,
+        sku: sl.sku,
+        qty: Number(sl.qty || 0),
+        eligibleValue: eligibleValue,
+        allocatedInvDiscount: 0,
+        netLineTotal: eligibleValue
+      };
+    });
+
+    const totalEligible = lineMetrics.reduce(function (sum, m) {
+      return BOP.calculations.round2(sum + m.eligibleValue);
+    }, 0);
+    const invDiscount = BOP.calculations.round2(
+      Math.min(totalEligible, Math.max(0, Number(origSale.discountAmount || 0)))
+    );
+
+    if (invDiscount > 0 && totalEligible > 0) {
+      const totalDiscPaise = Math.round(invDiscount * 100);
+      let allocatedPaise = 0;
+      const remainders = lineMetrics.map(function (m) {
+        const exactPaise = (m.eligibleValue / totalEligible) * totalDiscPaise;
+        const floored = Math.floor(exactPaise);
+        allocatedPaise += floored;
+        return { metric: m, floored: floored, frac: exactPaise - floored };
+      });
+      let leftover = totalDiscPaise - allocatedPaise;
+      remainders
+        .slice()
+        .sort(function (a, b) {
+          if (b.frac !== a.frac) return b.frac - a.frac;
+          return a.metric.idx - b.metric.idx;
+        })
+        .forEach(function (entry) {
+          if (leftover > 0) {
+            entry.floored += 1;
+            leftover -= 1;
+          }
+          entry.metric.allocatedInvDiscount = BOP.calculations.round2(entry.floored / 100);
+          entry.metric.netLineTotal = BOP.calculations.round2(
+            Math.max(0, entry.metric.eligibleValue - entry.metric.allocatedInvDiscount)
+          );
+        });
+    }
+    return lineMetrics;
+  }
+
+  /**
    * CM-10 (§11.2): Initiate Return (Draft) — allocates returnable qty without stock/finance effect.
    */
   function initiateSalesReturn(input) {
@@ -2163,11 +2222,40 @@
     BOP.updateState(function (draft) {
       const returnNumber = nextDraftRef(draft, 'RET-2026', 'RET-2026', 4);
       const retDate = input.date || todayISO();
+      const allocatedLines = allocateInvoiceDiscountToLines(origSale);
+      const priorReturns = (draft.salesReturns || []).filter(function (r) {
+        return (r.saleId === origSale.id || r.invoiceNumber === origSale.invoiceNumber) &&
+          (r.status === 'Completed' || r.status === 'Draft');
+      });
+
       let netReturnAmount = 0;
       const preparedItems = input.items.map(function (it) {
         const soldLine = origSale.items.find(function (sl) { return sl.sku === it.sku; });
+        const metric = allocatedLines.find(function (m) { return m.sku === it.sku; });
+        const lineNetTotal = metric ? metric.netLineTotal : BOP.calculations.round2(soldLine.qty * soldLine.unitPrice);
+
+        let prevRetQty = 0;
+        let prevRetNet = 0;
+        for (let pr = 0; pr < priorReturns.length; pr++) {
+          const match = (priorReturns[pr].items || []).find(function (pi) { return pi.sku === it.sku; });
+          if (match) {
+            prevRetQty += Number(match.qty || 0);
+            prevRetNet = BOP.calculations.round2(prevRetNet + Number(match.returnAmount || 0));
+          }
+        }
+
         const qty = Number(it.qty);
-        const lineRetAmt = BOP.calculations.round2(qty * soldLine.unitPrice);
+        const remQty = Math.max(0, Number(soldLine.qty) - prevRetQty);
+        const remNet = BOP.calculations.round2(Math.max(0, lineNetTotal - prevRetNet));
+        let lineRetAmt;
+        if (qty >= remQty) {
+          lineRetAmt = remNet;
+        } else {
+          lineRetAmt = BOP.calculations.round2(Math.min(remNet, (lineNetTotal * qty) / Number(soldLine.qty)));
+        }
+
+        const grossLineVal = BOP.calculations.round2(qty * Number(soldLine.unitPrice || 0));
+        const lineAllocatedDisc = BOP.calculations.round2(Math.max(0, grossLineVal - lineRetAmt));
         netReturnAmount = BOP.calculations.round2(netReturnAmount + lineRetAmt);
         return {
           productId: soldLine.productId,
@@ -2176,10 +2264,24 @@
           qty: qty,
           unitPrice: soldLine.unitPrice,
           unitCost: soldLine.unitCost,
+          allocatedDiscount: lineAllocatedDisc,
           returnAmount: lineRetAmt
         };
       });
-      const taxRefundAmount = BOP.calculations.round2((netReturnAmount * Number(origSale.taxRate || 0)) / 100);
+
+      const origNetSales = BOP.calculations.round2(
+        origSale.netSales !== undefined ? Number(origSale.netSales) : Number(origSale.grossSales || 0) - Number(origSale.discountAmount || 0)
+      );
+      const priorNetReturned = priorReturns.reduce(function (s, r) {
+        return BOP.calculations.round2(s + Number(r.netReturnAmount || 0));
+      }, 0);
+      const priorTaxRefunded = priorReturns.reduce(function (s, r) {
+        return BOP.calculations.round2(s + Number(r.taxRefundAmount || 0));
+      }, 0);
+      const isFinalFullInvoiceReturn = BOP.calculations.round2(priorNetReturned + netReturnAmount) >= origNetSales - 0.001;
+      const taxRefundAmount = (isFinalFullInvoiceReturn && origSale.taxAmount !== undefined)
+        ? BOP.calculations.round2(Math.max(0, Number(origSale.taxAmount) - priorTaxRefunded))
+        : BOP.calculations.round2((netReturnAmount * Number(origSale.taxRate || 0)) / 100);
       const totalRefundAmount = BOP.calculations.round2(netReturnAmount + taxRefundAmount);
 
       createdDraft = {

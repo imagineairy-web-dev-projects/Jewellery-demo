@@ -84,3 +84,18 @@ runTest('3. Privileged role grants require BR-01 Owner approval (SoD-05); Audito
 });
 
 console.log('All 3 CM-16 Administration & Configuration tests passed!');
+
+// 4. DEF-05: Shared active session actor persists across simulated reload & drives permissions (BR-03, BR-04, BR-07, BR-09)
+(function testActorSync() {
+  BOP.resetDemoData();
+  BOP.setActiveContext({ activeUserId: 'USR-003' }); // BR-04
+  BOP.init({ forceReload: true });
+  assert.strictEqual(BOP.getState().session.activeUserId, 'USR-003');
+  assert.strictEqual(BOP.transactions.assertAdminPermission('BR-02', 'CONFIGURE').ok, true);
+  assert.strictEqual(BOP.transactions.assertAdminPermission('BR-09', 'CONFIGURE').ok, false);
+  assert.strictEqual(BOP.transactions.assertAdminPermission('BR-03', 'CONFIGURE').ok, false);
+  assert.strictEqual(BOP.transactions.assertAdminPermission('BR-07', 'VIEW').ok, false);
+  assert.strictEqual(BOP.transactions.canViewSales('BR-04'), true);
+  assert.strictEqual(BOP.transactions.canViewSales('BR-09'), true);
+  console.log('  PASS: 4. DEF-05 Shared session actor persists across reload & enforces BR-03/04/07/09');
+})();

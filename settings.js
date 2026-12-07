@@ -13,19 +13,33 @@
   function getActiveActor() {
     const state = BOP.getState();
     const users = state.users || [];
-    return users.find(u => u.id === activeActorId) || users.find(u => u.roleCode === 'BR-02') || users[0];
+    const sessionUid = state.session && state.session.activeUserId;
+    const targetId = sessionUid || activeActorId;
+    return users.find(u => u.id === targetId) || users.find(u => u.roleCode === 'BR-02') || users[0];
   }
 
   function initActorSelector() {
     const state = BOP.getState();
     const users = state.users || [];
     const sel = document.getElementById('cm16-actor-select');
+    const sessionUid = state.session && state.session.activeUserId;
+    const sessionUser = sessionUid ? users.find(u => u.id === sessionUid) : null;
     const admin = users.find(u => u.roleCode === 'BR-02');
-    if (admin) activeActorId = admin.id;
+    if (sessionUser) {
+      activeActorId = sessionUser.id;
+    } else if (admin) {
+      activeActorId = admin.id;
+      if (typeof BOP.setActiveContext === 'function') {
+        BOP.setActiveContext({ activeUserId: activeActorId });
+      }
+    }
 
     sel.innerHTML = users.map(u => `<option value="${esc(u.id)}" ${u.id === activeActorId ? 'selected' : ''}>${esc(u.name)} (${esc(u.roleCode)})</option>`).join('');
     sel.addEventListener('change', () => {
       activeActorId = sel.value;
+      if (typeof BOP.setActiveContext === 'function') {
+        BOP.setActiveContext({ activeUserId: activeActorId });
+      }
       updateActorHeader();
       render();
     });

@@ -189,7 +189,7 @@
         </div>
         <div class="qty-adjuster">
           <button type="button" class="btn-qty" data-action="dec" data-idx="${idx}" aria-label="Decrease"><i data-lucide="minus"></i></button>
-          <input type="text" class="qty-val-input" value="${item.qty}" readonly aria-label="Quantity">
+          <input type="text" id="cart-qty-${String(item.sku).replace(/[^a-zA-Z0-9_-]/g, '_')}" name="cartQty_${String(item.sku).replace(/[^a-zA-Z0-9_-]/g, '_')}" class="qty-val-input" value="${item.qty}" readonly aria-label="Quantity">
           <button type="button" class="btn-qty" data-action="inc" data-idx="${idx}" aria-label="Increase"><i data-lucide="plus"></i></button>
         </div>
         <span class="cart-item-price">${BOP.ui.formatCurrency(item.qty * item.unitPrice)}</span>

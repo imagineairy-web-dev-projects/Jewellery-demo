@@ -1,0 +1,34 @@
+# BOP vs. Logic ERP Gap Analysis (Inventory & Accounts)
+
+**Reference Environment:** Logic Business-Ultimate (`AAURIKAA LIFESTYLES PVT LTD | 2026-2027`, user `ALPD_1`)  
+**BOP Baseline:** Approved specs `CM-06`, `CM-07`, `CM-08`, `CM-12`, `CM-13`  
+**Note:** Reflects only **Inventory** and **Accounts** as scoped by the user.
+
+---
+
+## Classification Key
+
+| Classification | Meaning |
+|---|---|
+| **Critical Gap** | Business-rule or transaction-integrity issue |
+| **Important Enhancement** | Material operational improvement |
+| **UX Enhancement** | Workflow or usability improvement |
+| **Optional Enhancement** | Convenience or secondary functionality |
+| **Not Applicable** | Not relevant to CJ (excluded from BOP) |
+
+---
+
+## Gap Analysis Matrix
+
+| ID | Classification | Logic ERP Reference | Existing BOP Capability | Identified Difference | Business Impact | Recommendation | Affected BOP Module | Priority | Supporting Screenshot |
+|---|---|---|---|---|---|---|---|---|---|
+| **GAP-01** | **Important Enhancement** | `Adjust Bills Receivable/Payable` (`Adjust Entry`, `Adjust All(FIFO)`, `Undo Adjustments`) | `CM-12` tracks customer receivables and supplier payables views; invoice/GRN matching terms are Scope B (`CJ-27`/`CJ-34` Open). | Logic ERP provides a dedicated dual-pane reconciliation workspace matching pending bills against receipts/payments manually or via FIFO. | Without bill-by-bill matching, partial payments and on-account settlements cannot be cleanly aged or reconciled per invoice/GRN. | Add a Bill-by-Bill AR/AP Adjustment workflow (Manual + FIFO) to `CM-12` Scope B once `CJ-27` and `CJ-34` close. | `CM-12` | High | `screenshots/04-accounts/adjust-bills-brbp.png` |
+| **GAP-02** | **Important Enhancement** | `Adjust Bills Receivable/Payable` (`List Accounts with Diff in Ledger / Dues and Ageing`, `Zoom Down To Voucher/Ledger`) | `CM-12` exposes balances to `CM-03`/`CM-09`, without a built-in discrepancy audit tool. | Logic ERP includes a one-click integrity check to flag accounts where ledger balance differs from pending bill dues/ageing. | Reduces silent reconciliation drift between party balances and underlying invoices/GRNs. | Add an AR/AP balance-vs-open-bills integrity check and drill-down links to source vouchers in `CM-12`. | `CM-12` | High | `screenshots/04-accounts/adjust-bills-brbp.png` |
+| **GAP-03** | **Important Enhancement** | `Cash/Bank Receipts & Payments` (`Attach Documents`) | `CM-12` records payment mode, reference, and actor/date, without explicit file attachment support. | Logic ERP lets operators attach supporting documents directly on every receipt, payment, and journal voucher. | Improves auditability for store expenses, UPI/bank transfer slips, and supplier payment proofs. | Add optional supporting document attachment (`Attach Proof`) to `CM-12` expenses, supplier payments, and receipts. | `CM-12` | Medium | `screenshots/04-accounts/cash-receipts.png` |
+| **GAP-04** | **Important Enhancement** | `Bank Receipts` & `Bank Payments` (`DD/CHEQUE`, `DD/CHQ/RECEIPT NO.`, `DD/CHQ DATE`) | `CM-12` supports payment modes (`cash`, `card`, `UPI`, `bank`) with a generic reference string. | Logic ERP captures structured instrument type, instrument number, and instrument date for bank/cheque transactions. | Prevents missing cheque/UTR dates when reconciling supplier payments or B2B customer receipts. | Add structured optional bank/cheque instrument fields (Instrument Type, No., Date) when mode is Cheque/Bank in `CM-12`. | `CM-12` | Medium | `screenshots/04-accounts/bank-payments.png` |
+| **GAP-05** | **Important Enhancement** | `Enter Opening Stock` (`Enter From Text File`) | `CM-07` receives stock from `CM-05` GRNs and `CM-08` adjustments; no bulk opening-stock import utility in Scope A. | Logic ERP supports bulk opening-stock import from a text file with location and cost/sale rates. | Manual entry of hundreds/thousands of imitation jewellery SKUs at store launch is error-prone and slow. | Add a governed CSV/text Opening Stock Import utility in `CM-07` (SKU, location, qty, unit cost) for onboarding. | `CM-07` | Medium | `screenshots/02-inventory/enter-opening-stock.png` |
+| **GAP-06** | **UX Enhancement** | `Cash/Bank Receipts & Payments` (`Current Balance` + `ADJUST BR/BP` column) | `CM-12` shows customer/supplier balances in `CM-09`/`CM-03` panels and receivables/payables lists. | Logic ERP surfaces live `Current Balance` directly on the voucher entry header alongside bill adjustment. | Saves operators from switching tabs to verify how much a party owes before recording a payment/receipt. | Display live party outstanding balance inline on `CM-12` Receipt and Supplier Payment entry forms. | `CM-12` | Medium | `screenshots/04-accounts/cash-payments.png` |
+| **GAP-07** | **UX Enhancement** | `Journal Voucher` (`Template` button) | `CM-12` Expense Register requires manual entry for each expense record. | Logic ERP provides reusable `Template` presets for recurring vouchers. | Speeds up monthly recurring store expenses (rent, electricity, internet, housekeeping). | Add reusable Expense Templates in `CM-12` Expense Register. | `CM-12` | Low | `screenshots/04-accounts/journal-voucher.png` |
+| **GAP-08** | **Optional Enhancement** | `Receipts Register` (`Transporter`, `Vehicle No.`, `Transport Mode`, `Driver Name`) | `CM-08` Stock Transfers track source, destination, lines, and Draft → Dispatched → Received lifecycle. | Logic ERP captures transport/carrier metadata on stock receipts. | Helpful when warehouse dispatches imitation jewellery cartons to distant retail stores via courier/transport. | Add optional lightweight `Courier / Dispatch Mode` and `Tracking / Waybill No.` fields to `CM-08` Stock Transfers. | `CM-08` | Low | `screenshots/02-inventory/receipts-register.png` |
+| **GAP-09** | **Not Applicable** | `Issue Register` (`F8=Calculate and Retrieve Raw Material`, `Machine Name`, `Weight(Kgs)`, `Stylist Name`) | `CM-07`/`CM-08` explicitly exclude manufacturing, weight-based pricing, and unrelated vertical fields. | Logic ERP includes manufacturing BOM/raw-material, weight, and salon fields. | Would add clutter and violate CJ's SKU-based imitation jewellery scope. | **Do not import.** Keep BOP strictly SKU/unit-based. | `CM-07`, `CM-08` | N/A | `screenshots/02-inventory/issue-register.png` |
+| **GAP-10** | **Not Applicable** | `Journal Voucher` (`Day Book`, `GST-ISD`, `TDS/TCS` cess/surcharge, full GL) | `CM-12` explicitly forbids building a full General Ledger or statutory accounts suite. | Logic ERP includes full double-entry GL, Day Book, and statutory TDS/GST-ISD grids. | Overcomplicates operational store finance and duplicates external accounting software (`CJ-37`). | **Do not import.** Keep GL/statutory accounting out of `CM-12`. | `CM-12` | N/A | `screenshots/04-accounts/journal-voucher.png` |

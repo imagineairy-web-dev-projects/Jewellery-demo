@@ -310,3 +310,174 @@ runTest('6. CJ-C3 Permissions: BR-06 None, Auditor View-only, BR-07/BR-04 Ops (A
     actorRoleId: 'BR-09'
   }).ok, false);
 });
+
+runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration & CM-13 P&L Consistency', () => {
+  // 7a. Equal-value products (1 x 800 + 1 x 800, ₹100 invoice discount, 3% GST -> ₹772.50 refund for 1)
+  BOP.resetDemoData();
+  // Ensure sufficient stock at LOC-ST-01 for ER-2001 and NK-1001
+  const grnDraft = BOP.transactions.saveDraftGRN({
+    supplierId: 'SUP-001',
+    locationId: 'LOC-ST-01',
+    items: [
+      { sku: 'ER-1006', qty: 10, unitCost: 200 },
+      { sku: 'NK-1001', qty: 10, unitCost: 400 }
+    ],
+    actorRoleId: 'BR-05',
+    actorUserId: 'USR-004'
+  });
+  assert.strictEqual(grnDraft.ok, true, grnDraft.error);
+  const grnComp = BOP.transactions.completeGRN(grnDraft.data.id, 'BR-05');
+  assert.strictEqual(grnComp.ok, true, grnComp.error);
+  const saleEq = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [
+      { sku: 'ER-1006', qty: 1, unitPrice: 800 },
+      { sku: 'NK-1001', qty: 1, unitPrice: 800 }
+    ],
+    discountInput: 100,
+    discountMode: 'AMOUNT',
+    allowDiscountOverride: true,
+    taxRate: 3,
+    paymentMode: 'UPI',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(saleEq.ok, true, saleEq.error);
+  assert.strictEqual(saleEq.data.netSales, 1500);
+  const plBefore = BOP.transactions.assembleStorePnL('LOC-ST-01').data;
+
+  const retEq = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleEq.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    reason: 'Style change',
+    condition: 'Available',
+    refundMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(retEq.ok, true);
+  assert.strictEqual(retEq.data.netReturnAmount, 750);
+  assert.strictEqual(retEq.data.taxRefundAmount, 22.5);
+  assert.strictEqual(retEq.data.totalRefundAmount, 772.5);
+
+  const compEq = BOP.transactions.completeSalesReturn(retEq.data.id, {
+    reason: 'Style change',
+    condition: 'Available',
+    refundMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(compEq.ok, true);
+  const plAfter = BOP.transactions.assembleStorePnL('LOC-ST-01').data;
+  assert.strictEqual(BOP.calculations.round2(plBefore.netSales - plAfter.netSales), 750);
+  // Original invoice remains immutable
+  const origCheck = BOP.getState().sales.find(s => s.id === saleEq.data.id);
+  assert.strictEqual(origCheck.netSales, 1500);
+  assert.strictEqual(origCheck.grandTotal, 1545);
+
+  // 7b. Different line values (1000 + 500, ₹150 inv discount -> ₹100 + ₹50 allocated) & multi-tax (12%)
+  const saleDiff = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: 1, unitPrice: 1000 },
+      { sku: 'ER-1006', qty: 1, unitPrice: 500 }
+    ],
+    discountInput: 150,
+    discountMode: 'AMOUNT',
+    allowDiscountOverride: true,
+    taxRate: 12,
+    paymentMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(saleDiff.ok, true);
+  const retDiff1 = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleDiff.data.invoiceNumber,
+    items: [{ sku: 'NK-1001', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(retDiff1.ok, true);
+  assert.strictEqual(retDiff1.data.netReturnAmount, 900);
+  assert.strictEqual(retDiff1.data.taxRefundAmount, 108);
+  assert.strictEqual(retDiff1.data.totalRefundAmount, 1008);
+
+  // 7c. Multiple quantities of same SKU + sequential partial returns + full remainder + rounding safety
+  // 3 x 100 = 300, ₹10 inv discount -> net 290. Returning 1 + 1 + 1 must sum to 290.00 exactly
+  const saleSeq = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'ER-1006', qty: 3, unitPrice: 100 }],
+    discountInput: 10,
+    discountMode: 'AMOUNT',
+    taxRate: 3,
+    paymentMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(saleSeq.ok, true);
+  const r1 = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleSeq.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  const r2 = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleSeq.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  const r3 = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleSeq.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(r1.data.netReturnAmount, 96.67);
+  assert.strictEqual(r2.data.netReturnAmount, 96.67);
+  assert.strictEqual(r3.data.netReturnAmount, 96.66);
+  assert.strictEqual(BOP.calculations.round2(r1.data.netReturnAmount + r2.data.netReturnAmount + r3.data.netReturnAmount), 290);
+  assert.strictEqual(
+    BOP.calculations.round2(r1.data.taxRefundAmount + r2.data.taxRefundAmount + r3.data.taxRefundAmount),
+    saleSeq.data.taxAmount
+  );
+
+  // Exceeding remaining eligible quantity is blocked
+  const rOver = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleSeq.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(rOver.ok, false);
+
+  // 7d. Line-level discount + invoice-level discount combined
+  const saleCombo = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [
+      { sku: 'ER-1006', qty: 1, unitPrice: 500 },
+      { sku: 'NK-1001', qty: 1, unitPrice: 600 }
+    ],
+    discountInput: 100,
+    discountMode: 'AMOUNT',
+    allowDiscountOverride: true,
+    taxRate: 3,
+    paymentMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(saleCombo.ok, true);
+  // Simulate lineDiscount recorded on line (eligible: 500-100=400, 600 -> 1000 total -> 40 & 60 inv disc)
+  BOP.updateState(d => {
+    const s = d.sales.find(x => x.id === saleCombo.data.id);
+    s.items[0].lineDiscount = 100;
+  });
+  const retCombo = BOP.transactions.initiateSalesReturn({
+    invoiceNumber: saleCombo.data.invoiceNumber,
+    items: [{ sku: 'ER-1006', qty: 1 }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(retCombo.ok, true);
+  assert.strictEqual(retCombo.data.netReturnAmount, 360);
+});

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quick Sale | BOP - Back Office Portal</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -341,7 +342,7 @@
               <div class="calc-row">
                 <span class="calc-label">Discount (₹)</span>
                 <div class="cart-discount-input-wrapper">
-                  <input type="number" id="cart-discount-input" class="form-control discount-input-field" value="0" min="0" step="50">
+                  <input type="number" id="cart-discount-input" class="form-control discount-input-field" value="0" min="0" step="0.01">
                 </div>
               </div>
               <div class="calc-row">
@@ -441,25 +442,25 @@
             <!-- Cash -->
             <div class="form-group payment-field-group">
               <label for="pay-cash"><i data-lucide="banknote"></i> Cash Payment (₹)</label>
-              <input type="number" id="pay-cash" class="form-control payment-input" value="0" min="0" step="500">
+              <input type="number" id="pay-cash" class="form-control payment-input" value="0" min="0" step="0.01">
             </div>
 
             <!-- UPI -->
             <div class="form-group payment-field-group">
               <label for="pay-upi"><i data-lucide="smartphone"></i> UPI / QR Code Payment (₹)</label>
-              <input type="number" id="pay-upi" class="form-control payment-input" value="0" min="0" step="500">
+              <input type="number" id="pay-upi" class="form-control payment-input" value="0" min="0" step="0.01">
             </div>
 
             <!-- Card -->
             <div class="form-group payment-field-group">
               <label for="pay-card"><i data-lucide="credit-card"></i> Card Swipe Payment (₹)</label>
-              <input type="number" id="pay-card" class="form-control payment-input" value="0" min="0" step="100">
+              <input type="number" id="pay-card" class="form-control payment-input" value="0" min="0" step="0.01">
             </div>
 
             <!-- Voucher -->
             <div class="form-group payment-field-group">
               <label for="pay-voucher"><i data-lucide="ticket"></i> Gift Voucher / Bank Transfer (₹)</label>
-              <input type="number" id="pay-voucher" class="form-control payment-input" value="0" min="0" step="100">
+              <input type="number" id="pay-voucher" class="form-control payment-input" value="0" min="0" step="0.01">
             </div>
 
           </div>

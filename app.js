@@ -226,8 +226,9 @@
         if (poLine) {
           const prevRec = Number(poLine.receivedQty || 0);
           const outstanding = Math.max(0, Number(poLine.orderedQty || 0) - prevRec);
-          const overWarn = item.qty > outstanding
-            ? `<span class="grn-over-warn">Over-receipt (vs ${outstanding})</span>`
+          const excessQty = Math.max(0, item.qty - outstanding);
+          const overWarn = excessQty > 0
+            ? `<span class="grn-over-warn" role="alert">Over-receipt Warning: Ordered ${poLine.orderedQty}, Receiving ${item.qty}, Excess +${excessQty}</span>`
             : '';
           poMetaHtml = `<div class="grn-po-meta"><span>Ord: ${poLine.orderedQty}</span><span>Prev: ${prevRec}</span><span>Outst: ${outstanding}</span>${overWarn}</div>`;
         }
@@ -398,6 +399,12 @@
     document.getElementById('summary-total-amt').textContent = BOP.ui.formatCurrency(calc.totalAmount);
 
     document.getElementById('calc-subtotal').textContent = BOP.ui.formatCurrency(calc.subtotal);
+    const taxRate = Number(document.getElementById('tax-type') ? document.getElementById('tax-type').value : 0);
+    const halfPct = Number((taxRate / 2).toFixed(2));
+    const cgstLbl = document.getElementById('calc-cgst-label');
+    const sgstLbl = document.getElementById('calc-sgst-label');
+    if (cgstLbl) cgstLbl.textContent = `CGST (${halfPct}%):`;
+    if (sgstLbl) sgstLbl.textContent = `SGST (${halfPct}%):`;
     const halfTax = BOP.calculations.round2(calc.taxAmount / 2);
     document.getElementById('calc-cgst').textContent = BOP.ui.formatCurrency(halfTax);
     document.getElementById('calc-sgst').textContent = BOP.ui.formatCurrency(halfTax);

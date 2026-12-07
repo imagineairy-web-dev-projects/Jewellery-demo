@@ -1,7 +1,27 @@
 document.addEventListener('DOMContentLoaded', () => {
   injectCatalogueNavLink();
   setupSidebarNavigation();
+  syncSessionActorHeader();
+  if (window.BOP && typeof window.BOP.subscribe === 'function') {
+    window.BOP.subscribe(syncSessionActorHeader);
+  }
 });
+
+function syncSessionActorHeader() {
+  if (!window.BOP || typeof window.BOP.getState !== 'function') return;
+  const state = window.BOP.getState();
+  const uid = state && state.session && state.session.activeUserId;
+  const actor = uid && Array.isArray(state.users) ? state.users.find(u => u.id === uid) : null;
+  if (!actor) return;
+  document.querySelectorAll('.user-profile').forEach(prof => {
+    const nameEl = prof.querySelector('.user-name');
+    const roleEl = prof.querySelector('.user-role');
+    const avatarEl = prof.querySelector('.avatar');
+    if (nameEl) nameEl.textContent = actor.name;
+    if (roleEl) roleEl.textContent = `${actor.roleName || actor.roleCode} (${actor.roleCode})`;
+    if (avatarEl) avatarEl.textContent = actor.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
+  });
+}
 
 function injectCatalogueNavLink() {
   const navUl = document.querySelector('.sidebar-nav > ul');
