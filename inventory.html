@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stock Overview | BOP - Back Office Portal</title>
+  <title>Stock overview | BOP - Back Office Portal</title>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,9 +46,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item active">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item active">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -104,8 +104,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -156,7 +156,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Inventory</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Stock Overview</span>
+            <span class="breadcrumb-item active">Stock overview</span>
           </div>
         </div>
         
@@ -186,7 +186,7 @@
         <!-- Page Title & Actions -->
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
-            <h1>Inventory Overview</h1>
+            <h1>Stock overview</h1>
             <span class="status-badge live">Live Stock</span>
           </div>
           <div class="title-actions">
@@ -214,7 +214,7 @@
           </div>
           <div class="kpi-card" id="kpi-total-value">
             <div class="kpi-info">
-              <span class="kpi-label">Inventory Value</span>
+              <span class="kpi-label">Inventory Value (FIFO Assumed)</span>
               <span class="kpi-value anim-counter-currency" data-target="785600">₹ 0.00</span>
             </div>
             <div class="kpi-icon-container gold">
@@ -232,7 +232,7 @@
           </div>
           <div class="kpi-card" id="kpi-reserved">
             <div class="kpi-info">
-              <span class="kpi-label">Reserved</span>
+              <span class="kpi-label">Reserved / In Transit</span>
               <span class="kpi-value anim-counter" data-target="2">0</span>
             </div>
             <div class="kpi-icon-container blue">
@@ -254,7 +254,7 @@
         <div class="search-hero-container">
           <div class="search-hero-bar">
             <i data-lucide="search" class="search-hero-icon"></i>
-            <input type="text" id="inventory-search-input" class="search-hero-input" placeholder="Search barcode, design code, product name, HUID, customer order...">
+            <input type="text" id="inventory-search-input" class="search-hero-input" placeholder="Search SKU, barcode, product name, plating, location...">
             <button class="btn btn-outline btn-filter-toggle" id="btn-toggle-filters">
               <i data-lucide="sliders-horizontal"></i>
               <span>Filters</span>
@@ -266,16 +266,14 @@
           <div class="quick-chips-wrapper">
             <span class="chips-label">Quick Search:</span>
             <div class="chips-list">
-              <button class="chip-btn" data-filter="22K">22K</button>
-              <button class="chip-btn" data-filter="18K">18K</button>
-              <button class="chip-btn" data-filter="Diamond">Diamond</button>
-              <button class="chip-btn" data-filter="Ring">Ring</button>
-              <button class="chip-btn" data-filter="Necklace">Necklace</button>
-              <button class="chip-btn" data-filter="Bangle">Bangle</button>
-              <button class="chip-btn" data-filter="Pendant">Pendant</button>
-              <button class="chip-btn" data-filter="Silver">Silver</button>
-              <button class="chip-btn" data-filter="Recently Added">Recently Added</button>
-              <button class="chip-btn" data-filter="Reserved">Reserved</button>
+              <button class="chip-btn" data-filter="Necklaces">Necklaces</button>
+              <button class="chip-btn" data-filter="Earrings">Earrings</button>
+              <button class="chip-btn" data-filter="Bangles">Bangles</button>
+              <button class="chip-btn" data-filter="Rings">Rings</button>
+              <button class="chip-btn" data-filter="Gold-Plated">Gold-Plated</button>
+              <button class="chip-btn" data-filter="Oxidised">Oxidised</button>
+              <button class="chip-btn" data-filter="Rose Gold">Rose Gold</button>
+              <button class="chip-btn" data-filter="In Transit">In Transit</button>
               <button class="chip-btn" data-filter="Low Stock">Low Stock</button>
             </div>
           </div>
@@ -304,29 +302,32 @@
               </div>
             </div>
 
-            <!-- Metal -->
+            <!-- Plating -->
             <div class="form-group col-3">
-              <label for="adv-metal">Metal</label>
+              <label for="adv-metal">Plating</label>
               <div class="select-wrapper">
                 <select id="adv-metal" class="form-control filter-select">
-                  <option value="ALL">All Metals</option>
-                  <option value="Gold">Gold</option>
-                  <option value="Diamond">Diamond (Platinum/Gold)</option>
-                  <option value="Silver">Silver</option>
+                  <option value="ALL">All Platings</option>
+                  <option value="Gold-Plated">Gold-Plated</option>
+                  <option value="Rose Gold-Plated">Rose Gold-Plated</option>
+                  <option value="Rhodium-Plated">Rhodium-Plated</option>
+                  <option value="Oxidised Silver-Plated">Oxidised Silver-Plated</option>
+                  <option value="Matte Gold-Plated">Matte Gold-Plated</option>
                 </select>
                 <i data-lucide="chevron-down" class="select-chevron"></i>
               </div>
             </div>
 
-            <!-- Purity -->
+            <!-- Base Material -->
             <div class="form-group col-2">
-              <label for="adv-purity">Purity</label>
+              <label for="adv-purity">Base Material</label>
               <div class="select-wrapper">
                 <select id="adv-purity" class="form-control filter-select">
-                  <option value="ALL">All Purities</option>
-                  <option value="22K">22K (916)</option>
-                  <option value="18K">18K (750)</option>
-                  <option value="14K">14K (585)</option>
+                  <option value="ALL">All Materials</option>
+                  <option value="Brass">Brass</option>
+                  <option value="Copper Alloy">Copper Alloy</option>
+                  <option value="Stainless Steel">Stainless Steel</option>
+                  <option value="Alloy">Alloy</option>
                 </select>
                 <i data-lucide="chevron-down" class="select-chevron"></i>
               </div>
@@ -390,14 +391,14 @@
                         <input type="checkbox" id="header-select-all-inv">
                       </th>
                       <th class="col-thumb">Image</th>
-                      <th class="col-barcode">Barcode</th>
-                      <th class="col-desc">Item Name</th>
+                      <th class="col-barcode">SKU / Barcode</th>
+                      <th class="col-desc">Product Name</th>
                       <th class="col-category">Category</th>
-                      <th class="col-purity">Purity</th>
-                      <th class="col-number">Gross Wt (g)</th>
-                      <th class="col-number">Net Wt (g)</th>
-                      <th class="col-branch">Current Branch</th>
-                      <th class="col-location">Location</th>
+                      <th class="col-purity">Plating</th>
+                      <th class="col-branch">Location</th>
+                      <th class="col-number">Avail</th>
+                      <th class="col-number">In Transit</th>
+                      <th class="col-number">FIFO Value</th>
                       <th class="col-status">Status</th>
                       <th class="col-actions">Actions</th>
                     </tr>
@@ -520,23 +521,23 @@
 
               <!-- Properties Metadata Grid -->
               <div class="detail-specs-section">
-                <h4 class="detail-section-title">Item Properties</h4>
+                <h4 class="detail-section-title">Product & Stock Breakdown</h4>
                 <div class="specs-grid">
                   <div class="spec-tile">
                     <span class="tile-label">Category</span>
-                    <span class="tile-value" id="detail-category">Chain</span>
+                    <span class="tile-value" id="detail-category">Necklaces</span>
                   </div>
                   <div class="spec-tile">
-                    <span class="tile-label">Purity</span>
-                    <span class="tile-value" id="detail-purity">22K</span>
+                    <span class="tile-label">Plating</span>
+                    <span class="tile-value" id="detail-purity">Gold-Plated</span>
                   </div>
                   <div class="spec-tile">
-                    <span class="tile-label">Gross Wt</span>
-                    <span class="tile-value" id="detail-gross-wt">25.000 g</span>
+                    <span class="tile-label">Available / Reserved</span>
+                    <span class="tile-value" id="detail-gross-wt">0 / 0</span>
                   </div>
                   <div class="spec-tile">
-                    <span class="tile-label">Net Wt</span>
-                    <span class="tile-value" id="detail-net-wt">24.250 g</span>
+                    <span class="tile-label">In Transit / Dmg / Hold</span>
+                    <span class="tile-value" id="detail-net-wt">0 / 0 / 0</span>
                   </div>
                 </div>
               </div>
@@ -545,19 +546,19 @@
 
               <!-- Pricing Info -->
               <div class="detail-pricing-section">
-                <h4 class="detail-section-title">Pricing Details</h4>
+                <h4 class="detail-section-title">Costing &amp; Valuation (FIFO Assumed)</h4>
                 <div class="pricing-rows">
                   <div class="pricing-row">
-                    <span>Metal Value (Estim.):</span>
-                    <span id="detail-metal-val">₹ 1,18,000.00</span>
+                    <span>Ref. Landed Cost:</span>
+                    <span id="detail-metal-val">₹ 0.00</span>
                   </div>
                   <div class="pricing-row">
-                    <span>Making Charge:</span>
-                    <span id="detail-making-charge">₹ 12,000.00</span>
+                    <span>FIFO Stock Value:</span>
+                    <span id="detail-making-charge">₹ 0.00</span>
                   </div>
                   <div class="pricing-row highlight">
-                    <span>MRP (Incl. GST):</span>
-                    <span id="detail-mrp">₹ 1,35,400.00</span>
+                    <span>Selling Price:</span>
+                    <span id="detail-mrp">₹ 0.00</span>
                   </div>
                 </div>
               </div>
@@ -566,20 +567,20 @@
 
               <!-- Branch / Location -->
               <div class="detail-location-section">
-                <h4 class="detail-section-title">Current Custody</h4>
+                <h4 class="detail-section-title">Location Custody</h4>
                 <div class="location-details">
                   <div class="loc-row">
                     <i data-lucide="map-pin"></i>
                     <div>
-                      <span class="loc-branch" id="detail-branch">Main Showroom</span>
-                      <span class="loc-specific" id="detail-location">Counter A, Tray 4</span>
+                      <span class="loc-branch" id="detail-branch">Central Warehouse</span>
+                      <span class="loc-specific" id="detail-location">LOC-WH-01</span>
                     </div>
                   </div>
                   <div class="loc-row HUID-row">
-                    <i data-lucide="shield-check"></i>
+                    <i data-lucide="tag"></i>
                     <div>
-                      <span class="loc-label">HUID Hallmark Code</span>
-                      <span class="loc-value" id="detail-huid">Z89F2A1</span>
+                      <span class="loc-label">Base Material & Stone</span>
+                      <span class="loc-value" id="detail-huid">Brass • Kundan</span>
                     </div>
                   </div>
                 </div>
@@ -587,44 +588,11 @@
 
               <hr class="summary-divider">
 
-              <!-- Storytelling Timeline Flowchart -->
+              <!-- Live Movement History for Selected SKU/Location -->
               <div class="detail-timeline-section">
                 <h4 class="detail-section-title">Movement History</h4>
-                
                 <div class="vertical-timeline" id="detail-timeline">
-                  
-                  <div class="timeline-node completed">
-                    <div class="node-icon"><i data-lucide="check"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Received (GRN)</span>
-                      <span class="node-date" id="timeline-received-date">20/05/2025</span>
-                    </div>
-                  </div>
-                  
-                  <div class="timeline-node completed">
-                    <div class="node-icon"><i data-lucide="check"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Tagged & Barcoded</span>
-                      <span class="node-date" id="timeline-tagged-date">20/05/2025</span>
-                    </div>
-                  </div>
-
-                  <div class="timeline-node" id="timeline-node-transferred">
-                    <div class="node-icon"><i data-lucide="truck"></i></div>
-                    <div class="node-details">
-                      <span class="node-title">Transferred to Showroom</span>
-                      <span class="node-date" id="timeline-transferred-date">22/05/2025</span>
-                    </div>
-                  </div>
-
-                  <div class="timeline-node completed" id="timeline-node-final">
-                    <div class="node-icon active-pulse"><i data-lucide="map-pin"></i></div>
-                    <div class="node-details">
-                      <span class="node-title" id="timeline-final-status">Available in Store</span>
-                      <span class="node-date" id="timeline-final-date">23/05/2025</span>
-                    </div>
-                  </div>
-
+                  <!-- Rendered dynamically from BOP.getState().stockMovements -->
                 </div>
               </div>
 
@@ -643,6 +611,34 @@
 
         </div>
 
+        <!-- Global Stock Movement History (WF-CM07-03) -->
+        <section class="card" style="margin-top:20px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Stock movement history</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Attributable trail of receipts , operations , and sales/returns/holds .</p>
+            </div>
+            <input type="text" id="mov-search-input" class="form-control" placeholder="Filter movements by SKU, ref, or event..." style="width:260px;">
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table" id="movement-history-table">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Date</th>
+                  <th>Event</th>
+                  <th>SKU</th>
+                  <th class="text-left">Location</th>
+                  <th>Bucket</th>
+                  <th class="text-right">Qty Change</th>
+                  <th class="text-left">Note</th>
+                </tr>
+              </thead>
+              <tbody id="movement-history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
 
       <!-- Bottom Floating Action Bar (Appears only when rows are checked) -->
@@ -653,10 +649,6 @@
             <span class="selected-text">items selected for actions</span>
           </div>
           <div class="floating-actions">
-            <button class="btn btn-outline" id="btn-bulk-reserve">
-              <i data-lucide="bookmark"></i>
-              <span>Reserve Items</span>
-            </button>
             <button class="btn btn-outline" id="btn-bulk-transfer">
               <i data-lucide="arrow-left-right"></i>
               <span>Transfer Stock</span>
@@ -683,6 +675,14 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>

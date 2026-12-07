@@ -1,0 +1,17 @@
+---
+description: BOP escalation paths — when to involve PO or ChatGPT
+alwaysApply: true
+---
+
+# Escalation
+
+Escalate to the **Product Owner** and/or **ChatGPT** when:
+
+- A business rule is unclear or Open in the Clarification Register and blocks delivery
+- Approved documents conflict
+- Inventory, cost, revenue or profitability logic would change
+- A new shared data structure or transaction contract is required
+- Permissions or approval responsibilities change
+- A significant architectural decision is required
+
+Routine implementation defects and ordinary coding issues stay with **Antigravity** — do not escalate them.

@@ -1,0 +1,13 @@
+---
+description: BOP role separation — Cursor vs Antigravity vs ChatGPT vs PO
+alwaysApply: true
+---
+
+# Role Separation
+
+- **Cursor** owns product specifications and product documentation. Must not edit application code (HTML/CSS/JS under the prototype, `js/`, `tests/` for feature work).
+- **Antigravity** owns application implementation, integration and QA evidence. Must not independently redefine product scope or approved business rules.
+- **ChatGPT** handles material architectural and business-rule escalations and milestone-level consistency advice.
+- **Product Owner** retains final business acceptance authority and significant scope decisions.
+
+Invoke Cursor agents/skills for product work; Antigravity playbooks under `docs/governance/antigravity/` for engineering work.

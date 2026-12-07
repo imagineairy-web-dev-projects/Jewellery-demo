@@ -1,682 +1,696 @@
-// Mock Customers database
-const customersList = [
-  { id: 1, name: 'Suresh Kumar', phone: '9876543210', loyalty: 'Platinum Member', balance: 0.00, lastVisit: '10 days ago', wishlist: 'Gold Bangle Set, Diamond Nosepin', birthdayToday: true },
-  { id: 2, name: 'Priyal Shah', phone: '9988776655', loyalty: 'Gold Member', balance: 12500.00, lastVisit: '24 days ago', wishlist: 'Gold Necklace Premium', birthdayToday: false },
-  { id: 3, name: 'Rohan Sharma', phone: '9112233445', loyalty: 'Silver Member', balance: 0.00, lastVisit: '2 months ago', wishlist: 'Gold Chain 22K', birthdayToday: false }
-];
+/**
+ * Quick Sale (POS) — Integrated with BOP Shared Business Foundation
+ * Enforces store-level available stock, calculates Net Sales (excl. tax), and posts FIFO COGS.
+ */
+(function () {
+  'use strict';
 
-// Mock Products Catalog database (reusing generated images)
-const productsCatalog = [
-  { id: 101, barcode: 'BC-000125', name: 'Gold Chain 22K', category: 'Chain', purity: '22K', metal: 'Gold', netWt: 24.250, grossWt: 25.000, makingCharge: 12000.00, mrp: 135400.00, image: 'gold_chain.png', status: 'In Stock' },
-  { id: 102, barcode: 'BC-000126', name: 'Diamond Ring 18K', category: 'Ring', purity: '18K', metal: 'Diamond', netWt: 5.300, grossWt: 5.500, makingCharge: 8500.00, mrp: 75000.00, image: 'diamond_ring.png', status: 'In Stock' },
-  { id: 103, barcode: 'BC-000127', name: 'Gold Bangle Set', category: 'Bangle', purity: '22K', metal: 'Gold', netWt: 31.100, grossWt: 32.000, makingCharge: 15000.00, mrp: 182450.00, image: 'gold_bangle.png', status: 'Reserved' },
-  { id: 104, barcode: 'BC-000128', name: 'Gold Necklace Premium', category: 'Necklace', purity: '22K', metal: 'Gold', netWt: 43.800, grossWt: 45.000, makingCharge: 20000.00, mrp: 256000.00, image: 'gold_necklace.png', status: 'In Stock' },
-  { id: 105, barcode: 'BC-000129', name: 'Gold Earrings 22K', category: 'Earrings', purity: '22K', metal: 'Gold', netWt: 4.600, grossWt: 4.750, makingCharge: 3000.00, mrp: 26500.00, image: 'gold_chain.png', status: 'In Stock' },
-  { id: 106, barcode: 'BC-000130', name: 'Diamond Earrings 18K', category: 'Earrings', purity: '18K', metal: 'Diamond', netWt: 3.050, grossWt: 3.200, makingCharge: 6000.00, mrp: 45000.00, image: 'diamond_ring.png', status: 'Reserved' },
-  { id: 107, barcode: 'BC-000131', name: 'Gold Bangle Single', category: 'Bangle', purity: '22K', metal: 'Gold', netWt: 14.450, grossWt: 15.000, makingCharge: 7500.00, mrp: 82450.00, image: 'gold_bangle.png', status: 'In Stock' },
-  { id: 108, barcode: 'BC-000132', name: 'Gold Pendant Leaf', category: 'Pendant', purity: '18K', metal: 'Gold', netWt: 3.050, grossWt: 3.200, makingCharge: 2500.00, mrp: 18000.00, image: 'gold_chain.png', status: 'In Stock' }
-];
+  let activeLocationId = 'LOC-ST-01';
+  let activeCustomer = null;
+  let activeHeldSaleId = null;
+  let activeEstimateId = null;
+  let cartItems = [];
+  let discountVal = 0;
+  let searchQuery = '';
+  let currentCatalogFilter = 'ALL';
 
-// POS current session state
-let activeCustomer = null;
-let cartItems = [];
-let discountVal = 0;
-let searchQuery = '';
-let currentCatalogFilter = 'ALL';
+  document.addEventListener('DOMContentLoaded', () => {
+    BOP.init();
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 
-// Modal checkout status
-let cashPaid = 0;
-let upiPaid = 0;
-let cardPaid = 0;
-let exchangePaid = 0;
-let voucherPaid = 0;
-
-document.addEventListener('DOMContentLoaded', () => {
-  // Initialize Lucide
-  lucide.createIcons();
-
-  // Draw initial catalog grid
-  renderCatalog();
-  recalculateCart();
-
-  // Setup Event Listeners
-  setupCustomerSelection();
-  setupSearchAndFilters();
-  setupCheckoutModal();
-  setupKeyboardShortcuts();
-});
-
-// Toast system
-function showToast(message, type = 'success') {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  
-  const iconName = type === 'success' ? 'check-circle-2' : 'info';
-  const iconClass = type === 'success' ? 'toast-success-icon' : 'toast-info-icon';
-  
-  toast.innerHTML = `
-    <i data-lucide="${iconName}" class="${iconClass}"></i>
-    <span>${message}</span>
-  `;
-  
-  container.appendChild(toast);
-  lucide.createIcons();
-
-  setTimeout(() => {
-    toast.remove();
-  }, 3000);
-}
-
-// Render product catalog cards in center workspace (Apple-Store style)
-function renderCatalog() {
-  const grid = document.getElementById('products-catalog-grid');
-  grid.innerHTML = '';
-
-  const filtered = productsCatalog.filter(item => {
-    // Search query match
-    const q = searchQuery.toLowerCase();
-    const textMatch = !q || 
-                      item.name.toLowerCase().includes(q) || 
-                      item.barcode.toLowerCase().includes(q) || 
-                      item.category.toLowerCase().includes(q) || 
-                      item.purity.toLowerCase().includes(q);
-
-    // Chip filter match
-    let chipMatch = true;
-    if (currentCatalogFilter !== 'ALL') {
-      if (currentCatalogFilter === '22K' || currentCatalogFilter === '18K') {
-        chipMatch = item.purity === currentCatalogFilter;
-      } else if (currentCatalogFilter === 'Diamond') {
-        chipMatch = item.metal === 'Diamond';
-      } else {
-        chipMatch = item.category === currentCatalogFilter;
-      }
-    }
-
-    return textMatch && chipMatch;
-  });
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div style="grid-column: 1 / -1; padding: 40px; text-align: center; color: var(--text-muted);">
-        <i data-lucide="package-x" style="width: 40px; height: 40px; color: var(--text-light); margin-bottom: 12px;"></i>
-        <p style="font-size: 14px; font-weight: 500;">No jewellery found matching query</p>
-      </div>
-    `;
-    lucide.createIcons();
-    return;
-  }
-
-  filtered.forEach(product => {
-    const card = document.createElement('div');
-    card.className = 'product-card';
-    card.setAttribute('data-id', product.id);
-
-    const isInstock = product.status === 'In Stock';
-    const statusClass = isInstock ? 'instock' : 'reserved';
-
-    card.innerHTML = `
-      <div class="product-card-img-wrapper">
-        <img src="${product.image}" alt="${product.name}" class="product-card-img">
-        <span class="product-card-purity-tag">${product.purity}</span>
-      </div>
-      <div class="product-card-info">
-        <div class="product-card-title-row">
-          <h3 class="product-card-name">${product.name}</h3>
-          <span class="product-card-wt">Gross Wt: ${product.grossWt.toFixed(3)}g</span>
-        </div>
-        <div class="product-card-price-row">
-          <span class="product-card-mrp">₹ ${formatCurrency(product.mrp)}</span>
-          <span class="product-card-making">Making: ₹${formatCurrency(product.makingCharge)}</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto;">
-          <span class="product-card-availability ${statusClass}">${product.status}</span>
-          <button class="btn btn-add-to-cart btn-add-item-trigger" ${isInstock ? '' : 'disabled'}>
-            ${isInstock ? 'Add to Cart' : 'Reserved'}
-          </button>
-        </div>
-      </div>
-    `;
-
-    // Click on Add to Cart button
-    card.querySelector('.btn-add-item-trigger').addEventListener('click', (e) => {
-      e.stopPropagation();
-      addItemToCart(product);
-    });
-
-    // Clicking card triggers detail upsell tray display
-    card.addEventListener('click', () => {
-      showUpsellRecommendations(product);
-    });
-
-    grid.appendChild(card);
-  });
-
-  lucide.createIcons();
-}
-
-// Add item to shopping cart state
-function addItemToCart(product) {
-  const existing = cartItems.find(item => item.id === product.id);
-  
-  if (existing) {
-    existing.qty++;
-  } else {
-    cartItems.push({
-      id: product.id,
-      name: product.name,
-      netWt: product.netWt,
-      mrp: product.mrp,
-      makingCharge: product.makingCharge,
-      image: product.image,
-      barcode: product.barcode,
-      qty: 1
-    });
-  }
-
-  recalculateCart();
-  showToast(`${product.name} added to cart`, 'success');
-}
-
-// Render items in right shopping cart panel
-function renderCart() {
-  const list = document.getElementById('cart-items-list');
-  const emptyPanel = document.getElementById('cart-empty-panel');
-  
-  list.innerHTML = '';
-
-  if (cartItems.length === 0) {
-    emptyPanel.style.display = '';
-    list.style.display = 'none';
-    return;
-  }
-
-  emptyPanel.style.display = 'none';
-  list.style.display = 'flex';
-
-  cartItems.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'cart-item-row';
-    
-    const totalItemPrice = item.mrp * item.qty;
-
-    row.innerHTML = `
-      <img src="${item.image}" alt="thumb" class="cart-item-thumb">
-      <div class="cart-item-info">
-        <span class="cart-item-name">${item.name}</span>
-        <span class="cart-item-desc">${item.netWt.toFixed(3)}g | ${item.barcode}</span>
-      </div>
-      <div class="qty-adjuster">
-        <button class="btn-qty btn-minus" title="Reduce qty"><i data-lucide="minus"></i></button>
-        <input type="text" class="qty-val-input" value="${item.qty}" readonly>
-        <button class="btn-qty btn-plus" title="Add qty"><i data-lucide="plus"></i></button>
-      </div>
-      <span class="cart-item-price">₹${formatCurrency(totalItemPrice)}</span>
-      <button class="btn-remove-cart" title="Remove row"><i data-lucide="trash-2"></i></button>
-    `;
-
-    // Bind quantity click listeners
-    row.querySelector('.btn-minus').addEventListener('click', () => {
-      if (item.qty > 1) {
-        item.qty--;
-      } else {
-        const idx = cartItems.findIndex(i => i.id === item.id);
-        cartItems.splice(idx, 1);
-      }
-      recalculateCart();
-    });
-
-    row.querySelector('.btn-plus').addEventListener('click', () => {
-      item.qty++;
-      recalculateCart();
-    });
-
-    row.querySelector('.btn-remove-cart').addEventListener('click', () => {
-      const idx = cartItems.findIndex(i => i.id === item.id);
-      cartItems.splice(idx, 1);
-      recalculateCart();
-      showToast(`Removed ${item.name} from cart`, 'info');
-    });
-
-    list.appendChild(row);
-  });
-
-  lucide.createIcons();
-}
-
-// Dynamic cart sum math
-function recalculateCart() {
-  let subtotal = 0;
-  let making = 0;
-
-  cartItems.forEach(item => {
-    subtotal += (item.mrp - item.makingCharge) * item.qty;
-    making += item.makingCharge * item.qty;
-  });
-
-  const subtotalWithMaking = subtotal + making;
-  const taxableAmount = Math.max(0, subtotalWithMaking - discountVal);
-  const gst = taxableAmount * 0.03; // Jewellery standard GST is 3%
-  const grandTotal = taxableAmount + gst;
-
-  // Render values
-  document.getElementById('cart-subtotal').textContent = `₹ ${formatCurrency(subtotal)}`;
-  document.getElementById('cart-making').textContent = `₹ ${formatCurrency(making)}`;
-  document.getElementById('cart-gst').textContent = `₹ ${formatCurrency(gst)}`;
-  document.getElementById('cart-grand-total').textContent = `₹ ${formatCurrency(grandTotal)}`;
-
-  // Enable/disable buttons based on cart items
-  const hasItems = cartItems.length > 0;
-  document.getElementById('btn-cart-checkout').disabled = !hasItems;
-  document.getElementById('btn-cart-hold').disabled = !hasItems;
-  document.getElementById('btn-cart-estimate').disabled = !hasItems;
-
-  renderCart();
-}
-
-// Show Upsell Matching accessory items (Apple store storytelling)
-function showUpsellRecommendations(product) {
-  const tray = document.getElementById('upsell-tray');
-  const grid = document.getElementById('upsell-catalog-grid');
-  
-  grid.innerHTML = '';
-  
-  let upsells = [];
-  if (product.category === 'Chain' || product.category === 'Necklace') {
-    // Suggest matching earrings and pendant
-    upsells = [
-      { id: 105, name: 'Gold Earrings 22K', mrp: 26500.00, image: 'gold_chain.png' },
-      { id: 108, name: 'Gold Pendant Leaf', mrp: 18000.00, image: 'gold_chain.png' }
-    ];
-  } else if (product.category === 'Ring') {
-    // Suggest matching bracelet/bangles
-    upsells = [
-      { id: 107, name: 'Gold Bangle Single', mrp: 82450.00, image: 'gold_bangle.png' }
-    ];
-  } else {
-    // Generic fallback upsell accessories
-    upsells = [
-      { id: 102, name: 'Diamond Ring 18K', mrp: 75000.00, image: 'diamond_ring.png' }
-    ];
-  }
-
-  upsells.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'upsell-item-card';
-    card.innerHTML = `
-      <img src="${item.image}" alt="upsell" class="upsell-thumb">
-      <div class="upsell-info">
-        <span class="upsell-name">${item.name}</span>
-        <span class="upsell-mrp">₹ ${formatCurrency(item.mrp)}</span>
-      </div>
-    `;
-
-    card.addEventListener('click', () => {
-      // Find full product info and add
-      const fullProduct = productsCatalog.find(p => p.id === item.id);
-      if (fullProduct) {
-        addItemToCart(fullProduct);
-      }
-    });
-
-    grid.appendChild(card);
-  });
-
-  tray.style.display = 'block';
-  lucide.createIcons();
-}
-
-// Search & Catalog Filter triggers
-function setupSearchAndFilters() {
-  const searchInput = document.getElementById('sales-search-input');
-  
-  searchInput.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
+    populateStoreSelect();
     renderCatalog();
-  });
-
-  // Toggling quick filters
-  document.querySelectorAll('.chip-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      
-      currentCatalogFilter = btn.getAttribute('data-filter');
-      renderCatalog();
-    });
-  });
-
-  // Discount input box listener
-  const discountInput = document.getElementById('cart-discount-input');
-  discountInput.addEventListener('input', (e) => {
-    discountVal = parseFloat(e.target.value) || 0;
     recalculateCart();
-  });
-}
-
-// Customer search database binding
-function setupCustomerSelection() {
-  const searchInput = document.getElementById('customer-search-input');
-  
-  // Custom autocomplete suggestions list
-  const autocomplete = document.createElement('div');
-  autocomplete.className = 'autocomplete-suggestions';
-  searchInput.parentNode.appendChild(autocomplete);
-  searchInput.parentNode.style.position = 'relative';
-
-  // Apply suggestions formatting styles
-  Object.assign(autocomplete.style, {
-    position: 'absolute',
-    top: '100%',
-    left: '0',
-    right: '0',
-    backgroundColor: '#ffffff',
-    border: '1px solid #cbd5e1',
-    borderRadius: '6px',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    zIndex: '100',
-    display: 'none',
-    maxHeight: '150px',
-    overflowY: 'auto'
+    setupCustomerSelection();
+    setupSearchAndFilters();
+    setupQuotesAndHolds();
+    setupCheckoutModal();
+    setupKeyboardShortcuts();
   });
 
-  searchInput.addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
-    autocomplete.innerHTML = '';
+  function showToast(msg, type) {
+    BOP.ui.showToast(msg, type || 'success');
+  }
 
-    if (!q) {
-      autocomplete.style.display = 'none';
+  function populateStoreSelect() {
+    const state = BOP.getState();
+    const sel = document.getElementById('pos-store-select');
+    if (!sel) return;
+    sel.innerHTML = '';
+    const stores = state.locations.filter(l => l.type === 'Store' && l.status === 'Active');
+    stores.forEach(st => {
+      const opt = document.createElement('option');
+      opt.value = st.id;
+      opt.textContent = `${st.name} (${st.code})`;
+      sel.appendChild(opt);
+    });
+    if (state.session && stores.some(s => s.id === state.session.activeLocationId)) {
+      activeLocationId = state.session.activeLocationId;
+    } else if (stores.length > 0) {
+      activeLocationId = stores[0].id;
+    }
+    sel.value = activeLocationId;
+
+    sel.addEventListener('change', () => {
+      activeLocationId = sel.value;
+      BOP.setActiveContext({ locationId: activeLocationId });
+      cartItems = [];
+      renderCatalog();
+      renderCart();
+      recalculateCart();
+      showToast(`Switched POS store to ${sel.options[sel.selectedIndex].text}`, 'info');
+    });
+  }
+
+  function getStoreAvailable(sku) {
+    return BOP.calculations.getStockSummary(BOP.getState(), {
+      sku: sku,
+      locationId: activeLocationId
+    }).available;
+  }
+
+  function renderCatalog() {
+    const grid = document.getElementById('products-catalog-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const state = BOP.getState();
+    const q = searchQuery.toLowerCase();
+
+    const filtered = state.products.filter(p => {
+      if (p.status !== 'Active') return false;
+      if (currentCatalogFilter !== 'ALL' && p.category !== currentCatalogFilter) return false;
+      if (q) {
+        const hay = `${p.name} ${p.sku} ${p.barcode} ${p.category} ${p.plating}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:#64748B;">No active products match your search.</div>';
       return;
     }
 
-    const matches = customersList.filter(c => 
-      c.name.toLowerCase().includes(q) || 
-      c.phone.includes(q)
-    );
+    filtered.forEach(prod => {
+      const avail = getStoreAvailable(prod.sku);
+      const card = document.createElement('div');
+      const imgSrc = prod.image || 'gold_necklace.png';
+      card.className = `product-card ${avail <= 0 ? 'out-of-stock' : ''}`;
+      card.innerHTML = `
+        <div class="product-card-img-wrapper">
+          <img class="product-card-img" src="${imgSrc}" alt="${prod.name}" onerror="this.style.display='none'">
+          <span class="product-card-purity-tag">${prod.sku}</span>
+        </div>
+        <div class="product-card-info">
+          <div class="product-card-title-row">
+            <div class="product-card-name">${prod.name}</div>
+            <div class="product-card-wt">${prod.plating || prod.category || ''}</div>
+          </div>
+          <div class="product-card-price-row">
+            <div>
+              <div class="product-card-mrp">${BOP.ui.formatCurrency(prod.sellingPrice)}</div>
+              <div class="product-card-availability ${avail > 0 ? 'instock' : 'reserved'}">${avail > 0 ? avail + ' in stock' : 'Out of Stock'}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-add-to-cart" ${avail <= 0 ? 'disabled' : ''}>
+              <i data-lucide="plus"></i> Add
+            </button>
+          </div>
+        </div>
+      `;
 
-    if (matches.length === 0) {
-      autocomplete.innerHTML = '<div style="padding: 8px 12px; font-size: 12px; color: #64748b;">No customers registered</div>';
+      const addBtn = card.querySelector('.btn-add-to-cart');
+      if (addBtn) {
+        addBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          addToCart(prod);
+        });
+      }
+      card.addEventListener('click', () => {
+        if (avail > 0) addToCart(prod);
+      });
+
+      grid.appendChild(card);
+    });
+
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
+  function addToCart(prod) {
+    const avail = getStoreAvailable(prod.sku);
+    const existing = cartItems.find(c => c.sku === prod.sku);
+    const nextQty = (existing ? existing.qty : 0) + 1;
+
+    if (nextQty > avail) {
+      showToast(`Only ${avail} unit(s) of ${prod.sku} available at this store.`, 'error');
+      return;
+    }
+
+    if (existing) {
+      existing.qty = nextQty;
     } else {
-      matches.forEach(cust => {
-        const div = document.createElement('div');
-        div.innerHTML = `<strong>${cust.name}</strong> (${cust.phone})`;
-        Object.assign(div.style, {
-          padding: '8px 12px',
-          fontSize: '12px',
-          cursor: 'pointer',
-          borderBottom: '1px solid #f1f5f9'
-        });
-
-        div.addEventListener('mouseover', () => div.style.backgroundColor = '#eff6ff');
-        div.addEventListener('mouseout', () => div.style.backgroundColor = 'transparent');
-
-        div.addEventListener('click', () => {
-          selectCustomer(cust);
-          autocomplete.style.display = 'none';
-          searchInput.value = '';
-        });
-
-        autocomplete.appendChild(div);
+      cartItems.push({
+        productId: prod.id,
+        sku: prod.sku,
+        name: prod.name,
+        image: prod.image || 'gold_necklace.png',
+        unitPrice: prod.sellingPrice,
+        qty: 1
       });
     }
-    autocomplete.style.display = 'block';
-  });
 
-  // Hide autocomplete on click outside
-  document.addEventListener('click', (e) => {
-    if (e.target !== searchInput) {
-      autocomplete.style.display = 'none';
-    }
-  });
-
-  // Walk-in Customer Button trigger
-  document.getElementById('btn-set-walkin').addEventListener('click', () => {
-    const walkin = { name: 'Walk-in Customer', phone: 'N/A', loyalty: 'General Customer', balance: 0, lastVisit: 'Today', birthdayToday: false };
-    selectCustomer(walkin);
-  });
-
-  // Deselect / Clear customer button
-  document.getElementById('btn-clear-customer').addEventListener('click', () => {
-    activeCustomer = null;
-    document.getElementById('customer-empty-state').style.display = 'flex';
-    document.getElementById('customer-profile-panel').style.display = 'none';
-    showToast('Customer deselected', 'info');
-  });
-
-  // Registration new customer trigger
-  document.getElementById('btn-add-customer').addEventListener('click', () => {
-    const name = prompt('Register Name:');
-    if (!name) return;
-    const phone = prompt('Register Phone:');
-    if (!phone) return;
-    
-    const newCust = {
-      id: Math.floor(100 + Math.random() * 900),
-      name: name,
-      phone: phone,
-      loyalty: 'Gold Member',
-      balance: 0,
-      lastVisit: 'New Registration',
-      birthdayToday: false
-    };
-
-    customersList.push(newCust);
-    selectCustomer(newCust);
-    showToast(`Registered customer: ${name}`, 'success');
-  });
-}
-
-// Select active customer and display profile card details
-function selectCustomer(cust) {
-  activeCustomer = cust;
-  
-  document.getElementById('customer-empty-state').style.display = 'none';
-  
-  const panel = document.getElementById('customer-profile-panel');
-  panel.style.display = 'flex';
-
-  // Fill details
-  document.getElementById('cust-profile-name').textContent = cust.name;
-  document.getElementById('cust-profile-phone').textContent = `+91 ${cust.phone}`;
-  document.getElementById('cust-profile-last-visit').textContent = cust.lastVisit;
-  document.getElementById('cust-profile-balance').textContent = `₹ ${formatCurrency(cust.balance)}`;
-  
-  const avatar = document.getElementById('cust-profile-avatar');
-  avatar.textContent = cust.name.split(' ').map(n => n[0]).join('').toUpperCase();
-
-  // Loyalty badge updates
-  const loyalty = document.getElementById('cust-profile-loyalty');
-  loyalty.textContent = cust.loyalty;
-  loyalty.className = 'cust-loyalty';
-  if (cust.loyalty === 'Platinum Member') {
-    loyalty.classList.add('badge-platinum');
-  } else {
-    loyalty.classList.add('badge-gold');
+    renderCart();
+    recalculateCart();
+    showToast(`Added ${prod.name}`);
   }
 
-  // Wishlist custom
-  document.getElementById('cust-profile-wishlist').textContent = cust.wishlist || 'No items in wishlist';
+  function renderCart() {
+    const list = document.getElementById('cart-items-list');
+    const empty = document.getElementById('cart-empty-panel');
+    if (!list) return;
+    list.innerHTML = '';
 
-  // Birthday Ribbon
-  const bdayRibbon = document.getElementById('cust-profile-birthday-badge');
-  bdayRibbon.style.display = cust.birthdayToday ? 'flex' : 'none';
-
-  showToast(`Customer selected: ${cust.name}`, 'success');
-}
-
-// Split payment checkout modal overlay trigger logic
-function setupCheckoutModal() {
-  const modal = document.getElementById('checkout-modal');
-  const btnCheckout = document.getElementById('btn-cart-checkout');
-  const btnClose = document.getElementById('btn-close-modal');
-
-  btnCheckout.addEventListener('click', () => {
-    if (!activeCustomer) {
-      showToast('Please select a customer or walk-in to proceed', 'info');
-      document.getElementById('customer-search-input').focus();
+    if (cartItems.length === 0) {
+      if (empty) empty.style.display = 'flex';
       return;
     }
-    
-    // Open modal
-    modal.classList.add('open');
-    loadModalCalculations();
-  });
+    if (empty) empty.style.display = 'none';
 
-  btnClose.addEventListener('click', () => {
-    modal.classList.remove('open');
-  });
-
-  // Calculate remaining balance dynamically on inputs keyup/input
-  document.querySelectorAll('.payment-input').forEach(input => {
-    input.addEventListener('input', () => {
-      calculateRemainingSplit();
+    cartItems.forEach((item, idx) => {
+      const avail = getStoreAvailable(item.sku);
+      const row = document.createElement('div');
+      row.className = 'cart-item-row';
+      const imgSrc = item.image || 'gold_necklace.png';
+      row.innerHTML = `
+        <img class="cart-item-thumb" src="${imgSrc}" alt="${item.name}">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-desc">${item.sku} • ${BOP.ui.formatCurrency(item.unitPrice)} (Max: ${avail})</div>
+        </div>
+        <div class="qty-adjuster">
+          <button type="button" class="btn-qty" data-action="dec" data-idx="${idx}" aria-label="Decrease"><i data-lucide="minus"></i></button>
+          <input type="text" id="cart-qty-${String(item.sku).replace(/[^a-zA-Z0-9_-]/g, '_')}" name="cartQty_${String(item.sku).replace(/[^a-zA-Z0-9_-]/g, '_')}" class="qty-val-input" value="${item.qty}" readonly aria-label="Quantity">
+          <button type="button" class="btn-qty" data-action="inc" data-idx="${idx}" aria-label="Increase"><i data-lucide="plus"></i></button>
+        </div>
+        <span class="cart-item-price">${BOP.ui.formatCurrency(item.qty * item.unitPrice)}</span>
+        <button type="button" class="btn-remove-cart" data-idx="${idx}" title="Remove"><i data-lucide="trash-2"></i></button>
+      `;
+      list.appendChild(row);
     });
-  });
 
-  // Finalize checkout Complete
-  document.getElementById('btn-finalize-checkout').addEventListener('click', () => {
-    modal.classList.remove('open');
-    
-    // Reset transaction POS state
-    cartItems = [];
-    discountVal = 0;
-    document.getElementById('cart-discount-input').value = 0;
-    activeCustomer = null;
-    
-    document.getElementById('customer-empty-state').style.display = 'flex';
-    document.getElementById('customer-profile-panel').style.display = 'none';
-    document.getElementById('upsell-tray').style.display = 'none';
+    if (typeof lucide !== 'undefined') lucide.createIcons();
 
-    recalculateCart();
+    list.querySelectorAll('.btn-qty').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        const action = e.currentTarget.dataset.action;
+        const item = cartItems[idx];
+        if (!item) return;
+        if (action === 'inc') {
+          const avail = getStoreAvailable(item.sku);
+          if (item.qty + 1 > avail) {
+            showToast(`Maximum available stock reached (${avail}).`, 'error');
+            return;
+          }
+          item.qty++;
+        } else {
+          item.qty--;
+          if (item.qty <= 0) cartItems.splice(idx, 1);
+        }
+        renderCart();
+        recalculateCart();
+      });
+    });
 
-    showToast('Invoice finalized successfully! Printer printing receipt...', 'success');
-  });
-}
-
-// Load modal invoice summaries values
-function loadModalCalculations() {
-  const list = document.getElementById('modal-invoice-items-list');
-  list.innerHTML = '';
-
-  let subtotal = 0;
-  let making = 0;
-
-  cartItems.forEach(item => {
-    subtotal += (item.mrp - item.makingCharge) * item.qty;
-    making += item.makingCharge * item.qty;
-
-    const row = document.createElement('div');
-    row.className = 'modal-item-row';
-    row.innerHTML = `
-      <div>
-        <span class="item-qty">${item.qty}x</span>
-        <span class="item-name">${item.name}</span>
-      </div>
-      <span class="item-price">₹${formatCurrency(item.mrp * item.qty)}</span>
-    `;
-    list.appendChild(row);
-  });
-
-  const subtotalWithMaking = subtotal + making;
-  const taxableAmount = Math.max(0, subtotalWithMaking - discountVal);
-  const gst = taxableAmount * 0.03;
-  const grandTotal = taxableAmount + gst;
-
-  // Set totals values
-  document.getElementById('modal-subtotal-val').textContent = `₹ ${formatCurrency(subtotal)}`;
-  document.getElementById('modal-making-val').textContent = `₹ ${formatCurrency(making)}`;
-  document.getElementById('modal-discount-val').textContent = `- ₹ ${formatCurrency(discountVal)}`;
-  document.getElementById('modal-gst-val').textContent = `₹ ${formatCurrency(gst)}`;
-  document.getElementById('modal-grand-total-val').textContent = `₹ ${formatCurrency(grandTotal)}`;
-  
-  // Set payment balance totals
-  document.getElementById('bal-invoice-due').textContent = `₹ ${formatCurrency(grandTotal)}`;
-
-  // Pre-fill cash paid with total for quick payment (sales execs love this)
-  document.getElementById('pay-cash').value = grandTotal;
-  document.getElementById('pay-upi').value = 0;
-  document.getElementById('pay-card').value = 0;
-  document.getElementById('pay-exchange').value = 0;
-  document.getElementById('pay-voucher').value = 0;
-
-  calculateRemainingSplit();
-}
-
-// Calculate remaining balance remaining on modal inputs
-function calculateRemainingSplit() {
-  const cash = parseFloat(document.getElementById('pay-cash').value) || 0;
-  const upi = parseFloat(document.getElementById('pay-upi').value) || 0;
-  const card = parseFloat(document.getElementById('pay-card').value) || 0;
-  const exchange = parseFloat(document.getElementById('pay-exchange').value) || 0;
-  const voucher = parseFloat(document.getElementById('pay-voucher').value) || 0;
-
-  let subtotal = 0;
-  let making = 0;
-
-  cartItems.forEach(item => {
-    subtotal += (item.mrp - item.makingCharge) * item.qty;
-    making += item.makingCharge * item.qty;
-  });
-
-  const grandTotal = Math.max(0, (subtotal + making - discountVal)) * 1.03;
-  const paidTotal = cash + upi + card + exchange + voucher;
-  const remaining = grandTotal - paidTotal;
-
-  document.getElementById('bal-amount-paid').textContent = `₹ ${formatCurrency(paidTotal)}`;
-  
-  const remainingSpan = document.getElementById('bal-remaining');
-  remainingSpan.textContent = `₹ ${formatCurrency(Math.max(0, remaining))}`;
-  
-  if (remaining <= 0.05) { // Floating precision margin
-    remainingSpan.className = 'balance-value text-green highlight';
-    document.getElementById('btn-finalize-checkout').disabled = false;
-  } else {
-    remainingSpan.className = 'balance-value text-red highlight';
-    document.getElementById('btn-finalize-checkout').disabled = true;
+    list.querySelectorAll('.btn-remove-cart').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = Number(e.currentTarget.dataset.idx);
+        cartItems.splice(idx, 1);
+        renderCart();
+        recalculateCart();
+      });
+    });
   }
-}
 
-// Keyboard shortcuts mapping
-function setupKeyboardShortcuts() {
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'F3') {
-      e.preventDefault();
-      document.getElementById('sales-search-input').focus();
-      showToast('Search item workspace focused', 'info');
-    }
-    if (e.key === 'F4') {
-      e.preventDefault();
-      // Select walk-in customer quick shortcut
-      document.getElementById('btn-set-walkin').click();
-    }
-    if (e.key === 'F2') {
-      e.preventDefault();
-      document.getElementById('btn-cart-checkout').click();
-    }
-    if (e.key === 'Escape') {
-      // Close modal
-      const modal = document.getElementById('checkout-modal');
-      if (modal.classList.contains('open')) {
-        modal.classList.remove('open');
+  function getTotals() {
+    const state = BOP.getState();
+    const taxRate = Number(state.config.defaultTaxRatePct || 3);
+    return BOP.calculations.calculateSaleTotals(cartItems, discountVal, 'AMOUNT', taxRate);
+  }
+
+  function recalculateCart() {
+    const totals = getTotals();
+    document.getElementById('cart-subtotal').textContent = BOP.ui.formatCurrency(totals.grossSales);
+    document.getElementById('cart-making').textContent = BOP.ui.formatCurrency(totals.netSales);
+    document.getElementById('cart-gst').textContent = BOP.ui.formatCurrency(totals.taxAmount);
+    document.getElementById('cart-grand-total').textContent = BOP.ui.formatCurrency(totals.grandTotal);
+
+    const hasItems = cartItems.length > 0;
+    document.getElementById('btn-cart-checkout').disabled = !hasItems;
+    document.getElementById('btn-cart-hold').disabled = !hasItems;
+    document.getElementById('btn-cart-estimate').disabled = !hasItems;
+  }
+
+  function setupCustomerSelection() {
+    const searchInput = document.getElementById('customer-search-input');
+    const walkinBtn = document.getElementById('btn-set-walkin');
+    const clearBtn = document.getElementById('btn-clear-customer');
+    const emptyPanel = document.getElementById('customer-empty-state');
+    const profilePanel = document.getElementById('customer-profile-panel');
+
+    const applyCustomer = (cust) => {
+      activeCustomer = cust;
+      if (!cust) {
+        if (emptyPanel) emptyPanel.style.display = 'block';
+        if (profilePanel) profilePanel.style.display = 'none';
+        return;
       }
+      if (emptyPanel) emptyPanel.style.display = 'none';
+      if (profilePanel) profilePanel.style.display = 'block';
+
+      const initials = cust.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('cust-profile-avatar').textContent = initials;
+      document.getElementById('cust-profile-name').textContent = cust.name;
+      document.getElementById('cust-profile-loyalty').textContent = cust.tier || 'Walk-in';
+      document.getElementById('cust-profile-phone').textContent = cust.phone || '—';
+      document.getElementById('cust-profile-last-visit').textContent = cust.city || 'Kolkata';
+      const balEl = document.getElementById('cust-profile-balance');
+      if (balEl) {
+        if (cust.id && BOP.transactions && typeof BOP.transactions.getCustomerBalanceState === 'function') {
+          balEl.textContent = BOP.transactions.getCustomerBalanceState(cust.id).label;
+        } else {
+          balEl.textContent = '—';
+        }
+      }
+      document.getElementById('cust-profile-wishlist').textContent = cust.address || 'Walk-in Sale';
+    };
+
+    if (searchInput) {
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const q = searchInput.value.trim().toLowerCase();
+          if (!q) return;
+          const match = BOP.getState().customers.find(c =>
+            (c.name && c.name.toLowerCase().includes(q)) ||
+            (c.phone && c.phone.includes(q)) ||
+            (c.code && c.code.toLowerCase().includes(q))
+          );
+          if (match) {
+            if (match.status !== 'Active') {
+              showToast(`Customer "${match.name}" is Inactive and cannot be selected on a new sale (CR-002). You can proceed as Walk-in.`, 'error');
+              return;
+            }
+            applyCustomer(match);
+            showToast(`Selected customer: ${match.name}`);
+          } else {
+            showToast('Customer not found. You can proceed as Walk-in.', 'info');
+          }
+        }
+      });
     }
-  });
 
-  // Cart Hold & Estimate actions
-  document.getElementById('btn-cart-hold').addEventListener('click', () => {
-    showToast('Current POS sale placed on Hold queue successfully.', 'info');
-  });
+    if (walkinBtn) {
+      walkinBtn.addEventListener('click', () => {
+        applyCustomer({ id: null, name: 'Walk-in Customer', phone: '—', tier: 'Walk-in', city: 'Counter Sale' });
+      });
+    }
 
-  document.getElementById('btn-cart-estimate').addEventListener('click', () => {
-    showToast('Rough Estimate pricing saved and printed successfully.', 'success');
-  });
-}
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => applyCustomer(null));
+    }
 
-// Format currency in Indian format
-function formatCurrency(number) {
-  return new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(number);
-}
+    const regBtn = document.getElementById('btn-add-customer');
+    const regModal = document.getElementById('register-customer-modal');
+    const closeRegBtn = document.getElementById('btn-close-reg-cust-modal');
+    const cancelRegBtn = document.getElementById('btn-cancel-reg-cust-modal');
+    const regForm = document.getElementById('pos-register-customer-form');
+    const regErr = document.getElementById('pos-reg-cust-error');
+
+    if (regBtn && regModal) {
+      regBtn.addEventListener('click', () => {
+        if (regErr) regErr.style.display = 'none';
+        if (regForm) regForm.reset();
+        regModal.classList.add('open');
+      });
+    }
+    if (closeRegBtn && regModal) closeRegBtn.addEventListener('click', () => regModal.classList.remove('open'));
+    if (cancelRegBtn && regModal) cancelRegBtn.addEventListener('click', () => regModal.classList.remove('open'));
+    if (regForm) {
+      regForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (regErr) regErr.style.display = 'none';
+        const res = BOP.transactions.createCustomer({
+          name: document.getElementById('pos-cust-name').value.trim(),
+          phone: document.getElementById('pos-cust-phone').value.trim(),
+          code: document.getElementById('pos-cust-code').value.trim(),
+          email: document.getElementById('pos-cust-email').value.trim(),
+          city: document.getElementById('pos-cust-city').value.trim(),
+          status: 'Active'
+        });
+        if (!res.ok) {
+          if (regErr) {
+            regErr.textContent = res.error;
+            regErr.style.display = 'block';
+          }
+          return;
+        }
+        regModal.classList.remove('open');
+        applyCustomer(res.data);
+        showToast(`Registered & selected customer: ${res.data.name}`);
+      });
+    }
+  }
+
+  function setupSearchAndFilters() {
+    const searchInput = document.getElementById('sales-search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderCatalog();
+      });
+    }
+
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCatalogFilter = btn.dataset.filter || 'ALL';
+        renderCatalog();
+      });
+    });
+
+    const discInput = document.getElementById('cart-discount-input');
+    if (discInput) {
+      discInput.addEventListener('input', () => {
+        discountVal = Math.max(0, Number(discInput.value || 0));
+        recalculateCart();
+      });
+    }
+  }
+
+  function setupCheckoutModal() {
+    const modal = document.getElementById('checkout-modal');
+    const openBtn = document.getElementById('btn-cart-checkout');
+    const closeBtn = document.getElementById('btn-close-modal');
+    const finalizeBtn = document.getElementById('btn-finalize-checkout');
+
+    const payCash = document.getElementById('pay-cash');
+    const payUpi = document.getElementById('pay-upi');
+    const payCard = document.getElementById('pay-card');
+    const payVoucher = document.getElementById('pay-voucher');
+
+    const updatePaymentMath = () => {
+      const totals = getTotals();
+      const paid = Number(payCash.value || 0) + Number(payUpi.value || 0) +
+        Number(payCard.value || 0) + Number(payVoucher.value || 0);
+      const remaining = BOP.calculations.round2(totals.grandTotal - paid);
+
+      document.getElementById('bal-invoice-due').textContent = BOP.ui.formatCurrency(totals.grandTotal);
+      document.getElementById('bal-amount-paid').textContent = BOP.ui.formatCurrency(paid);
+      document.getElementById('bal-remaining').textContent = BOP.ui.formatCurrency(Math.max(0, remaining));
+      finalizeBtn.disabled = cartItems.length === 0;
+    };
+
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const totals = getTotals();
+        const itemsList = document.getElementById('modal-invoice-items-list');
+        itemsList.innerHTML = cartItems.map(it =>
+          `<div class="modal-item-row"><span>${it.qty} × ${it.name}</span><span>${BOP.ui.formatCurrency(it.qty * it.unitPrice)}</span></div>`
+        ).join('');
+
+        document.getElementById('modal-subtotal-val').textContent = BOP.ui.formatCurrency(totals.grossSales);
+        document.getElementById('modal-discount-val').textContent = `- ${BOP.ui.formatCurrency(totals.discountAmount)}`;
+        document.getElementById('modal-making-val').textContent = BOP.ui.formatCurrency(totals.netSales);
+        document.getElementById('modal-gst-val').textContent = BOP.ui.formatCurrency(totals.taxAmount);
+        document.getElementById('modal-grand-total-val').textContent = BOP.ui.formatCurrency(totals.grandTotal);
+
+        const state = BOP.getState();
+        const policy = BOP.transactions.getDiscountPolicy ? BOP.transactions.getDiscountPolicy() : { normalDiscountLimitPct: Number((state.config && state.config.maxDiscountPct) || 15) };
+        const maxDiscPct = Number(policy.normalDiscountLimitPct);
+        const actualPct = totals.grossSales > 0 ? (totals.discountAmount / totals.grossSales) * 100 : 0;
+        const apprBox = document.getElementById('checkout-approval-box');
+        const apprSel = document.getElementById('checkout-approver-select');
+        if (apprBox && apprSel) {
+          if (actualPct > maxDiscPct + 0.01) {
+            const titleEl = apprBox.querySelector('div');
+            if (titleEl) {
+              titleEl.textContent = `Discount is above the demo limit (${maxDiscPct}%) — manager approval required`;
+            }
+            apprBox.style.display = 'block';
+            const activeUid = state.session && state.session.activeUserId;
+            apprSel.innerHTML = '<option value="">Select a manager to approve...</option>';
+            (state.users || [])
+              .filter(u => ['BR-04', 'BR-03', 'BR-01'].includes(u.roleCode) && u.id !== activeUid)
+              .forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = `${u.id}|${u.roleCode}`;
+                opt.textContent = `${u.name} (${u.roleCode} — ${u.roleName})`;
+                apprSel.appendChild(opt);
+              });
+          } else {
+            apprBox.style.display = 'none';
+            apprSel.value = '';
+          }
+        }
+
+        payCash.value = '0';
+        payUpi.value = String(totals.grandTotal);
+        payCard.value = '0';
+        payVoucher.value = '0';
+        updatePaymentMath();
+        modal.classList.add('open');
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+    }
+
+    [payCash, payUpi, payCard, payVoucher].forEach(inp => {
+      if (inp) inp.addEventListener('input', updatePaymentMath);
+    });
+
+    if (finalizeBtn) {
+      finalizeBtn.addEventListener('click', () => {
+        if (finalizeBtn.dataset.submitting === '1') return;
+        finalizeBtn.dataset.submitting = '1';
+        finalizeBtn.disabled = true;
+
+        const breakdown = [];
+        if (Number(payCash.value) > 0) breakdown.push({ mode: 'Cash', amount: Number(payCash.value) });
+        if (Number(payUpi.value) > 0) breakdown.push({ mode: 'UPI', amount: Number(payUpi.value) });
+        if (Number(payCard.value) > 0) breakdown.push({ mode: 'Card', amount: Number(payCard.value) });
+        if (Number(payVoucher.value) > 0) breakdown.push({ mode: 'Bank / Voucher', amount: Number(payVoucher.value) });
+
+        const apprVal = document.getElementById('checkout-approver-select')
+          ? document.getElementById('checkout-approver-select').value
+          : '';
+        const [approverUserId, approverRoleId] = apprVal ? apprVal.split('|') : [undefined, undefined];
+
+        const res = BOP.transactions.completeSale({
+          locationId: activeLocationId,
+          customerId: activeCustomer ? activeCustomer.id : null,
+          customerName: activeCustomer ? activeCustomer.name : 'Walk-in Customer',
+          discountInput: discountVal,
+          discountMode: 'AMOUNT',
+          items: cartItems,
+          paymentBreakdown: breakdown,
+          heldSaleId: activeHeldSaleId,
+          estimateId: activeEstimateId,
+          approverUserId: approverUserId,
+          approverRoleId: approverRoleId
+        });
+
+        finalizeBtn.dataset.submitting = '0';
+        finalizeBtn.disabled = false;
+
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+
+        modal.classList.remove('open');
+        cartItems = [];
+        activeHeldSaleId = null;
+        activeEstimateId = null;
+        discountVal = 0;
+        document.getElementById('cart-discount-input').value = '0';
+        renderCatalog();
+        renderCart();
+        recalculateCart();
+        const outNote = res.data.balanceDue > 0 ? ` (Outstanding: ${BOP.ui.formatCurrency(res.data.balanceDue)})` : '';
+        showToast(`Invoice ${res.data.invoiceNumber} completed${outNote}!`);
+      });
+    }
+  }
+
+  function setupQuotesAndHolds() {
+    const holdBtn = document.getElementById('btn-cart-hold');
+    const estBtn = document.getElementById('btn-cart-estimate');
+    const openQuotesBtn = document.getElementById('btn-open-saved-quotes');
+    const quotesModal = document.getElementById('estimates-holds-modal');
+    const closeQuotesBtn = document.getElementById('btn-close-quotes-modal');
+
+    if (holdBtn) {
+      holdBtn.addEventListener('click', () => {
+        const res = BOP.transactions.holdSale({
+          locationId: activeLocationId,
+          customerId: activeCustomer ? activeCustomer.id : null,
+          customerName: activeCustomer ? activeCustomer.name : 'Walk-in Customer',
+          discountInput: discountVal,
+          discountMode: 'AMOUNT',
+          items: cartItems
+        });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        cartItems = [];
+        activeHeldSaleId = null;
+        activeEstimateId = null;
+        discountVal = 0;
+        document.getElementById('cart-discount-input').value = '0';
+        renderCatalog();
+        renderCart();
+        recalculateCart();
+        showToast(`Held sale ${res.data.holdNumber} saved. Items are reserved.`);
+      });
+    }
+
+    if (estBtn) {
+      estBtn.addEventListener('click', () => {
+        const res = BOP.transactions.saveEstimate({
+          locationId: activeLocationId,
+          customerId: activeCustomer ? activeCustomer.id : null,
+          customerName: activeCustomer ? activeCustomer.name : 'Walk-in Customer',
+          discountInput: discountVal,
+          discountMode: 'AMOUNT',
+          items: cartItems
+        });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`Estimate ${res.data.estimateNumber} saved (no stock moved).`);
+      });
+    }
+
+    const renderQuotesAndHolds = () => {
+      const state = BOP.getState();
+      const heldList = document.getElementById('held-sales-list');
+      const estList = document.getElementById('saved-estimates-list');
+      const holds = (state.heldSales || []).filter(h => h.status === 'Held');
+      const ests = (state.estimates || []).filter(e => e.status === 'Saved');
+
+      if (heldList) {
+        if (holds.length === 0) {
+          heldList.innerHTML = '<div style="font-size:12px;color:#64748B;">No active held sales.</div>';
+        } else {
+          heldList.innerHTML = holds.map(h => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;">
+              <div>
+                <strong>${h.holdNumber}</strong> · ${h.customerName} (${h.locationName})
+                <div style="font-size:11.5px;color:#64748B;">${h.items.length} line(s) · ${BOP.ui.formatCurrency(h.grandTotal)}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-primary btn-xs btn-resume-hold" data-id="${h.id}">Resume to Cart</button>
+                <button type="button" class="btn btn-outline btn-xs btn-release-hold" data-id="${h.id}">Release Hold</button>
+              </div>
+            </div>
+          `).join('');
+
+          heldList.querySelectorAll('.btn-resume-hold').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const hold = holds.find(x => x.id === btn.dataset.id);
+              if (!hold) return;
+              activeLocationId = hold.locationId;
+              const storeSel = document.getElementById('pos-store-select');
+              if (storeSel) storeSel.value = hold.locationId;
+              activeHeldSaleId = hold.id;
+              activeEstimateId = null;
+              cartItems = hold.items.map(it => ({ ...it }));
+              discountVal = Number(hold.discountAmount || 0);
+              document.getElementById('cart-discount-input').value = String(discountVal);
+              quotesModal.classList.remove('open');
+              renderCatalog();
+              renderCart();
+              recalculateCart();
+              showToast(`Resumed Held Sale ${hold.holdNumber} (consumes Reserved stock on Finalise).`);
+            });
+          });
+
+          heldList.querySelectorAll('.btn-release-hold').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const res = BOP.transactions.releaseHeldSale(btn.dataset.id);
+              if (!res.ok) {
+                showToast(res.error, 'error');
+                return;
+              }
+              renderCatalog();
+              renderQuotesAndHolds();
+              showToast(`Released Hold ${res.data.holdNumber} (stock returned to Available).`);
+            });
+          });
+        }
+      }
+
+      if (estList) {
+        if (ests.length === 0) {
+          estList.innerHTML = '<div style="font-size:12px;color:#64748B;">No saved estimates.</div>';
+        } else {
+          estList.innerHTML = ests.map(e => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:8px;font-size:12.5px;">
+              <div>
+                <strong>${e.estimateNumber}</strong> · ${e.customerName} (${e.locationName})
+                <div style="font-size:11.5px;color:#64748B;">${e.items.length} line(s) · ${BOP.ui.formatCurrency(e.grandTotal)}</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-xs btn-resume-est" data-id="${e.id}">Load to Cart</button>
+            </div>
+          `).join('');
+
+          estList.querySelectorAll('.btn-resume-est').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const est = ests.find(x => x.id === btn.dataset.id);
+              if (!est) return;
+              activeLocationId = est.locationId;
+              const storeSel = document.getElementById('pos-store-select');
+              if (storeSel) storeSel.value = est.locationId;
+              activeEstimateId = est.id;
+              activeHeldSaleId = null;
+              cartItems = est.items.map(it => ({ ...it }));
+              discountVal = Number(est.discountAmount || 0);
+              document.getElementById('cart-discount-input').value = String(discountVal);
+              quotesModal.classList.remove('open');
+              renderCatalog();
+              renderCart();
+              recalculateCart();
+              showToast(`Loaded Estimate ${est.estimateNumber} into cart.`);
+            });
+          });
+        }
+      }
+    };
+
+    if (openQuotesBtn && quotesModal) {
+      openQuotesBtn.addEventListener('click', () => {
+        renderQuotesAndHolds();
+        quotesModal.classList.add('open');
+      });
+    }
+    if (closeQuotesBtn && quotesModal) {
+      closeQuotesBtn.addEventListener('click', () => quotesModal.classList.remove('open'));
+    }
+  }
+
+  function setupKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'F3') {
+        e.preventDefault();
+        const s = document.getElementById('sales-search-input');
+        if (s) s.focus();
+      }
+    });
+  }
+})();

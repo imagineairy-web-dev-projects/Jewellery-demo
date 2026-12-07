@@ -1,0 +1,16 @@
+---
+description: BOP scope governors and authority — always apply
+alwaysApply: true
+---
+
+# Scope and Authority
+
+- **Scope A** (interactive prototype): `docs/product/blueprint/MASTER-PROTYPE-BLUEPRINT.md`
+- **Scope B** (commercial product): CJ-C1 + CJ-C2
+- **Roles / permissions:** CJ-C3
+- **Scope separation:** Prototype vs Commercial Scope Matrix
+- **Open questions:** CJ Clarification Register (document approved; individual items may remain Open)
+- **Module build:** Approved CJ-SPEC for that module
+- Delivery tracking: `docs/governance/BOP-PROJECT-CONTROL.md` and `STATUS-MODEL.md`
+
+Do not silently override an approved decision. If documents conflict, escalate (Rule 5). Do not rewrite Layer 0 or legacy docs as authoritative for CJ.

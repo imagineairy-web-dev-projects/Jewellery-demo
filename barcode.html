@@ -46,9 +46,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -104,8 +104,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -257,8 +257,8 @@
               <div class="workflow-step-header">
                 <span class="workflow-step-badge">Step 1</span>
                 <div>
-                  <h2 class="card-title">Select GRN Document</h2>
-                  <p class="workflow-step-hint">Every label print starts from a Goods Receipt Note (GRN). Pick the supplier and GRN that contains the items you received.</p>
+                  <h2 class="card-title">Select Source (Completed GRN or Catalogue)</h2>
+                  <p class="workflow-step-hint">Load items from a Completed GRN  or from Catalogue/SKU identity. Printing never changes stock quantity.</p>
                 </div>
               </div>
               <div class="form-grid">
@@ -299,12 +299,16 @@
 
               </div>
 
-              <div class="workflow-step-actions">
+              <div class="workflow-step-actions" style="flex-wrap:wrap;gap:10px;">
                 <button class="btn btn-primary" id="btn-load-grn-items">
                   <i data-lucide="package-search"></i>
                   <span>Load Items from GRN</span>
                 </button>
-                <span class="workflow-step-status" id="grn-load-status">Select a GRN above, then load its items to continue.</span>
+                <button class="btn btn-outline" id="btn-load-catalogue">
+                  <i data-lucide="gem"></i>
+                  <span>Load from Catalogue (SKUs)</span>
+                </button>
+                <span class="workflow-step-status" id="grn-load-status">Select a Completed GRN or load from Catalogue to continue.</span>
               </div>
             </section>
 
@@ -350,11 +354,10 @@
                         <input type="checkbox" id="header-select-checkbox" disabled>
                       </th>
                       <th class="col-barcode">Barcode</th>
-                      <th class="col-desc">Item Description</th>
+                      <th class="col-desc">Product Name</th>
                       <th class="col-category">Category</th>
-                      <th class="col-purity">Purity</th>
-                      <th class="col-number">Gross Wt (g)</th>
-                      <th class="col-number">Net Wt (g)</th>
+                      <th class="col-purity">Plating</th>
+                      <th class="col-number">Selling Price (₹)</th>
                       <th class="col-status">Status</th>
                       <th class="col-copies">Copies</th>
                       <th class="col-actions">Actions</th>
@@ -439,8 +442,8 @@
                   </div>
                   <div class="form-group col-6">
                     <div class="checkbox-group-flex">
-                      <input type="checkbox" id="show-huid-checkbox" checked>
-                      <label for="show-huid-checkbox">Print HUID (Hallmark Unique Identification)</label>
+                      <input type="checkbox" id="show-plating-checkbox" checked>
+                      <label for="show-plating-checkbox">Print Plating & Base Material</label>
                     </div>
                   </div>
                 </div>
@@ -496,31 +499,29 @@
 
                   <!-- Right Wing (Item Metadata & Pricing) -->
                   <div class="tag-wing tag-wing-right">
-                    <div class="tag-desc-title" id="tag-desc-title">Gold Chain 22K</div>
+                    <div class="tag-desc-title" id="tag-desc-title">Floral Kundan Choker</div>
                     
                     <div class="tag-spec-row">
-                      <span class="spec-label">Purity:</span>
-                      <span class="spec-value" id="tag-purity">22K</span>
+                      <span class="spec-label">Category:</span>
+                      <span class="spec-value" id="tag-category">Necklaces</span>
                     </div>
                     
-                    <div class="tag-spec-row">
-                      <span class="spec-label">Gross Wt:</span>
-                      <span class="spec-value" id="tag-gross-wt">25.000 g</span>
+                    <div class="tag-spec-row" id="tag-plating-row">
+                      <span class="spec-label">Plating:</span>
+                      <span class="spec-value" id="tag-plating">Gold-Plated</span>
                     </div>
 
                     <div class="tag-spec-row">
-                      <span class="spec-label">Net Wt:</span>
-                      <span class="spec-value" id="tag-net-wt">24.250 g</span>
+                      <span class="spec-label">Material:</span>
+                      <span class="spec-value" id="tag-material">Brass</span>
                     </div>
 
                     <div class="tag-divider-dotted"></div>
 
                     <div class="tag-spec-row highlight-price" id="tag-mrp-row">
                       <span class="spec-label">MRP:</span>
-                      <span class="spec-value" id="tag-mrp">₹ 1,35,400.00</span>
+                      <span class="spec-value" id="tag-mrp">₹ 1,490.00</span>
                     </div>
-
-                    <div class="tag-huid-code" id="tag-huid-code">HUID: Z89F2A1</div>
                   </div>
 
                 </div>
@@ -589,6 +590,47 @@
 
         </div>
 
+        <!-- CM-06 Barcode Register & Scenario B Resolve -->
+        <section class="card" id="barcode-register-card" style="margin-top:20px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Barcode Register &amp; Resolve </h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Search or resolve issued barcodes to product/unit identity, view reprint history, or reprint tags (zero stock impact).</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="reg-search-input" class="form-control" placeholder="Resolve barcode, SKU, or unit ID..." style="width:240px;">
+              <select id="reg-status-filter" class="form-control" style="width:130px;">
+                <option value="ALL">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Printed">Printed</option>
+              </select>
+              <select id="reg-source-filter" class="form-control" style="width:140px;">
+                <option value="ALL">All Sources</option>
+                <option value="GRN">GRN</option>
+                <option value="CATALOGUE">Catalogue</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table" id="reg-table">
+              <thead>
+                <tr>
+                  <th>Issuance ID</th>
+                  <th>Barcode</th>
+                  <th class="text-left">Product / SKU</th>
+                  <th>Mode</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th class="text-right">Copies</th>
+                  <th class="text-right">Reprints</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reg-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
 
       <!-- Bottom Sticky Footer Actions Bar -->
@@ -599,7 +641,7 @@
         </div>
         <div class="footer-right">
           <button class="btn btn-outline" id="btn-draft-print" disabled>
-            <span>Save Draft Queue</span>
+            <span>Generate Pending</span>
             <span class="key-shortcut">F4</span>
           </button>
           
@@ -621,6 +663,14 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>

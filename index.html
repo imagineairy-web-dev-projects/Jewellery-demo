@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Receive Goods (GRN) | BOP - Back Office Portal</title>
+  <title>Receive goods | BOP - Back Office Portal</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,9 +47,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item active">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item active">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -104,8 +105,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -156,7 +157,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Inventory</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Receive Goods</span>
+            <span class="breadcrumb-item active">Receive goods</span>
           </div>
         </div>
         
@@ -186,7 +187,7 @@
         <!-- Page Title & Actions -->
         <div class="page-title-section">
           <div class="title-with-badge">
-            <h1>Receive Goods (GRN)</h1>
+            <h1>Receive goods</h1>
             <span class="status-badge draft">Draft</span>
           </div>
           <div class="title-actions">
@@ -241,7 +242,7 @@
             </div>
             <div class="step-details">
               <span class="step-title">Complete</span>
-              <span class="step-desc">Save GRN</span>
+              <span class="step-desc">Complete receipt</span>
             </div>
           </div>
         </div>
@@ -257,27 +258,26 @@
               <h2 class="card-title">Shipment Details</h2>
               <div class="form-grid">
                 
-                <!-- Supplier Select (Mock Searchable) -->
+                <!-- Supplier Select -->
                 <div class="form-group col-6">
-                  <label for="supplier-input">Supplier <span class="required">*</span></label>
-                  <div class="search-input-wrapper">
-                    <input type="text" id="supplier-input" class="form-control" value="S-00125 | Shree Radhe Jewellers" readonly>
-                    <i data-lucide="search" class="search-icon"></i>
+                  <label for="supplier-select">Supplier <span class="required">*</span></label>
+                  <div class="select-wrapper">
+                    <select id="supplier-select" class="form-control"></select>
+                    <i data-lucide="chevron-down" class="select-chevron"></i>
                   </div>
                 </div>
 
                 <!-- Invoice No -->
                 <div class="form-group col-3">
                   <label for="invoice-no-input">Invoice No. <span class="required">*</span></label>
-                  <input type="text" id="invoice-no-input" class="form-control" value="INV-4587/24-25">
+                  <input type="text" id="invoice-no-input" class="form-control" value="INV-2026-885">
                 </div>
 
                 <!-- Invoice Date -->
                 <div class="form-group col-3">
                   <label for="invoice-date-input">Invoice Date <span class="required">*</span></label>
                   <div class="date-input-wrapper">
-                    <input type="text" id="invoice-date-input" class="form-control" value="20/05/2025">
-                    <i data-lucide="calendar" class="calendar-icon"></i>
+                    <input type="date" id="invoice-date-input" class="form-control">
                   </div>
                 </div>
 
@@ -358,32 +358,30 @@
 
               <!-- Items Table -->
               <div class="table-scroll-container">
-                <table class="items-table" id="items-table">
+                <table class="items-table grn-items-table" id="items-table">
                   <thead>
                     <tr>
                       <th class="col-index">#</th>
-                      <th class="col-code">Item Code</th>
-                      <th class="col-desc">Description</th>
-                      <th class="col-purity">Purity</th>
-                      <th class="col-number">Gross Wt. (g)</th>
-                      <th class="col-number">Net Wt. (g)</th>
-                      <th class="col-qty">Quantity</th>
-                      <th class="col-number">Rate (₹)</th>
-                      <th class="col-number">Amount (₹)</th>
-                      <th class="col-actions">Actions</th>
+                      <th class="col-desc">Product</th>
+                      <th class="col-qty text-right">Received</th>
+                      <th class="col-condition">Condition (Acc / Dmg / Hold)</th>
+                      <th class="col-number text-right">Purchase Cost (₹)</th>
+                      <th class="col-number text-right">Landed Cost (₹)</th>
+                      <th class="col-number text-right">Amount (₹)</th>
+                      <th class="col-actions text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="items-table-body">
-                    <!-- Standard Mock Rows will be rendered dynamically by JS -->
+                    <!-- Rendered dynamically from BOP shared catalogue -->
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colspan="4" class="text-left font-semibold">Total</td>
-                      <td id="table-total-gross" class="text-right font-semibold">0.000 g</td>
-                      <td id="table-total-net" class="text-right font-semibold">0.000 g</td>
-                      <td id="table-total-qty" class="text-right font-semibold">0.000 pcs</td>
+                      <td colspan="2" class="text-left font-semibold">Total</td>
+                      <td id="table-total-qty" class="text-right font-semibold">0 pcs</td>
                       <td></td>
-                      <td id="table-total-amount" class="text-right font-semibold">0.00</td>
+                      <td></td>
+                      <td></td>
+                      <td id="table-total-amount" class="text-right font-semibold">₹0.00</td>
                       <td></td>
                     </tr>
                   </tfoot>
@@ -409,23 +407,25 @@
               <div class="accordion-content" id="advanced-options-content">
                 <div class="advanced-options-grid">
                   <div class="form-group col-4">
-                    <label for="tax-type">Tax Type</label>
+                    <label for="tax-type">Tax Rate</label>
                     <div class="select-wrapper">
                       <select id="tax-type" class="form-control">
-                        <option value="GST18" selected>GST 18% (9% CGST + 9% SGST)</option>
-                        <option value="GST3">GST 3% (Jewelry Special)</option>
-                        <option value="NONE">No Tax</option>
+                        <option value="3" selected>GST 3%</option>
+                        <option value="5">GST 5%</option>
+                        <option value="12">GST 12%</option>
+                        <option value="18">GST 18%</option>
+                        <option value="0">No Tax (0%)</option>
                       </select>
                       <i data-lucide="chevron-down" class="select-chevron"></i>
                     </div>
                   </div>
                   <div class="form-group col-4">
-                    <label for="other-charges">Other Charges (₹)</label>
-                    <input type="number" id="other-charges" class="form-control" value="16250.00" step="100">
+                    <label for="other-charges">Additional Landed Costs (₹)</label>
+                    <input type="number" id="other-charges" class="form-control" value="450" step="50" min="0">
                   </div>
                   <div class="form-group col-4">
                     <label for="discount-pct">Discount (%)</label>
-                    <input type="number" id="discount-pct" class="form-control" value="0.0" step="0.5" max="100">
+                    <input type="number" id="discount-pct" class="form-control" value="0" step="0.5" min="0" max="100">
                   </div>
                 </div>
               </div>
@@ -450,11 +450,11 @@
                 </div>
                 <div class="summary-row">
                   <span class="row-label">Total Quantity</span>
-                  <span class="row-value font-semibold" id="summary-total-qty">0.000</span>
+                  <span class="row-value font-semibold" id="summary-total-qty">0 pcs</span>
                 </div>
                 <div class="summary-row">
-                  <span class="row-label">Total Gross Weight</span>
-                  <span class="row-value font-semibold" id="summary-total-weight">0.000 g</span>
+                  <span class="row-label">Additional Landed Cost</span>
+                  <span class="row-value font-semibold" id="summary-other-charges">₹ 0.00</span>
                 </div>
                 
                 <hr class="summary-divider">
@@ -489,11 +489,11 @@
                       <span id="calc-subtotal">₹ 0.00</span>
                     </div>
                     <div class="calc-row">
-                      <span>CGST (9%):</span>
+                      <span id="calc-cgst-label">CGST (9%):</span>
                       <span id="calc-cgst">₹ 0.00</span>
                     </div>
                     <div class="calc-row">
-                      <span>SGST (9%):</span>
+                      <span id="calc-sgst-label">SGST (9%):</span>
                       <span id="calc-sgst">₹ 0.00</span>
                     </div>
                     <div class="calc-row">
@@ -544,6 +544,14 @@
 
   <!-- Toast Notification System (Simulation) -->
   <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
 
   <!-- App Custom Logic -->
   <script src="sidebar.js"></script>

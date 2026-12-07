@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock operations | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li><a href="products.html" class="nav-item"><i data-lucide="gem"></i><span>Product catalogue</span></a></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
+            </ul>
+          </li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="inventory.html" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="stock_operations.html?tab=transfers" class="nav-item active-parent"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="stock_operations.html?tab=counts" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="stock_operations.html?tab=damaged" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="purchase_orders.html" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="locations.html" class="nav-item"><i data-lucide="building-2"></i><span>Organisation &amp; Locations</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Inventory</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Stock operations</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">SG</div>
+            <div class="user-info">
+              <span class="user-name">Subhajit Ghosh</span>
+              <span class="user-role">Inventory Executive</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Stock Operations</h1>
+            <span class="status-badge completed">Stock ops</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary" id="btn-new-transfer">
+              <i data-lucide="arrow-left-right"></i>
+              <span>New Transfer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="chips-list" id="ops-tabs" style="margin-bottom:16px;">
+          <button type="button" class="chip-btn active" data-tab="transfers">Stock Transfers</button>
+          <button type="button" class="chip-btn" data-tab="counts">Stock Counts</button>
+          <button type="button" class="chip-btn" data-tab="adjustments">Stock Adjustments</button>
+          <button type="button" class="chip-btn" data-tab="damaged">Damaged Stock</button>
+        </div>
+
+        <!-- TAB 1: Stock Transfers -->
+        <section id="tab-transfers" class="card" style="padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Stock transfer register</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">In Transit is keyed at source location. Org total remains unchanged on every Dispatch and Receive.</p>
+            </div>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Transfer No.</th>
+                  <th>Date</th>
+                  <th class="text-left">From (Source)</th>
+                  <th class="text-left">To (Destination)</th>
+                  <th class="text-right">Qty (Rec / Total)</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transfers-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 2: Stock Counts -->
+        <section id="tab-counts" class="card" style="display:none;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Ad Hoc Stock Counts</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Baseline uses current system stock. Differences update stock when you complete the count.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-new-count">New Stock Count</button>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Count No.</th>
+                  <th>Date</th>
+                  <th class="text-left">Location</th>
+                  <th>Lines</th>
+                  <th>Material?</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="counts-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 3: Stock Adjustments -->
+        <section id="tab-adjustments" class="card" style="display:none;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Stock Adjustments</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Choose a reason. Larger changes may need manager approval.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-new-adj">New Adjustment</button>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Adj No.</th>
+                  <th>Date</th>
+                  <th class="text-left">Location</th>
+                  <th>SKU</th>
+                  <th>Reason</th>
+                  <th class="text-right">Delta</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adj-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: Damaged Stock -->
+        <section id="tab-damaged" class="card" style="display:none;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Damaged Stock &amp; Disposition</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Move stock to damaged, write-off, or return to supplier. Damaged items do not go back to available automatically.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-new-dmg">Record Damaged / Disposition</button>
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Date</th>
+                  <th class="text-left">Location</th>
+                  <th>SKU</th>
+                  <th class="text-right">Qty</th>
+                  <th>Disposition</th>
+                  <th class="text-left">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="dmg-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- New Transfer Modal -->
+  <div id="transfer-modal" class="modal-overlay">
+    <div class="card" style="width:100%;max-width:500px;padding:24px;margin:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 style="margin:0;font-size:16px;font-weight:700;">New Draft Stock Transfer</h3>
+        <button type="button" id="trf-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label for="f-trf-from">From (Source) *</label>
+          <select id="f-trf-from" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="f-trf-to">To (Destination) *</label>
+          <select id="f-trf-to" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="f-trf-sku">Product SKU *</label>
+          <select id="f-trf-sku" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="f-trf-qty">Quantity *</label>
+          <input type="number" id="f-trf-qty" class="form-control" value="2" min="1">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+        <button type="button" class="btn btn-outline" id="trf-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="trf-modal-save">Create Draft Transfer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="stock_operations.js"></script>
+</body>
+</html>

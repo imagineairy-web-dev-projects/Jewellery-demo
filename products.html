@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product & Catalogue  | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="products.html" class="nav-item active-parent">
+              <i data-lucide="gem"></i>
+              <span>Product catalogue</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Catalogue</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Product & SKU Master</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">AS</div>
+            <div class="user-info">
+              <span class="user-name">Ananya Sen</span>
+              <span class="user-role">Store / Catalogue Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Product & Catalogue</h1>
+            <span class="status-badge completed">Imitation & Plated</span>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-outline" id="btn-new-category">
+              <i data-lucide="folder-plus"></i>
+              <span>New Category</span>
+            </button>
+            <button class="btn btn-primary" id="btn-new-product">
+              <i data-lucide="plus"></i>
+              <span>Add Product</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-total-skus">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Catalogue SKUs</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="gem"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-active-skus">
+            <div class="kpi-info">
+              <span class="kpi-label">Active Products</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-inactive-skus">
+            <div class="kpi-info">
+              <span class="kpi-label">Inactive Products</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container red">
+              <i data-lucide="pause-circle"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-categories-count">
+            <div class="kpi-info">
+              <span class="kpi-label">Active Categories</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="folder"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Hero -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="prod-search-input" class="search-hero-input" placeholder="Search by Product Name, SKU, Barcode, Collection, Plating, or Base Material...">
+            <select id="prod-filter-category" class="form-control" style="max-width:190px;">
+              <option value="ALL">All Categories</option>
+            </select>
+            <select id="prod-filter-status" class="form-control" style="max-width:150px;">
+              <option value="ALL">All Statuses</option>
+              <option value="Active">Active Only</option>
+              <option value="Inactive">Inactive Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="layout-grid">
+
+          <!-- Left Column: Product Table -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="products-table">
+                  <thead>
+                    <tr>
+                      <th class="col-thumb">Image</th>
+                      <th class="col-barcode">SKU / Barcode</th>
+                      <th class="col-desc">Product Name & Collection</th>
+                      <th class="col-category">Category</th>
+                      <th class="col-purity">Plating & Material</th>
+                      <th class="col-number">Purchase (Ref)</th>
+                      <th class="col-number">Selling (Ref)</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="products-table-body">
+                    <!-- Rendered dynamically by products.js -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-empty-state" id="products-empty-state" style="display:none;">
+                <p>No products match your current search or filters.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Product Detail Panel -->
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="product-detail-panel">
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;">
+                <div id="detail-img-wrap" style="width:64px;height:64px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;">
+                  <img id="detail-prod-image" src="" alt="Product" style="width:100%;height:100%;object-fit:cover;display:none;">
+                  <i data-lucide="image" id="detail-prod-no-img" style="color:#94a3b8;"></i>
+                </div>
+                <div>
+                  <span class="detail-barcode" id="detail-prod-sku">NK-1001</span>
+                  <h2 class="detail-name" id="detail-prod-name" style="margin:2px 0;">Select a Product</h2>
+                  <span class="status-badge completed" id="detail-prod-status">Active</span>
+                </div>
+              </div>
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Imitation Jewellery Attributes</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Category</span>
+                    <span class="tile-value" id="detail-prod-category">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Collection / Group</span>
+                    <span class="tile-value" id="detail-prod-collection">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Base Material</span>
+                    <span class="tile-value" id="detail-prod-material">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Plating & Colour</span>
+                    <span class="tile-value" id="detail-prod-plating">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Finish</span>
+                    <span class="tile-value" id="detail-prod-finish">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Stone / Decor</span>
+                    <span class="tile-value" id="detail-prod-stone">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Commercial References</h4>
+                <div class="pricing-rows">
+                  <div class="pricing-row">
+                    <span>Ref. Purchase Cost:</span>
+                    <span id="detail-prod-purchase">₹0.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Ref. Landed Cost:</span>
+                    <span id="detail-prod-landed">₹0.00</span>
+                  </div>
+                  <div class="pricing-row highlight">
+                    <span>Ref. Selling Price:</span>
+                    <span id="detail-prod-selling">₹0.00</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Tracking Mode:</span>
+                    <span id="detail-prod-tracking">SKU Quantity</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Org stock snapshot</h4>
+                <div class="pricing-rows">
+                  <div class="pricing-row">
+                    <span>Available (All Locations):</span>
+                    <span id="detail-prod-stock-avail">0 pcs</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>In Transit:</span>
+                    <span id="detail-prod-stock-transit">0 pcs</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:16px;">
+                <button type="button" class="btn btn-primary" id="btn-detail-edit" style="flex:1;justify-content:center;">
+                  <i data-lucide="pencil"></i>
+                  <span>Edit Product</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-detail-toggle-status" style="flex:1;justify-content:center;">
+                  <span>Deactivate</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Product Modal -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal-card checkout-modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="product-modal-title">Add New Product</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-prod-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="product-form" class="modal-body" style="padding:24px;">
+        <div id="prod-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+
+        <div class="form-grid">
+          <div class="form-group col-6">
+            <label for="f-prod-name">Product Name <span class="required">*</span></label>
+            <input type="text" id="f-prod-name" class="form-control" placeholder="e.g. Floral Kundan Choker Necklace">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-prod-sku">SKU <span class="required">*</span></label>
+            <input type="text" id="f-prod-sku" class="form-control" placeholder="e.g. NK-1031">
+            <small id="f-sku-lock-hint" style="display:none;color:#B45309;font-size:11px;">Locked: product has transaction history</small>
+          </div>
+          <div class="form-group col-3">
+            <label for="f-prod-category">Category <span class="required">*</span></label>
+            <select id="f-prod-category" class="form-control"></select>
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-prod-subcategory">Subcategory</label>
+            <input type="text" id="f-prod-subcategory" class="form-control" placeholder="e.g. Choker, Jhumka">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-collection">Collection / Design Group</label>
+            <input type="text" id="f-prod-collection" class="form-control" placeholder="e.g. Festive Heritage">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-variant">Variant (Size / Colour)</label>
+            <input type="text" id="f-prod-variant" class="form-control" placeholder="e.g. Adjustable, 2.6">
+          </div>
+
+          <div class="form-group col-3">
+            <label for="f-prod-material">Base Material</label>
+            <input type="text" id="f-prod-material" class="form-control" placeholder="e.g. Brass, Steel">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-prod-plating">Plating</label>
+            <input type="text" id="f-prod-plating" class="form-control" placeholder="e.g. Gold-Plated">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-prod-plating-colour">Plating Colour</label>
+            <input type="text" id="f-prod-plating-colour" class="form-control" placeholder="e.g. Antique Gold">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-prod-finish">Finish</label>
+            <input type="text" id="f-prod-finish" class="form-control" placeholder="e.g. Matte, Glossy">
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-prod-stone">Stone / Decorative</label>
+            <input type="text" id="f-prod-stone" class="form-control" placeholder="e.g. Kundan & Pearl">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-barcode">Barcode (Optional)</label>
+            <input type="text" id="f-prod-barcode" class="form-control" placeholder="Auto-generated if blank">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-status">Catalogue Status</label>
+            <select id="f-prod-status" class="form-control">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-prod-purchase">Ref. Purchase Cost (₹)</label>
+            <input type="number" id="f-prod-purchase" class="form-control" min="0" step="10" placeholder="0">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-landed">Ref. Landed Cost (₹)</label>
+            <input type="number" id="f-prod-landed" class="form-control" min="0" step="10" placeholder="0">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-prod-selling">Ref. Selling Price (₹)</label>
+            <input type="number" id="f-prod-selling" class="form-control" min="0" step="10" placeholder="0">
+          </div>
+
+          <div class="form-group col-6">
+            <label for="f-prod-image">Demo Image (Optional)</label>
+            <select id="f-prod-image" class="form-control">
+              <option value="">-- No Image (Optional) --</option>
+              <option value="gold_necklace.png">Necklace Demo Image</option>
+              <option value="gold_bangle.png">Bangle Demo Image</option>
+              <option value="gold_chain.png">Chain / Earrings Demo Image</option>
+              <option value="diamond_ring.png">Ring / Studs Demo Image</option>
+            </select>
+          </div>
+          <div class="form-group col-6" style="display:flex;align-items:flex-end;padding-bottom:8px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0;">
+              <input type="checkbox" id="f-prod-tracking">
+              <span>Enable Individual-Piece Tracking (Optional)</span>
+            </label>
+          </div>
+
+          <div class="form-group col-12">
+            <label for="f-prod-desc">Description</label>
+            <textarea id="f-prod-desc" class="form-control" rows="2" placeholder="Optional product details..."></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-prod-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-product">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+
+  <!-- App Logic -->
+  <script src="sidebar.js"></script>
+  <script src="products.js"></script>
+</body>
+</html>

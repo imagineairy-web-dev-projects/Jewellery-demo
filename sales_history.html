@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales register | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="#" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="active-group">
+            <a href="#" class="nav-item active-parent"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item active">Sales register</a></li>
+              <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
+            </ul>
+          </li>
+          <li><a href="customers.html" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="files"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Sales</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Sales register</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">AS</div>
+            <div class="user-info">
+              <span class="user-name">Ananya Sen</span>
+              <span class="user-role">Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Sales register</h1>
+            <span class="status-badge completed">Invoices</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;">
+            <a href="returns.html" class="btn btn-outline" style="text-decoration:none;">Sales Returns</a>
+            <a href="sale.html" class="btn btn-primary" style="text-decoration:none;">
+              <i data-lucide="plus"></i><span>New sale</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-total-invoices">
+            <div class="kpi-info"><span class="kpi-label">Completed Invoices</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container"><i data-lucide="receipt"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-gross-revenue">
+            <div class="kpi-info"><span class="kpi-label">Total Net Sales</span><span class="kpi-value">₹0.00</span></div>
+            <div class="kpi-icon-container green"><i data-lucide="indian-rupee"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-held-count">
+            <div class="kpi-info"><span class="kpi-label">Active Held Sales</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container blue"><i data-lucide="pause-circle"></i></div>
+          </div>
+          <div class="kpi-card" id="kpi-est-count">
+            <div class="kpi-info"><span class="kpi-label">Saved Estimates</span><span class="kpi-value">0</span></div>
+            <div class="kpi-icon-container"><i data-lucide="file-text"></i></div>
+          </div>
+        </div>
+
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="sh-search-input" class="search-hero-input" placeholder="Search by Invoice #, Customer, Store, or SKU...">
+            <div style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" class="chip-btn active" data-doc-tab="SALES">Invoices</button>
+              <button type="button" class="chip-btn" data-doc-tab="HOLDS">Held Sales</button>
+              <button type="button" class="chip-btn" data-doc-tab="ESTIMATES">Estimates</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="layout-grid">
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table">
+                  <thead>
+                    <tr>
+                      <th>Document #</th>
+                      <th>Date</th>
+                      <th>Store</th>
+                      <th>Customer</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th class="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sh-table-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="sh-detail-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <h2 class="detail-name" id="sh-detail-ref" style="margin:0;">Select a Document</h2>
+                <span class="status-badge completed" id="sh-detail-status" style="display:none;">Completed</span>
+              </div>
+              <div id="sh-detail-empty" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
+                Click any invoice, held sale, or estimate to inspect line items, tax/discount breakdown, and actions.
+              </div>
+              <div id="sh-detail-body" style="display:none;">
+                <div class="specs-grid" style="margin-bottom:12px;">
+                  <div class="spec-tile"><span class="tile-label">Date</span><span class="tile-value" id="sh-d-date">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Store</span><span class="tile-value" id="sh-d-store">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Buyer</span><span class="tile-value" id="sh-d-customer">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Grand Total</span><span class="tile-value" id="sh-d-total">—</span></div>
+                </div>
+                <div style="font-size:12px;color:#475569;margin-bottom:10px;" id="sh-d-finance"></div>
+                <h4 class="detail-section-title">Line Items</h4>
+                <div id="sh-d-items" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="btn btn-outline" id="sh-btn-print" style="flex:1;">Print Preview</button>
+                  <a href="#" class="btn btn-primary" id="sh-btn-return" style="flex:1;text-decoration:none;text-align:center;display:none;">Initiate Return</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="sales_history.js"></script>
+</body>
+</html>

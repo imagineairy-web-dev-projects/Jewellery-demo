@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accounting (IAS) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+      <nav class="sidebar-nav"><ul></ul></nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Accounting (IAS)</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active" id="ias-breadcrumb-tab">IAS Overview &amp; Queue</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div style="display:flex;align-items:center;gap:8px;margin-right:12px;">
+            <label for="ias-actor-select" style="font-size:11.5px;color:#64748B;white-space:nowrap;">Preview as:</label>
+            <select id="ias-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
+          </div>
+          <div class="user-profile">
+            <div class="avatar">KB</div>
+            <div class="user-info">
+              <span class="user-name">Kaushik Mitra</span>
+              <span class="user-role">BR-08</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="page-title-section-inventory" style="margin-bottom:8px;">
+          <div class="title-with-badge">
+            <h1>Integrated Accounting Subsystem (IAS)</h1>
+            <span id="ias-ob-status-pill"></span>
+          </div>
+        </div>
+        <p style="margin:0 0 16px 0;color:#64748B;font-size:13px;">
+          Scope A Double-Entry Books · Auto-posting from CM-05/08/10/12 · DEC-NEW-10 Assumed A (Cr AP at GRN) · No Bank Recon / Credit Notes
+        </p>
+
+        <div id="ias-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="overview">Overview &amp; Event Queue</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="journals">Vouchers &amp; Journals</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="statements">TB, P&amp;L &amp; Balance Sheet</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="ledgers">GL, Cash &amp; Bank Books</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="reconciliation">Ops vs IAS Reconciliation</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="coa">Chart of Accounts</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="periods">Periods &amp; OB Cutover</button>
+          <button type="button" class="btn btn-outline btn-sm ias-tab-btn" data-tab="export">Export (Simulate)</button>
+        </div>
+
+        <div id="ias-main-container"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="accounting.js"></script>
+</body>
+</html>

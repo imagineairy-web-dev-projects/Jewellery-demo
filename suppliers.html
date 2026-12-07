@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supplier Management  | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="layout-dashboard"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="products.html" class="nav-item">
+              <i data-lucide="gem"></i>
+              <span>Product catalogue</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="package"></i>
+              <span>Inventory</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="barcode.html" class="nav-item">
+              <i data-lucide="qr-code"></i>
+              <span>Barcode</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="database"></i>
+              <span>Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="arrow-left-right"></i>
+              <span>Stock Transfer</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="clipboard-list"></i>
+              <span>Stock Count</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="alert-octagon"></i>
+              <span>Damaged Stock</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="bar-chart-3"></i>
+              <span>Reports</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li class="separator"></li>
+          <li>
+            <a href="purchase_orders.html" class="nav-item">
+              <i data-lucide="shopping-bag"></i>
+              <span>Purchase</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="trending-up"></i>
+              <span>Sales</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="users"></i>
+              <span>Customers</span>
+            </a>
+          </li>
+          <li>
+            <a href="suppliers.html" class="nav-item active-parent">
+              <i data-lucide="truck"></i>
+              <span>Suppliers</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="wallet"></i>
+              <span>Accounts</span>
+              <i data-lucide="chevron-down" class="chevron-icon"></i>
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-item">
+              <i data-lucide="settings"></i>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Procurement</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Suppliers </span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-profile">
+            <div class="avatar">MB</div>
+            <div class="user-info">
+              <span class="user-name">Meera Banerjee</span>
+              <span class="user-role">Procurement Executive</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+
+        <!-- Page Title & Actions -->
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Supplier Management</h1>
+            <span class="status-badge completed">Vendor Master</span>
+          </div>
+          <div class="title-actions">
+            <button class="btn btn-primary" id="btn-new-supplier">
+              <i data-lucide="plus"></i>
+              <span>Add Supplier</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Mini Cards Row -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+          <div class="kpi-card" id="kpi-total-suppliers">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Suppliers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container">
+              <i data-lucide="truck"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-active-suppliers">
+            <div class="kpi-info">
+              <span class="kpi-label">Active Suppliers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container green">
+              <i data-lucide="check-circle-2"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-inactive-suppliers">
+            <div class="kpi-info">
+              <span class="kpi-label">Inactive Suppliers</span>
+              <span class="kpi-value">0</span>
+            </div>
+            <div class="kpi-icon-container red">
+              <i data-lucide="pause-circle"></i>
+            </div>
+          </div>
+          <div class="kpi-card" id="kpi-total-grn-spend">
+            <div class="kpi-info">
+              <span class="kpi-label">Total Completed GRN Spend</span>
+              <span class="kpi-value">₹0.00</span>
+            </div>
+            <div class="kpi-icon-container blue">
+              <i data-lucide="indian-rupee"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Hero -->
+        <div class="search-hero-container">
+          <div class="search-hero-bar">
+            <i data-lucide="search" class="search-hero-icon"></i>
+            <input type="text" id="sup-search-input" class="search-hero-input" placeholder="Search by Supplier Name, Code, City, Contact Person, or Classification...">
+            <select id="sup-filter-status" class="form-control" style="max-width:160px;">
+              <option value="ALL">All Statuses</option>
+              <option value="Active">Active Only</option>
+              <option value="Inactive">Inactive Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="layout-grid">
+
+          <!-- Left Column: Supplier Directory Table -->
+          <div class="main-column">
+            <section class="card items-table-card">
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table" id="suppliers-table">
+                  <thead>
+                    <tr>
+                      <th class="col-barcode">Code</th>
+                      <th class="col-desc">Supplier Name</th>
+                      <th class="col-category">Classification</th>
+                      <th class="col-purity">Contact &amp; City</th>
+                      <th class="col-category">Payment Terms</th>
+                      <th class="col-status">Status</th>
+                      <th class="col-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="suppliers-table-body">
+                    <!-- Rendered dynamically by suppliers.js -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="table-empty-state" id="suppliers-empty-state" style="display:none;">
+                <p>No suppliers match your current search or filters.</p>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Column: Supplier Profile Panel -->
+          <div class="summary-column">
+            <section class="card detail-panel-card" id="supplier-detail-panel">
+              <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
+                <div style="width:48px;height:48px;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#475569;">
+                  <i data-lucide="building-2"></i>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <span class="detail-barcode" id="detail-sup-code">—</span>
+                  <h2 class="detail-name" id="detail-sup-name" style="margin:2px 0;">Select a Supplier</h2>
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+                    <span class="status-badge completed" id="detail-sup-status">Active</span>
+                    <span id="detail-sup-classification" style="font-size:12px;color:#64748B;">—</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-specs-section">
+                <h4 class="detail-section-title">Contact &amp; Commercial Profile</h4>
+                <div class="specs-grid">
+                  <div class="spec-tile">
+                    <span class="tile-label">Contact Person</span>
+                    <span class="tile-value" id="detail-sup-contact">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Phone</span>
+                    <span class="tile-value" id="detail-sup-phone">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Email</span>
+                    <span class="tile-value" id="detail-sup-email" style="word-break:break-word;">—</span>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="tile-label">Payment Terms</span>
+                    <span class="tile-value" id="detail-sup-terms">—</span>
+                  </div>
+                </div>
+                <div style="margin-top:10px;font-size:12.5px;color:#334155;line-height:1.45;">
+                  <div><strong style="color:#64748B;font-weight:500;">Address:</strong> <span id="detail-sup-address">—</span></div>
+                  <div style="margin-top:4px;"><strong style="color:#64748B;font-weight:500;">Notes:</strong> <span id="detail-sup-notes">—</span></div>
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- SR-005: Outstanding Balance Panel -->
+              <div class="detail-pricing-section">
+                <h4 class="detail-section-title">Outstanding balance</h4>
+                <div id="detail-sup-balance-box" style="padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12.5px;">
+                  Select a supplier to view balance status.
+                </div>
+              </div>
+
+              <hr class="summary-divider">
+
+              <!-- SR-006: Purchase History Panel (Read-Only) -->
+              <div class="detail-pricing-section">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 class="detail-section-title" style="margin:0;">Purchase history</h4>
+                  <div style="display:flex;gap:8px;font-size:11px;">
+                    <a href="purchase_orders.html" style="color:#2563EB;text-decoration:none;font-weight:500;">POs &rarr;</a>
+                    <a href="grn_list.html" style="color:#2563EB;text-decoration:none;font-weight:500;">GRNs &rarr;</a>
+                  </div>
+                </div>
+                <div id="detail-sup-history-summary" class="pricing-rows" style="margin-bottom:10px;">
+                  <div class="pricing-row">
+                    <span>Purchase Orders:</span>
+                    <span id="detail-sup-po-count">0</span>
+                  </div>
+                  <div class="pricing-row">
+                    <span>Completed GRNs:</span>
+                    <span id="detail-sup-grn-count">0</span>
+                  </div>
+                  <div class="pricing-row highlight">
+                    <span>Total Completed GRN Spend:</span>
+                    <span id="detail-sup-grn-spend">₹0.00</span>
+                  </div>
+                </div>
+                <div id="detail-sup-history-list" style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;">
+                  <!-- Rendered dynamically by suppliers.js -->
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:16px;">
+                <button type="button" class="btn btn-primary" id="btn-detail-edit" style="flex:1;justify-content:center;">
+                  <i data-lucide="pencil"></i>
+                  <span>Edit Supplier</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-detail-toggle-status" style="flex:1;justify-content:center;">
+                  <span>Deactivate</span>
+                </button>
+              </div>
+            </section>
+          </div>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Supplier Modal -->
+  <div class="modal-overlay" id="supplier-modal">
+    <div class="modal-card checkout-modal-card" style="max-height:90vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h2 id="supplier-modal-title">Add New Supplier</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-sup-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="supplier-form" class="modal-body" style="padding:24px;">
+        <div id="sup-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
+
+        <div class="form-grid">
+          <div class="form-group col-6">
+            <label for="f-sup-name">Supplier Name <span class="required">*</span></label>
+            <input type="text" id="f-sup-name" class="form-control" placeholder="e.g. Burrabazar Imitation Crafts">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-sup-status">Status <span class="required">*</span></label>
+            <select id="f-sup-status" class="form-control">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="form-group col-3">
+            <label for="f-sup-code">Supplier Code</label>
+            <input type="text" id="f-sup-code" class="form-control" placeholder="Auto if blank">
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-sup-classification">Classification</label>
+            <input type="text" id="f-sup-classification" class="form-control" placeholder="e.g. Local Wholesaler">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-sup-contact">Contact Person</label>
+            <input type="text" id="f-sup-contact" class="form-control" placeholder="e.g. Ramesh Agarwal">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-sup-phone">Phone</label>
+            <input type="text" id="f-sup-phone" class="form-control" placeholder="e.g. 9830112233">
+          </div>
+
+          <div class="form-group col-6">
+            <label for="f-sup-email">Email</label>
+            <input type="email" id="f-sup-email" class="form-control" placeholder="e.g. orders@supplier.demo">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-sup-terms">Payment Terms</label>
+            <input type="text" id="f-sup-terms" class="form-control" placeholder="e.g. Net 15 Days">
+          </div>
+          <div class="form-group col-3">
+            <label for="f-sup-due-days">Payment Due Days</label>
+            <input type="number" id="f-sup-due-days" class="form-control" min="0" step="1" placeholder="e.g. 15">
+          </div>
+
+          <div class="form-group col-4">
+            <label for="f-sup-city">City</label>
+            <input type="text" id="f-sup-city" class="form-control" placeholder="e.g. Kolkata">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-sup-state">State</label>
+            <input type="text" id="f-sup-state" class="form-control" placeholder="e.g. West Bengal">
+          </div>
+          <div class="form-group col-4">
+            <label for="f-sup-pin">PIN</label>
+            <input type="text" id="f-sup-pin" class="form-control" placeholder="e.g. 700007">
+          </div>
+
+          <div class="form-group col-12">
+            <label for="f-sup-address">Address</label>
+            <input type="text" id="f-sup-address" class="form-control" placeholder="Street / Market / Industrial Estate">
+          </div>
+
+          <div class="form-group col-12">
+            <label for="f-sup-notes">Notes</label>
+            <textarea id="f-sup-notes" class="form-control" rows="2" placeholder="Optional supplier notes..."></textarea>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-sup-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-supplier">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- BOP Shared Business Foundation -->
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/accounting.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+
+  <!-- App Logic -->
+  <script src="sidebar.js"></script>
+  <script src="suppliers.js"></script>
+</body>
+</html>
