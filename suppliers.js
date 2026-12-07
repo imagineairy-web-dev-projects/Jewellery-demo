@@ -241,8 +241,8 @@
       balanceBox.style.borderColor = '#FDE68A';
       balanceBox.style.color = '#92400E';
       balanceBox.innerHTML = `
-        <div style="font-weight:600;margin-bottom:2px;">${esc(balState.label || 'Unavailable — Not yet integrated (CM-12)')}</div>
-        <div style="font-size:11.5px;color:#B45309;">Supplier payable ledger is owned by Finance (CM-12). No unverified balance is displayed.</div>
+        <div style="font-weight:600;margin-bottom:2px;">${esc(balState.label || 'Unavailable — not yet linked to accounts')}</div>
+        <div style="font-size:11.5px;color:#B45309;">Supplier balances come from Accounts. No unverified balance is shown.</div>
       `;
     } else {
       balanceBox.style.background = '#F0FDF4';

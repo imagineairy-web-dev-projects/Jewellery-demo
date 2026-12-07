@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pricing &amp; Discounts (CM-11) | BOP - Back Office Portal</title>
+  <title>Pricing &amp; discounts | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -47,8 +47,8 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales register</a></li>
               <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
             </ul>
           </li>
@@ -69,19 +69,19 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Commercial Policy</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Pricing &amp; Discounts (CM-11)</span>
+            <span class="breadcrumb-item active">Pricing &amp; discounts</span>
           </div>
         </div>
         <div class="header-right">
           <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
-            <label for="cm11-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <label for="cm11-actor-select" style="font-size:11.5px;color:#64748B;">Preview as:</label>
             <select id="cm11-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
           </div>
           <div class="user-profile">
             <div class="avatar" id="cm11-avatar">VB</div>
             <div class="user-info">
               <span class="user-name" id="cm11-user-name">Vikramaditya Bose</span>
-              <span class="user-role" id="cm11-user-role">Organisation Owner (BR-01)</span>
+              <span class="user-role" id="cm11-user-role">Organisation Owner</span>
             </div>
           </div>
         </div>
@@ -108,7 +108,7 @@
             <div class="kpi-icon-container"><i data-lucide="tag"></i></div>
           </div>
           <div class="kpi-card" id="kpi-discount-limit">
-            <div class="kpi-info"><span class="kpi-label">Demo Discount Limit (CJ-25 Open)</span><span class="kpi-value">15%</span></div>
+            <div class="kpi-info"><span class="kpi-label">Demo discount limit</span><span class="kpi-value">15%</span></div>
             <div class="kpi-icon-container blue"><i data-lucide="percent"></i></div>
           </div>
           <div class="kpi-card" id="kpi-pending-proposals">
@@ -152,17 +152,17 @@
                 <span class="status-badge completed" id="pr-detail-status" style="display:none;">Active</span>
               </div>
               <div id="pr-detail-empty" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
-                Click any SKU to inspect working selling price, read-only cost/margin context (CM-05/CM-07), and price history.
+                Click any item to see selling price, cost/margin context, and price history.
               </div>
               <div id="pr-detail-body" style="display:none;">
                 <div class="specs-grid" style="margin-bottom:12px;">
-                  <div class="spec-tile"><span class="tile-label">Working Sell Price (CM-11=CM-02)</span><span class="tile-value" id="pr-d-sell">—</span></div>
+                  <div class="spec-tile"><span class="tile-label">Working sell price</span><span class="tile-value" id="pr-d-sell">—</span></div>
                   <div class="spec-tile"><span class="tile-label">Cost Context (Read-Only)</span><span class="tile-value" id="pr-d-cost">—</span></div>
                   <div class="spec-tile"><span class="tile-label">Indicative Margin</span><span class="tile-value" id="pr-d-margin">—</span></div>
                   <div class="spec-tile"><span class="tile-label">Demo Discount Limit</span><span class="tile-value" id="pr-d-limit">15%</span></div>
                 </div>
                 <p style="font-size:11.5px;color:#64748B;margin-bottom:12px;">
-                  Inventory cost basis is owned by CM-07 / CM-05 (read-only margin context only).
+                  Cost is shown for reference only and is managed with stock receipts.
                 </p>
                 <h4 class="detail-section-title">SKU Price History</h4>
                 <div id="pr-d-history" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;margin-bottom:14px;"></div>
@@ -197,7 +197,7 @@
           <input type="number" id="pm-new-price" class="form-control" min="0" step="1" required>
         </div>
         <div class="form-group">
-          <label for="pm-reason">Change Reason (Optional — CJ-26)</label>
+          <label for="pm-reason">Change reason (optional)</label>
           <input type="text" id="pm-reason" class="form-control" placeholder="e.g. Festive seasonal revision">
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
@@ -212,13 +212,13 @@
   <div class="modal-overlay" id="discount-policy-modal">
     <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
       <div class="modal-header">
-        <h2>Discount Policy &amp; Configuration (Demo — CJ-25/41 Open)</h2>
+        <h2>Discount policy (demo)</h2>
         <button type="button" class="btn-modal-close" id="btn-close-disc-modal"><i data-lucide="x"></i></button>
       </div>
       <form id="discount-policy-form" class="modal-body" style="padding:24px;">
         <div id="disc-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
         <p style="font-size:12px;color:#475569;margin-bottom:12px;">
-          CM-11 owns editable demo discount thresholds consumed by CM-10 (PRC-020). Production limits remain Open (CJ-25 / CJ-41).
+          These demo discount limits are used at the point of sale.
         </p>
         <div class="form-group">
           <label for="dp-limit-pct">Demo Normal Discount Limit (%) <span class="required">*</span></label>

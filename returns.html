@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sales Returns (CM-10) | BOP - Back Office Portal</title>
+  <title>Sales Returns | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -47,8 +47,8 @@
           <li class="active-group">
             <a href="#" class="nav-item active-parent"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales register</a></li>
               <li><a href="returns.html" class="submenu-item active">Sales Returns</a></li>
             </ul>
           </li>
@@ -68,7 +68,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Sales</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Sales Returns (CM-10)</span>
+            <span class="breadcrumb-item active">Sales Returns</span>
           </div>
         </div>
         <div class="header-right">
@@ -85,7 +85,7 @@
       <div class="content-body">
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
-            <h1>Sales Returns (Scenario F)</h1>
+            <h1>Sales returns</h1>
             <span class="status-badge completed">Inspection-Outcome Driven</span>
           </div>
           <div class="title-actions" style="display:flex;gap:10px;">
@@ -154,6 +154,27 @@
         <button type="button" class="btn-modal-close" id="btn-close-ret-modal"><i data-lucide="x"></i></button>
       </div>
       <form id="return-form" class="modal-body" style="padding:24px;">
+        <div class="stepper-container stepper-compact" style="margin-bottom:16px;">
+          <div class="step active">
+            <div class="step-num-container"><div class="step-num">1</div></div>
+            <div class="step-details"><span class="step-title">Invoice</span></div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step">
+            <div class="step-num-container"><div class="step-num">2</div></div>
+            <div class="step-details"><span class="step-title">Items</span></div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step">
+            <div class="step-num-container"><div class="step-num">3</div></div>
+            <div class="step-details"><span class="step-title">Condition &amp; refund</span></div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step">
+            <div class="step-num-container"><div class="step-num">4</div></div>
+            <div class="step-details"><span class="step-title">Confirm</span></div>
+          </div>
+        </div>
         <div id="ret-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
 
         <div class="form-group">
@@ -177,7 +198,7 @@
             </select>
           </div>
           <div class="form-group col-3">
-            <label for="ret-refund-mode">Cash Refund Mode (CJ-27 Open)</label>
+            <label for="ret-refund-mode">Refund method</label>
             <select id="ret-refund-mode" class="form-control">
               <option value="Cash">Cash</option>
               <option value="UPI">UPI</option>
@@ -187,12 +208,12 @@
         </div>
 
         <div class="form-group" id="ret-approver-box" style="display:none;">
-          <label for="ret-approver-select">Independent Approver (Above-Threshold Refund — SR-030)</label>
+          <label for="ret-approver-select">Manager approval (if required)</label>
           <select id="ret-approver-select" class="form-control"></select>
         </div>
 
         <p style="font-size:11.5px;color:#64748B;margin-top:6px;">
-          Note: Credit-note / store-credit settlement is excluded while CJ-27 is Open (cash refund only; no second revenue cut per CJ-36).
+          Note: This demo supports cash refunds only.
         </p>
 
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">

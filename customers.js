@@ -93,7 +93,7 @@
       banner.style.background = '#fee2e2';
       banner.style.color = '#991b1b';
       banner.style.border = '1px solid #fecaca';
-      banner.textContent = `Access Denied: Role ${perms.role} (Procurement Executive) has None access on CM-09 Customer Management.`;
+      banner.textContent = `Access denied: ${perms.role} cannot manage customers.`;
       return;
     }
 
@@ -102,7 +102,7 @@
       banner.style.background = '#fef3c7';
       banner.style.color = '#92400e';
       banner.style.border = '1px solid #fde68a';
-      banner.textContent = `View-only mode (${perms.role}): Creating, editing, or activating/deactivating customers requires BR-07 (Sales Executive) or BR-04 (Store Manager).`;
+      banner.textContent = `View-only mode (${perms.role}): creating or editing customers needs a sales role.`;
     } else {
       banner.style.display = 'none';
     }
@@ -224,7 +224,7 @@
     const creditEl = document.getElementById('detail-cust-credit-limit');
     creditEl.textContent = (cust.creditLimit !== null && cust.creditLimit !== undefined && cust.creditLimit !== '')
       ? `${BOP.ui.formatCurrency(cust.creditLimit)} (Provisional — not enforced)`
-      : 'Not set (CJ-35 Open)';
+      : 'Not set';
 
     const auditParts = [];
     if (cust.createdBy) auditParts.push(`Created by ${cust.createdBy} on ${cust.createdAt || '—'}`);
@@ -482,7 +482,7 @@
       return;
     }
     document.getElementById('merge-modal').classList.remove('open');
-    showToast('Simulated BR-04 duplicate review logged in activity history.', 'info');
+    showToast('Duplicate review note saved.', 'info');
   }
 
   function setupListeners() {

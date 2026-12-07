@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quick Sale | BOP - Back Office Portal</title>
+  <title>Point of sale | BOP - Back Office Portal</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,9 +47,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -98,8 +98,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item active">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item active">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -150,7 +150,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Sales</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Quick Sale</span>
+            <span class="breadcrumb-item active">Point of sale</span>
           </div>
         </div>
         
@@ -173,6 +173,28 @@
           </div>
         </div>
       </header>
+
+      <div class="stepper-container stepper-compact" style="margin:12px 24px 0; flex-direction:row;">
+        <div class="step active">
+          <div class="step-num-container"><div class="step-num">1</div></div>
+          <div class="step-details"><span class="step-title">Customer</span><span class="step-desc">Select or walk-in</span></div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num-container"><div class="step-num">2</div></div>
+          <div class="step-details"><span class="step-title">Find items</span><span class="step-desc">Search catalogue</span></div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num-container"><div class="step-num">3</div></div>
+          <div class="step-details"><span class="step-title">Cart</span><span class="step-desc">Review basket</span></div>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+          <div class="step-num-container"><div class="step-num">4</div></div>
+          <div class="step-details"><span class="step-title">Payment</span><span class="step-desc">Collect &amp; finish</span></div>
+        </div>
+      </div>
 
       <!-- 3-Column Sales Workspace Grid Container -->
       <div class="sales-workspace-grid">
@@ -282,7 +304,7 @@
             </div>
             <div class="search-hero-bar">
               <i data-lucide="search" class="search-hero-icon"></i>
-              <input type="text" id="sales-search-input" class="search-hero-input" placeholder="Search SKU, barcode, product name, plating (F3)...">
+              <input type="text" id="sales-search-input" class="search-hero-input" placeholder="Search item code, barcode, or product name...">
             </div>
 
             <!-- Quick Filter Chips -->
@@ -350,7 +372,7 @@
                 <span class="calc-val" id="cart-making">₹ 0.00</span>
               </div>
               <div class="calc-row">
-                <span class="calc-label">Demo Tax (3% — CJ-24 Open)</span>
+                <span class="calc-label">Tax (3%)</span>
                 <span class="calc-val" id="cart-gst">₹ 0.00</span>
               </div>
               
@@ -390,7 +412,7 @@
       
       <!-- Modal Header -->
       <div class="modal-header">
-        <h2>Split Payment Checkout</h2>
+        <h2>Step 4 — Payment</h2>
         <button class="btn-modal-close" id="btn-close-modal">
           <i data-lucide="x"></i>
         </button>
@@ -422,7 +444,7 @@
               <span id="modal-making-val">₹ 0.00</span>
             </div>
             <div class="modal-total-row">
-              <span>Demo Tax (CJ-24 Open):</span>
+              <span>Tax:</span>
               <span id="modal-gst-val">₹ 0.00</span>
             </div>
             <hr class="summary-divider thick">
@@ -482,11 +504,11 @@
             </div>
           </div>
 
-          <!-- Exceptional Discount Approval (SR-030 / CJ-25 Open) -->
+          <!-- Discount approval -->
           <div id="checkout-approval-box" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;">
-            <div style="font-weight:600;color:#92400e;margin-bottom:6px;">Discount exceeds demo limit (15% — CJ-25/41 Open): Independent Approver Required (SR-030)</div>
+            <div style="font-weight:600;color:#92400e;margin-bottom:6px;">Discount is above the demo limit — manager approval required</div>
             <select id="checkout-approver-select" class="form-control" style="font-size:12px;">
-              <option value="">Select independent approver (BR-04 / BR-03 / BR-01)...</option>
+              <option value="">Select a manager to approve...</option>
             </select>
           </div>
 
@@ -510,7 +532,7 @@
       </div>
       <div class="modal-body" style="padding:20px;">
         <p style="font-size:12px;color:#64748B;margin-bottom:12px;">
-          Estimates do not reserve stock. Held Sales reserve stock via CM-07 (Available → Reserved); expiry automation is Open (CJ-30).
+          Estimates do not hold stock. Held sales keep items reserved until sold or released.
         </p>
         <h4 style="font-size:13px;margin:0 0 8px;">Held Sales (Reserved Stock)</h4>
         <div id="held-sales-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
@@ -520,7 +542,7 @@
     </div>
   </div>
 
-  <!-- INLINE CUSTOMER REGISTRATION MODAL (CM-09 / CM-10) -->
+  <!-- Customer registration -->
   <div class="modal-overlay" id="register-customer-modal">
     <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
       <div class="modal-header">

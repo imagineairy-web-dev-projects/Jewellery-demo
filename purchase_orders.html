@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Purchase Orders (CM-04) | BOP - Back Office Portal</title>
+  <title>Purchase Orders | BOP - Back Office Portal</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,7 +121,7 @@
           <li>
             <a href="products.html" class="nav-item">
               <i data-lucide="gem"></i>
-              <span>Product Catalogue</span>
+              <span>Product catalogue</span>
             </a>
           </li>
           <li>
@@ -131,9 +131,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
             </ul>
           </li>
           <li>
@@ -188,8 +188,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -233,7 +233,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Procurement</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Purchase Orders (CM-04)</span>
+            <span class="breadcrumb-item active">Purchase Orders</span>
           </div>
         </div>
 
@@ -242,7 +242,7 @@
             <div class="avatar" id="header-user-avatar">MB</div>
             <div class="user-info">
               <span class="user-name" id="header-user-name">Meera Banerjee</span>
-              <span class="user-role" id="header-user-role">Procurement Executive (BR-06)</span>
+              <span class="user-role" id="header-user-role">Procurement Executive</span>
             </div>
           </div>
         </div>
@@ -254,11 +254,11 @@
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
             <h1>Purchase Orders</h1>
-            <span class="status-badge open po-badge-open" id="po-sod-badge">SoD-02: Standard</span>
+            <span class="status-badge open po-badge-open" id="po-sod-badge">Approval: standard</span>
           </div>
           <div class="title-actions" style="align-items:center;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <label for="po-persona-select" style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Demo Persona:</label>
+              <label for="po-persona-select" style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Demo user:</label>
               <select id="po-persona-select" class="form-control" style="min-width:230px;font-size:12px;padding:6px 10px;"></select>
             </div>
             <button type="button" class="btn btn-primary" id="btn-new-po">
@@ -447,7 +447,7 @@
                 </div>
                 <div class="po-notice-box" id="detail-threshold-notice">
                   <i data-lucide="info" style="width:15px;height:15px;flex-shrink:0;margin-top:1px;"></i>
-                  <span id="detail-threshold-text">Demo Approval Threshold: POs above ₹25,000.00 require approval (CJ-C3 & SoD-02).</span>
+                  <span id="detail-threshold-text">Orders above ₹25,000.00 need manager approval.</span>
                 </div>
               </div>
 
@@ -476,6 +476,22 @@
         <button type="button" class="btn-modal-close" id="btn-close-po-modal"><i data-lucide="x"></i></button>
       </div>
       <form id="po-form" class="modal-body" style="padding:24px;">
+        <div class="stepper-container stepper-compact" style="margin-bottom:16px;">
+          <div class="step active">
+            <div class="step-num-container"><div class="step-num">1</div></div>
+            <div class="step-details"><span class="step-title">Supplier &amp; delivery</span></div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step">
+            <div class="step-num-container"><div class="step-num">2</div></div>
+            <div class="step-details"><span class="step-title">Lines</span></div>
+          </div>
+          <div class="step-connector"></div>
+          <div class="step">
+            <div class="step-num-container"><div class="step-num">3</div></div>
+            <div class="step-details"><span class="step-title">Review &amp; submit</span></div>
+          </div>
+        </div>
         <div id="po-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
 
         <div class="form-grid">
@@ -501,7 +517,7 @@
         <hr class="summary-divider" style="margin:14px 0;">
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <h4 style="margin:0;font-size:13px;font-weight:600;color:#1E293B;">PO Line Items (Active SKUs Only)</h4>
+          <h4 style="margin:0;font-size:13px;font-weight:600;color:#1E293B;">Order lines (active items only)</h4>
           <button type="button" class="btn btn-outline" id="btn-add-po-line" style="padding:5px 10px;font-size:12px;">
             <i data-lucide="plus" style="width:14px;height:14px;"></i>
             <span>Add Line</span>
@@ -509,7 +525,7 @@
         </div>
 
         <div class="po-builder-header">
-          <span>Product / SKU</span>
+          <span>Product / item code</span>
           <span>Qty (&gt; 0)</span>
           <span>Unit Cost (₹)</span>
           <span style="text-align:right;">Line Total</span>

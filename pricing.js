@@ -82,7 +82,7 @@
       banner.style.background = '#fee2e2';
       banner.style.color = '#991b1b';
       banner.style.border = '1px solid #fecaca';
-      banner.textContent = 'BR-06 (Procurement Executive): None access for CM-11 price policy Ops.';
+      banner.textContent = 'Procurement Executive: no access to price policy.';
     } else if (actor.roleCode === 'BR-03' || actor.roleCode === 'BR-04') {
       banner.style.display = 'block';
       banner.style.background = '#eff6ff';

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Administration &amp; Configuration (CM-16) | BOP - Back Office Portal</title>
+  <title>Settings | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -47,8 +47,8 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales register</a></li>
               <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
             </ul>
           </li>
@@ -67,21 +67,21 @@
         <div class="header-left">
           <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
           <div class="breadcrumbs">
-            <span class="breadcrumb-item">Governance</span>
+            <span class="breadcrumb-item">Admin</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Administration &amp; Configuration (CM-16)</span>
+            <span class="breadcrumb-item active">Settings</span>
           </div>
         </div>
         <div class="header-right">
           <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
-            <label for="cm16-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <label for="cm16-actor-select" style="font-size:11.5px;color:#64748B;">Preview as:</label>
             <select id="cm16-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
           </div>
           <div class="user-profile">
             <div class="avatar" id="cm16-avatar">AK</div>
             <div class="user-info">
               <span class="user-name" id="cm16-user-name">ArindamKar</span>
-              <span class="user-role" id="cm16-user-role">Organisation Administrator (BR-02)</span>
+              <span class="user-role" id="cm16-user-role">Organisation Administrator</span>
             </div>
           </div>
         </div>
@@ -92,12 +92,12 @@
 
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
-            <h1>Administration &amp; Configuration</h1>
-            <span class="status-badge completed">Scope A: Partial / Simulate (Non-Discount SSoT)</span>
+            <h1>Settings</h1>
+            <span class="status-badge completed">Demo environment</span>
           </div>
           <div class="title-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a href="locations.html" class="btn btn-outline"><i data-lucide="building-2"></i><span>Store / WH Masters (CM-01)</span></a>
-            <a href="pricing.html" class="btn btn-outline"><i data-lucide="tag"></i><span>Discount Numerics (CM-11)</span></a>
+            <a href="locations.html" class="btn btn-outline"><i data-lucide="building-2"></i><span>Stores &amp; warehouses</span></a>
+            <a href="pricing.html" class="btn btn-outline"><i data-lucide="tag"></i><span>Discount limits</span></a>
           </div>
         </div>
 
@@ -106,7 +106,7 @@
           <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="tax-numbering">Tax &amp; Numbering</button>
           <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="thresholds-policies">Thresholds, Reasons &amp; Policies</button>
           <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="schema-hooks">Schema, Barcode &amp; Location Hooks</button>
-          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="users-roles">Users &amp; Roles (Simulate)</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="users-roles">Users &amp; roles</button>
           <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="audit">Audit History &amp; Policy</button>
         </div>
 

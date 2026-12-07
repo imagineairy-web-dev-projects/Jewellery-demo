@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Store Performance &amp; P&amp;L (CM-13) | BOP - Back Office Portal</title>
+  <title>Store Store performance | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -58,8 +58,8 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales register</a></li>
               <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
             </ul>
           </li>
@@ -91,19 +91,19 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Performance &amp; P&amp;L</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Store Performance &amp; P&amp;L (CM-13)</span>
+            <span class="breadcrumb-item active">Store Store performance</span>
           </div>
         </div>
         <div class="header-right">
           <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
-            <label for="cm13-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <label for="cm13-actor-select" style="font-size:11.5px;color:#64748B;">Preview as:</label>
             <select id="cm13-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
           </div>
           <div class="user-profile">
             <div class="avatar" id="cm13-avatar">VB</div>
             <div class="user-info">
               <span class="user-name" id="cm13-user-name">Vikramaditya Bose</span>
-              <span class="user-role" id="cm13-user-role">Organisation Owner (BR-01)</span>
+              <span class="user-role" id="cm13-user-role">Organisation Owner</span>
             </div>
           </div>
         </div>
@@ -115,7 +115,7 @@
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
             <h1>Store Performance &amp; P&amp;L</h1>
-            <span class="status-badge completed">Transaction-Derived (FIFO Assumed — CJ-31)</span>
+            <span class="status-badge completed">From live transactions</span>
           </div>
           <div class="title-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <button type="button" class="btn btn-outline" id="btn-cm13-export">
@@ -136,7 +136,7 @@
               <input type="date" id="cm13-to-date" class="form-control">
             </div>
             <div class="form-group" style="min-width:200px;">
-              <label for="cm13-store-select">Retail Store (CM-01)</label>
+              <label for="cm13-store-select">Retail Store </label>
               <select id="cm13-store-select" class="form-control"></select>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-cm13-apply">Apply Period</button>

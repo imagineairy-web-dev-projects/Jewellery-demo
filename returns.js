@@ -141,7 +141,7 @@
       refLink.style.flex = '1';
       refLink.style.textAlign = 'center';
       refLink.href = 'payments.html?tab=refunds';
-      refLink.textContent = 'View Refund Details (CM-12)';
+      refLink.textContent = 'View refund details';
       actions.appendChild(refLink);
     }
   }

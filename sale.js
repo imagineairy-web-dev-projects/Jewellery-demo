@@ -436,11 +436,11 @@
           if (actualPct > maxDiscPct + 0.01) {
             const titleEl = apprBox.querySelector('div');
             if (titleEl) {
-              titleEl.textContent = `Discount exceeds CM-11 demo limit (${maxDiscPct}% — CJ-25/41 Open): Independent Approver Required (SR-030)`;
+              titleEl.textContent = `Discount is above the demo limit (${maxDiscPct}%) — manager approval required`;
             }
             apprBox.style.display = 'block';
             const activeUid = state.session && state.session.activeUserId;
-            apprSel.innerHTML = '<option value="">Select independent approver (BR-04 / BR-03 / BR-01)...</option>';
+            apprSel.innerHTML = '<option value="">Select a manager to approve...</option>';
             (state.users || [])
               .filter(u => ['BR-04', 'BR-03', 'BR-01'].includes(u.roleCode) && u.id !== activeUid)
               .forEach(u => {
@@ -555,7 +555,7 @@
         renderCatalog();
         renderCart();
         recalculateCart();
-        showToast(`Held Sale ${res.data.holdNumber} saved (stock reserved in CM-07).`);
+        showToast(`Held sale ${res.data.holdNumber} saved. Items are reserved.`);
       });
     }
 

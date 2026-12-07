@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stock Operations (CM-08) | BOP - Back Office Portal</title>
+  <title>Stock operations | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -29,15 +29,15 @@
       <nav class="sidebar-nav">
         <ul>
           <li><a href="#" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
-          <li><a href="products.html" class="nav-item"><i data-lucide="gem"></i><span>Product Catalogue</span></a></li>
+          <li><a href="products.html" class="nav-item"><i data-lucide="gem"></i><span>Product catalogue</span></a></li>
           <li>
             <a href="#" class="nav-item">
               <i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
             </ul>
           </li>
           <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
@@ -51,8 +51,8 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li><a href="#" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
@@ -72,7 +72,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Inventory</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Stock Operations (CM-08)</span>
+            <span class="breadcrumb-item active">Stock operations</span>
           </div>
         </div>
         <div class="header-right">
@@ -80,7 +80,7 @@
             <div class="avatar">SG</div>
             <div class="user-info">
               <span class="user-name">Subhajit Ghosh</span>
-              <span class="user-role">Inventory Executive (BR-05)</span>
+              <span class="user-role">Inventory Executive</span>
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
             <h1>Stock Operations</h1>
-            <span class="status-badge completed">CM-08</span>
+            <span class="status-badge completed">Stock ops</span>
           </div>
           <div class="title-actions" style="display:flex;gap:8px;">
             <button type="button" class="btn btn-primary" id="btn-new-transfer">
@@ -112,7 +112,7 @@
         <section id="tab-transfers" class="card" style="padding:20px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <div>
-              <h2 class="card-title" style="margin:0;">Stock Transfer Register (Scenario C: WH ↔ Store)</h2>
+              <h2 class="card-title" style="margin:0;">Stock transfer register</h2>
               <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">In Transit is keyed at source location. Org total remains unchanged on every Dispatch and Receive.</p>
             </div>
           </div>
@@ -139,7 +139,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <div>
               <h2 class="card-title" style="margin:0;">Ad Hoc Stock Counts</h2>
-              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Baseline = CM-07 system on-hand. Variances reflect into CM-07 on Complete (SoD enforced when material).</p>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Baseline uses current system stock. Differences update stock when you complete the count.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-new-count">New Stock Count</button>
           </div>
@@ -166,7 +166,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <div>
               <h2 class="card-title" style="margin:0;">Stock Adjustments</h2>
-              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Controlled Assumed reasons (CJ-19). Material adjustments require independent approver (SoD-01).</p>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Choose a reason. Larger changes may need manager approval.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-new-adj">New Adjustment</button>
           </div>
@@ -194,7 +194,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <div>
               <h2 class="card-title" style="margin:0;">Damaged Stock &amp; Disposition</h2>
-              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Move Available → Damaged, Write-off, or Return to Supplier (CJ-21 Assumed). Damaged never auto-restocks to Available.</p>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Move stock to damaged, write-off, or return to supplier. Damaged items do not go back to available automatically.</p>
             </div>
             <button type="button" class="btn btn-primary" id="btn-new-dmg">Record Damaged / Disposition</button>
           </div>

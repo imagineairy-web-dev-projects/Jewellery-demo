@@ -66,7 +66,7 @@
       banner.style.background = '#EFF6FF';
       banner.style.color = '#1E40AF';
       banner.style.border = '1px solid #BFDBFE';
-      banner.textContent = `${actor.roleCode} (${actor.roleName}) has View-only access in CM-16 (CFG-019 / CJ-C3).`;
+      banner.textContent = `${actor.roleName || actor.roleCode} has view-only access in Settings.`;
     } else {
       banner.style.display = 'none';
     }
@@ -90,7 +90,7 @@
     const actor = getActiveActor();
     const perm = BOP.transactions.assertAdminPermission(actor.roleCode, 'VIEW');
     if (!perm.ok) {
-      container.innerHTML = `<section class="card items-table-card" style="padding:28px;text-align:center;color:#991B1B;"><strong>Access Restricted (CJ-C3):</strong> ${esc(perm.error)}</section>`;
+      container.innerHTML = `<section class="card items-table-card" style="padding:28px;text-align:center;color:#991B1B;"><strong>Access restricted:</strong> ${esc(BOP.ui.sanitizeUserMessage ? BOP.ui.sanitizeUserMessage(perm.error) : perm.error)}</section>`;
       return;
     }
 
@@ -116,30 +116,30 @@
         <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Organisation &amp; Business Settings</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
           <div class="form-group">
-            <label>Organisation Name (CM-01 / CM-16)</label>
+            <label>Organisation name</label>
             <input type="text" id="cfg-org-name" class="form-control" value="${esc(org.name || '')}" ${editable ? '' : 'disabled'}>
           </div>
           <div class="form-group">
-            <label>Costing Method Label (CJ-31 Assumed)</label>
-            <input type="text" class="form-control" value="${esc(cfg.costingMethod || 'FIFO')} (Assumed Scope A)" readonly>
+            <label>Costing method (demo)</label>
+            <input type="text" class="form-control" value="${esc(cfg.costingMethod || 'FIFO')} (demo)" readonly>
           </div>
           <div class="form-group">
-            <label>Allow Direct GRN without PO (CM-05 Switch)</label>
+            <label>Allow receive without purchase order</label>
             <select id="cfg-direct-grn" class="form-control" ${editable ? '' : 'disabled'}>
               <option value="true" ${cfg.allowDirectGrnWithoutPo !== false ? 'selected' : ''}>Enabled (Demo Allowed)</option>
               <option value="false" ${cfg.allowDirectGrnWithoutPo === false ? 'selected' : ''}>Disabled (PO Required)</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Low-Stock Demo Threshold (CJ-09 Open)</label>
+            <label>Low-stock warning level</label>
             <input type="number" id="cfg-low-stock" class="form-control" min="0" value="${esc(cfg.lowStockDefaultThreshold ?? 5)}" ${editable ? '' : 'disabled'}>
           </div>
           <div class="form-group">
-            <label>Stock Count Frequency Days (CJ-22 Open — Soft Home)</label>
+            <label>Suggested stock-count every (days)</label>
             <input type="number" id="cfg-count-freq" class="form-control" min="1" value="${esc(cfg.countFrequencyDays ?? 30)}" ${editable ? '' : 'disabled'}>
           </div>
           <div class="form-group">
-            <label>Count Variance Tolerance % (CJ-22 Open — Soft Home)</label>
+            <label>Count difference tolerance (%)</label>
             <input type="number" id="cfg-count-tol" class="form-control" min="0" step="0.5" value="${esc(cfg.countVarianceTolerancePct ?? 2)}" ${editable ? '' : 'disabled'}>
           </div>
         </div>
@@ -182,7 +182,7 @@
 
     container.innerHTML = `
       <section class="card items-table-card" style="padding:20px;margin-bottom:18px;">
-        <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Tax Configuration (Imitation Jewellery — CJ-24 Open)</h3>
+        <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Tax settings</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
           <div class="form-group">
             <label>Default Tax Rate % (Configurable Demo — Never Hardcoded Precious 3%)</label>
@@ -230,13 +230,13 @@
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:12px 16px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
         <div style="font-size:13px;color:#1E40AF;">
-          <strong>Discount-Limit / Discount-Exception Numerics (CFG-009 / PRC-020):</strong> Editable %/₹ limits live exclusively in <strong>CM-11 Pricing &amp; Discounts</strong>. CM-16 holds link-only posture.
+          <strong>Discount limits:</strong> Edit percentage and amount limits in <strong>Pricing &amp; discounts</strong>.
         </div>
-        <a href="pricing.html" class="btn btn-primary btn-sm">Edit Discount Policy in CM-11</a>
+        <a href="pricing.html" class="btn btn-primary btn-sm">Edit discount policy</a>
       </div>
 
       <section class="card items-table-card" style="padding:20px;margin-bottom:18px;">
-        <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Non-Discount Approval Threshold Settings (CJ-14 / CJ-20 / CJ-41 Open — Demo Gates)</h3>
+        <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Approval thresholds</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px;">
           <div class="form-group"><label>PO Approval (₹)</label><input type="number" id="cfg-th-po" class="form-control" value="${esc(cfg.poApprovalThreshold ?? 25000)}" ${editable ? '' : 'disabled'}></div>
           <div class="form-group"><label>Stock Adjustment (₹)</label><input type="number" id="cfg-th-adj" class="form-control" value="${esc(cfg.adjustmentApprovalThreshold ?? 5000)}" ${editable ? '' : 'disabled'}></div>
@@ -244,7 +244,7 @@
           <div class="form-group"><label>Expense (₹)</label><input type="number" id="cfg-th-exp" class="form-control" value="${esc(cfg.expenseApprovalThreshold ?? 10000)}" ${editable ? '' : 'disabled'}></div>
           <div class="form-group"><label>Supplier Payment (₹)</label><input type="number" id="cfg-th-sp" class="form-control" value="${esc(cfg.supplierPaymentApprovalThreshold ?? 25000)}" ${editable ? '' : 'disabled'}></div>
           <div class="form-group">
-            <label>SoD Mode (CJ-42 Open)</label>
+            <label>Approval mode</label>
             <select id="cfg-sod-mode" class="form-control" ${editable ? '' : 'disabled'}>
               <option value="Standard" ${cfg.sodMode === 'Standard' ? 'selected' : ''}>Standard (Recommended Demo)</option>
               <option value="Strict" ${cfg.sodMode === 'Strict' ? 'selected' : ''}>Strict</option>
@@ -255,11 +255,11 @@
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
           <div class="form-group">
-            <label>Controlled Adjustment Reason Codes (CJ-19 Open — comma separated)</label>
+            <label>Adjustment reasons (comma separated)</label>
             <input type="text" id="cfg-reasons" class="form-control" value="${esc((cfg.adjustmentReasons || []).join(', '))}" ${editable ? '' : 'disabled'}>
           </div>
           <div class="form-group">
-            <label>Return Policy Window Days (CJ-28 Open — Assumed Demo)</label>
+            <label>Return window (days)</label>
             <input type="number" id="cfg-ret-days" class="form-control" min="1" value="${esc(retPol.returnWindowDays ?? 14)}" ${editable ? '' : 'disabled'}>
           </div>
         </div>
@@ -298,20 +298,20 @@
         <h3 style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0F172A;">Schema, Barcode &amp; Location Model Hooks (CFG-012..014)</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;">
           <div style="padding:14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;">
-            <strong style="font-size:13.5px;">Product Attribute Schema (CM-02 Values)</strong>
+            <strong style="font-size:13.5px;">Product attribute list</strong>
             <div style="font-size:12.5px;color:#475569;margin-top:8px;">Mandatory: ${esc((schema.mandatory || []).join(', '))}</div>
             <div style="font-size:12.5px;color:#475569;margin-top:4px;">Optional (Imitation): ${esc((schema.optional || []).join(', '))}</div>
           </div>
           <div style="padding:14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;">
-            <strong style="font-size:13.5px;">Barcode Format Metadata (CM-06 Prints)</strong>
+            <strong style="font-size:13.5px;">Barcode label settings</strong>
             <div style="font-size:12.5px;color:#475569;margin-top:8px;">Allowed Fields: ${esc((bc.allowedFields || []).join(', '))}</div>
             <div style="font-size:12.5px;color:#475569;margin-top:4px;">Templates: ${esc((bc.templates || []).join(', '))}</div>
             <div style="font-size:11.5px;color:#64748B;margin-top:4px;">No HUID / hallmark / purity fields (CFG-013)</div>
           </div>
           <div style="padding:14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;">
-            <strong style="font-size:13.5px;">Location Model Settings (CM-01 Masters)</strong>
+            <strong style="font-size:13.5px;">Store & warehouse settings</strong>
             <div style="font-size:12.5px;color:#475569;margin-top:8px;">Retail Store &amp; Warehouse enabled; unique code required.</div>
-            <div style="margin-top:8px;"><a href="locations.html" class="btn btn-outline btn-sm">Manage Stores &amp; Warehouses (CM-01)</a></div>
+            <div style="margin-top:8px;"><a href="locations.html" class="btn btn-outline btn-sm">Manage stores &amp; warehouses</a></div>
           </div>
         </div>
       </section>
@@ -327,12 +327,12 @@
 
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:12.5px;color:#92400E;">
-        <strong>Simulated Personas (CFG-015 / CFG-016):</strong> Scope A roles are simulated (not production IdP/SSO). Privileged role grants (BR-01/02/03/08/09) require Owner (<strong>BR-01</strong>) approval (SoD-05).
+        <strong>Demo users:</strong> These are demo logins only (not real sign-in). Privileged role changes need owner approval.
       </div>
       <section class="card items-table-card" style="margin-bottom:18px;">
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
-            <thead><tr><th>User</th><th>Current Role</th><th>Location Scope</th><th>Assign Role (BR-02 / BR-01)</th></tr></thead>
+            <thead><tr><th>User</th><th>Current Role</th><th>Location Scope</th><th>Assign role</th></tr></thead>
             <tbody>
               ${users.map(u => `
                 <tr>
@@ -359,7 +359,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
           <div>
             <strong style="font-size:13.5px;">Demo Reset (Prototype Utility Only — CFG-020)</strong>
-            <div style="font-size:12px;color:#64748B;">Restores the initial Scope A seed dataset. Not a commercial ERP feature.</div>
+            <div style="font-size:12px;color:#64748B;">Restores the starting demo sample. Demo only.</div>
           </div>
           <button type="button" class="btn btn-outline btn-sm" id="btn-cm16-demo-reset">Restore Demo Seed</button>
         </div>
@@ -400,7 +400,7 @@
     const logs = res.data;
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Significant Config &amp; Access Audit Viewer (CFG-019 / CJ-C3 §10):</strong> Attributable configuration and role-grant history (not a SIEM platform; retention Open CJ-40).
+        <strong>Change history:</strong> Who changed settings or roles.
       </div>
       <section class="card items-table-card">
         <div class="table-scroll-container">

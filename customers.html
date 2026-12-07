@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Customer Management (CM-09) | BOP - Back Office Portal</title>
+  <title>Customer Management  | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -41,9 +41,9 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -99,8 +99,8 @@
               <i data-lucide="chevron-down" class="chevron-icon"></i>
             </a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="#" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="#" class="submenu-item">Sales register</a></li>
             </ul>
           </li>
           <li>
@@ -151,7 +151,7 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Sales &amp; CRM</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Customers (CM-09)</span>
+            <span class="breadcrumb-item active">Customers </span>
           </div>
         </div>
 
@@ -220,7 +220,7 @@
           </div>
           <div class="kpi-card" id="kpi-registered-sales">
             <div class="kpi-info">
-              <span class="kpi-label">Registered Sales (CM-10)</span>
+              <span class="kpi-label">Registered Sales </span>
               <span class="kpi-value">₹0.00</span>
             </div>
             <div class="kpi-icon-container blue">
@@ -293,7 +293,7 @@
               </div>
 
               <div id="detail-empty-state" style="padding:20px 0;text-align:center;color:#64748B;font-size:13px;">
-                Click any customer row to view profile, composed sales/return history, and CM-12 balance visibility.
+                Click any customer to view profile, sales/return history, and balance.
               </div>
 
               <div id="detail-cust-content" style="display:none;">
@@ -327,9 +327,9 @@
 
                 <!-- CR-006: Outstanding Balance Visibility (CM-12 sole source of truth) -->
                 <div style="margin-bottom:14px;">
-                  <h4 class="detail-section-title">Outstanding Balance (CM-12)</h4>
+                  <h4 class="detail-section-title">Outstanding Balance </h4>
                   <div id="detail-cust-balance-box" style="padding:10px 12px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;font-size:12.5px;color:#475569;">
-                    Unavailable — Not yet integrated (CM-12)
+                    Unavailable — Not yet integrated 
                   </div>
                 </div>
 
@@ -338,7 +338,7 @@
                 <!-- CR-007: Composed Purchase & Return History -->
                 <div style="margin-bottom:14px;">
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <h4 class="detail-section-title" style="margin:0;">Composed History (CM-10 / CM-12)</h4>
+                    <h4 class="detail-section-title" style="margin:0;">Sales &amp; payment history</h4>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
                     <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px;text-align:center;">
@@ -434,7 +434,7 @@
             </select>
           </div>
           <div class="form-group col-4">
-            <label for="cust-credit-limit">Credit Limit (Provisional — CJ-35)</label>
+            <label for="cust-credit-limit">Credit limit (demo)</label>
             <input type="number" id="cust-credit-limit" class="form-control" min="0" step="100" placeholder="Informational only">
           </div>
 
@@ -456,12 +456,12 @@
   <div class="modal-overlay" id="merge-modal">
     <div class="modal-card checkout-modal-card" style="max-width:520px;max-height:90vh;overflow-y:auto;">
       <div class="modal-header">
-        <h2>Simulate Duplicate Review (BR-04)</h2>
+        <h2>Review possible duplicate</h2>
         <button type="button" class="btn-modal-close" id="btn-close-merge-modal"><i data-lucide="x"></i></button>
       </div>
       <form id="merge-form" class="modal-body" style="padding:24px;">
         <p style="font-size:12.5px;color:#475569;margin-bottom:12px;">
-          Scope A soft simulation only (CR-012): logs a BR-04 review note without rewriting historical sales or AR records.
+          Demo only: logs a review note without changing past sales or balances.
         </p>
         <div id="merge-form-error" style="display:none;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:13px;"></div>
         <div class="form-group">
@@ -473,7 +473,7 @@
           <select id="merge-target" class="form-control"></select>
         </div>
         <div class="form-group">
-          <label for="merge-note">BR-04 Review Note</label>
+          <label for="merge-note">Review note</label>
           <input type="text" id="merge-note" class="form-control" placeholder="e.g. Suspected duplicate reviewed; keep primary Active">
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">

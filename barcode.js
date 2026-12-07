@@ -147,7 +147,7 @@
     renderTable();
     updatePreview(activePreviewItem);
     updateQueueStats();
-    showToast(`Loaded ${printItems.length} Active SKU(s) from CM-02 Catalogue (no stock fabricated).`, 'info');
+    showToast(`Loaded ${printItems.length} active item(s) from the catalogue.`, 'info');
   }
 
   function updateWorkflowUI() {
@@ -184,7 +184,7 @@
         catBtn.classList.toggle('btn-primary', !isGrn);
         catBtn.classList.toggle('btn-outline', isGrn);
       }
-      const srcLabel = loadedGrn ? loadedGrn.grnNumber : 'CM-02 Catalogue';
+      const srcLabel = loadedGrn ? loadedGrn.grnNumber : 'Product catalogue';
       if (statusEl) statusEl.textContent = `Loaded ${srcLabel} (${printItems.length} SKUs)`;
       if (hintEl) hintEl.textContent = 'Ready to generate Pending, preview, and print labels (zero stock impact)';
     } else {
@@ -381,7 +381,7 @@
 
     tbody.innerHTML = '';
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:#64748B;">No matching barcode issuances found in CM-06 Register.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:#64748B;">No matching label history found.</td></tr>';
       return;
     }
 
@@ -421,7 +421,7 @@
     tbody.querySelectorAll('.reg-reprint-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const id = e.currentTarget.dataset.id;
-        const reason = window.prompt('Reprint reason (optional, recorded in CJ-12 history):', 'Tag replacement');
+        const reason = window.prompt('Reprint reason (optional):', 'Tag replacement');
         if (reason === null) return;
         const res = BOP.transactions.reprintBarcode(id, reason);
         if (!res.ok) { showToast(res.error, 'error'); return; }
@@ -450,7 +450,7 @@
         if (generatePendingIssuances(targets)) {
           renderTable();
           renderRegister();
-          showToast(`Generated ${targets.length} Pending issuance(s) in CM-06 Register.`);
+          showToast(`Generated ${targets.length} pending label(s).`);
         }
       });
     }

@@ -96,7 +96,7 @@
     const sodBadge = document.getElementById('po-sod-badge');
     if (sodBadge) {
       const sodMode = (state.config && state.config.sodMode) || 'Standard';
-      sodBadge.textContent = `SoD-02: ${sodMode}`;
+      sodBadge.textContent = `Approval: ${String(sodMode).toLowerCase()}`;
     }
 
     const newPoBtn = document.getElementById('btn-new-po');
@@ -311,7 +311,7 @@
       reasonText.textContent = po.cancellationReason;
     } else if (po.selfApprovedException && po.selfApproveReason) {
       reasonWrap.style.display = 'block';
-      reasonLabel.textContent = 'SoD-02 Exception Reason:';
+      reasonLabel.textContent = 'Exception reason:';
       reasonText.textContent = po.selfApproveReason;
     } else {
       reasonWrap.style.display = 'none';
@@ -351,7 +351,7 @@
     const threshold = Number((state.config && state.config.poApprovalThreshold) || 25000);
     const sodMode = (state.config && state.config.sodMode) || 'Standard';
     document.getElementById('detail-threshold-text').textContent =
-      `Demo Threshold: POs above ${fmtCurrency(threshold)} require CJ-C3 approval (SoD-02 mode: ${sodMode}).`;
+      `Orders above ${fmtCurrency(threshold)} need manager approval.`;
 
     // Contextual Lifecycle Actions
     if (actionsEl) {
@@ -448,7 +448,7 @@
 
     let opts = {};
     if (uid && submitterId && uid === submitterId && sodMode === 'Relaxed') {
-      const reason = prompt('SoD-02 Relaxed Mode: Enter documented exception reason for self-approval:');
+      const reason = prompt('Enter a reason for approving your own order:');
       if (reason === null) return;
       opts.selfApproveReason = reason;
     }
@@ -687,7 +687,7 @@
     const hintEl = document.getElementById('f-po-threshold-hint');
     if (hintEl) {
       if (totalAmount > threshold) {
-        hintEl.textContent = `Exceeds ${fmtCurrency(threshold)} demo threshold — submitting will route to Pending Approval (CJ-C3).`;
+        hintEl.textContent = `Above ${fmtCurrency(threshold)} — this order will need manager approval.`;
         hintEl.style.color = '#B45309';
       } else {
         hintEl.textContent = `At/below ${fmtCurrency(threshold)} demo threshold — submitting will confirm directly to Open.`;

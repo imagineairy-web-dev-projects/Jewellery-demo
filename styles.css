@@ -482,6 +482,32 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
+.stepper-container.stepper-compact {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-shadow: none;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.stepper-container.stepper-compact .step-title {
+  font-size: 12px;
+}
+
+.stepper-container.stepper-compact .step-desc {
+  display: none;
+}
+
+.stepper-container.stepper-compact .step-num-container {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
 .step {
   display: flex;
   align-items: center;
@@ -2897,9 +2923,9 @@ textarea.form-control {
   grid-template-columns: 280px 1fr 340px;
   gap: 24px;
   align-items: start;
-  height: calc(100vh - var(--header-height) - 40px); /* Fill remaining height */
+  height: calc(100vh - var(--header-height) - 96px); /* Leave room for sale step strip */
   overflow: hidden;
-  padding-bottom: 12px;
+  padding: 16px 24px 12px;
 }
 
 .sales-col-left,
@@ -3967,15 +3993,21 @@ textarea.form-control {
     justify-content: flex-start;
   }
 
-  /* Stepper fixes */
-  .stepper-container {
+  /* Stepper fixes — keep compact strips horizontal when possible */
+  .stepper-container:not(.stepper-compact) {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
   }
 
-  .step-connector {
+  .stepper-container:not(.stepper-compact) .step-connector {
     display: none;
+  }
+
+  .stepper-container.stepper-compact {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   
   /* POS categories */

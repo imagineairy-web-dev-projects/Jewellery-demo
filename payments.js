@@ -117,7 +117,7 @@
     const cf = ov.cashFlow;
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Operational Finance View (OF-002 / OF-025):</strong> Tracks cash movements, operational receivables/payables, and expense recognition. <strong>Not</strong> Store P&amp;L (CM-13), <strong>not</strong> Bank Reconciliation, <strong>not</strong> General Ledger.
+        <strong>Accounts overview:</strong> Tracks cash movements, receivables, payables, and expense recognition. This is not store profit, bank reconciliation, or a full ledger.
       </div>
       <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:20px;">
         <div class="kpi-card">
@@ -210,11 +210,11 @@
     const list = BOP.transactions.getCustomerReceivables();
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:12.5px;color:#92400E;">
-        <strong>Scope A Note (CJ-27 / CJ-35 Open):</strong> Operational outstanding view only. No credit-account, instalment, credit-note, or sale-blocking credit-limit enforcement is invented.
+        <strong>Note:</strong> Shows open balances only. Credit accounts, instalments, and credit notes are not available in this demo.
       </div>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Customer Receivables (CM-12 Sole Source of Truth)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Customer receivables</h3>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
@@ -250,7 +250,7 @@
     container.innerHTML = `
       <section class="card items-table-card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Supplier Payables Summary (CM-12 Sole Source of Truth)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Supplier payables</h3>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
@@ -351,7 +351,7 @@
     const refunds = BOP.transactions.getRefundRegister();
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;font-size:12.5px;color:#166534;">
-        <strong>Refund Details Ownership (OF-003 / OF-006):</strong> Cash refunds are owned by CM-12 as cash movements only — they never trigger a second revenue cut (Sales Returns already reduce net sales via CM-13).
+        <strong>Refunds:</strong> Cash refunds are cash movements only — they never cut sales a second time (returns already reduce net sales).
       </div>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">

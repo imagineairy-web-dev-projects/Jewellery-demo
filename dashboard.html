@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboards &amp; Reporting (CM-14) | BOP - Back Office Portal</title>
+  <title>Dashboards &amp; Reporting  | BOP - Back Office Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -30,9 +30,9 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
-              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
-              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="index.html" class="submenu-item">Receive goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">Receipt history</a></li>
               <li><a href="#" class="submenu-item">Drafts</a></li>
             </ul>
           </li>
@@ -44,7 +44,7 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="dashboard.html?tab=reports" class="submenu-item">Operational Reports (M15)</a></li>
+              <li><a href="dashboard.html?tab=reports" class="submenu-item">Operational reports</a></li>
               <li><a href="performance.html?tab=overview" class="submenu-item">Multi-Store Overview</a></li>
               <li><a href="performance.html?tab=store-pnl" class="submenu-item">Store-wise P&amp;L</a></li>
               <li><a href="performance.html?tab=consolidated-pnl" class="submenu-item">Consolidated P&amp;L</a></li>
@@ -56,8 +56,8 @@
           <li>
             <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
             <ul class="submenu">
-              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
-              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="sale.html" class="submenu-item">Point of sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales register</a></li>
               <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
             </ul>
           </li>
@@ -89,19 +89,19 @@
           <div class="breadcrumbs">
             <span class="breadcrumb-item">Reporting &amp; Insights</span>
             <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
-            <span class="breadcrumb-item active">Dashboards &amp; Operational Reports (CM-14)</span>
+            <span class="breadcrumb-item active">Dashboards &amp; Operational Reports </span>
           </div>
         </div>
         <div class="header-right">
           <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
-            <label for="cm14-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <label for="cm14-actor-select" style="font-size:11.5px;color:#64748B;">Preview as:</label>
             <select id="cm14-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
           </div>
           <div class="user-profile">
             <div class="avatar" id="cm14-avatar">VB</div>
             <div class="user-info">
               <span class="user-name" id="cm14-user-name">Vikramaditya Bose</span>
-              <span class="user-role" id="cm14-user-role">Organisation Owner (BR-01)</span>
+              <span class="user-role" id="cm14-user-role">Organisation Owner</span>
             </div>
           </div>
         </div>
@@ -113,7 +113,7 @@
         <div class="page-title-section-inventory">
           <div class="title-with-badge">
             <h1>Dashboards &amp; Reporting</h1>
-            <span class="status-badge completed">Consumes CM-13 P&amp;L (No Formula Fork)</span>
+            <span class="status-badge completed">Profit reports</span>
           </div>
           <div class="title-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
             <button type="button" class="btn btn-outline" id="btn-cm14-publish" style="display:none;">
@@ -128,14 +128,14 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;" id="cm14-tabs">
           <button type="button" class="btn btn-primary btn-sm cm14-tab" data-tab="org-dashboard">Organisation Dashboard</button>
           <button type="button" class="btn btn-outline btn-sm cm14-tab" data-tab="store-dashboard">Store Dashboard</button>
-          <button type="button" class="btn btn-outline btn-sm cm14-tab" data-tab="reports">Operational Reports (M15)</button>
+          <button type="button" class="btn btn-outline btn-sm cm14-tab" data-tab="reports">Operational reports</button>
         </div>
 
         <!-- Filters Bar -->
         <section class="card" style="padding:14px 18px;margin-bottom:16px;" id="cm14-filter-bar">
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
             <div class="form-group" id="cm14-rep-type-wrap" style="min-width:190px;display:none;">
-              <label for="cm14-rep-type">Report Type (M15)</label>
+              <label for="cm14-rep-type">Report type</label>
               <select id="cm14-rep-type" class="form-control">
                 <option value="SALES">Sales Report</option>
                 <option value="INVENTORY">Inventory Report (Cost Basis)</option>
@@ -143,9 +143,9 @@
                 <option value="PURCHASE">Purchase &amp; GRN Report</option>
                 <option value="PRODUCT">Product Performance</option>
                 <option value="CATEGORY">Category Performance</option>
-                <option value="EXPENSE">Expense Report (CM-12)</option>
-                <option value="COMPARISON_SHELL">Store Comparison (CM-13 Shell)</option>
-                <option value="PROFITABILITY_SHELL">Profitability P&amp;L (CM-13 Shell)</option>
+                <option value="EXPENSE">Expense Report </option>
+                <option value="COMPARISON_SHELL">Store comparison</option>
+                <option value="PROFITABILITY_SHELL">Profitability</option>
               </select>
             </div>
             <div class="form-group" style="min-width:150px;">
@@ -161,7 +161,7 @@
               <select id="cm14-location" class="form-control"></select>
             </div>
             <div class="form-group" id="cm14-cat-wrap" style="min-width:160px;display:none;">
-              <label for="cm14-category">Category (CJ-07 Open)</label>
+              <label for="cm14-category">Category</label>
               <select id="cm14-category" class="form-control"></select>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-cm14-apply">Apply</button>

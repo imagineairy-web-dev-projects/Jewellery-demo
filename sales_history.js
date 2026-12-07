@@ -131,7 +131,7 @@
       finEl.innerHTML = `Discount: ${BOP.ui.formatCurrency(doc.discountAmount || 0)} · Tax: ${BOP.ui.formatCurrency(doc.taxAmount || 0)} · Paid: <strong>${paid}</strong>` +
         (Number(doc.balanceDue || 0) > 0 ? ` · <span style="color:#dc2626;">Outstanding: ${due}</span>` : '');
     } else {
-      finEl.textContent = doc.kind === 'HOLD' ? 'Stock reserved in CM-07 (Available → Reserved).' : 'Saved estimate (no stock impact).';
+      finEl.textContent = doc.kind === 'HOLD' ? 'Items are reserved until sold or released.' : 'Saved estimate (no stock held).';
     }
 
     const itemsBox = document.getElementById('sh-d-items');

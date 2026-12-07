@@ -69,7 +69,7 @@
       banner.style.background = '#F0FDF4';
       banner.style.color = '#166534';
       banner.style.border = '1px solid #BBF7D0';
-      banner.textContent = 'Organisation Admin (BR-02): May maintain standard M17 Alert Rules Catalogue (G / Ops). Org-level approval requires BR-01.';
+      banner.textContent = 'Organisation Admin: can maintain alert rules. Organisation-level approval needs the owner.';
     } else {
       banner.style.display = 'none';
     }
@@ -178,12 +178,12 @@
 
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Standard Scope A Catalogue (NA-015 / NA-016):</strong> Fixed M17 families. <strong>BR-02</strong> maintains rules; <strong>BR-01</strong> approves org rules. Last approved: ${approval ? `${esc(approval.approvedBy)} @ ${esc(String(approval.approvedAt).slice(0, 10))}` : 'Default'}.
+        <strong>Alert catalogue:</strong> Standard alert families. Admins maintain rules; the owner approves organisation rules. Last approved: ${approval ? `${esc(approval.approvedBy)} @ ${esc(String(approval.approvedAt).slice(0, 10))}` : 'Default'}.
       </div>
       <section class="card items-table-card">
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
-            <thead><tr><th>Family ID</th><th>Label</th><th>Severity (Provisional)</th><th>Description</th><th>Status</th><th>Action (BR-02)</th></tr></thead>
+            <thead><tr><th>Family ID</th><th>Label</th><th>Severity</th><th>Description</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               ${rules.map(r => `
                 <tr>
@@ -212,7 +212,7 @@
         const res = BOP.transactions.maintainAlertRule(id, { enabled: !enabled }, { actorRoleId: actor.roleCode });
         if (!res.ok) return BOP.ui.showToast(res.error, 'error');
         render();
-        BOP.ui.showToast(`Rule ${id} ${!enabled ? 'enabled' : 'disabled'} by BR-02`, 'success');
+        BOP.ui.showToast(`Rule ${id} ${!enabled ? 'enabled' : 'disabled'}`, 'success');
       });
     });
   }
@@ -243,7 +243,7 @@
       const res = BOP.transactions.approveAlertRules({ actorRoleId: actor.roleCode, actorUserId: actor.id });
       if (!res.ok) return BOP.ui.showToast(res.error, 'error');
       render();
-      BOP.ui.showToast('Organisation alert rules approved by BR-01', 'success');
+      BOP.ui.showToast('Organisation alert rules approved', 'success');
     });
   });
 })();

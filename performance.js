@@ -76,7 +76,7 @@
       banner.style.color = '#1E40AF';
       banner.style.border = '1px solid #BFDBFE';
       const notes = {
-        'BR-04': `Store Manager (${actor.roleCode}) is scoped to assigned store (${getAssignedStoreId(actor)}) and cannot view Consolidated P&L (PL-027).`,
+        'BR-04': `Store Manager is limited to assigned store (${getAssignedStoreId(actor)}) and cannot view company profit.`,
         'BR-05': `Inventory Executive (${actor.roleCode}) is limited to Store-wise Inventory context only (§10.1).`,
         'BR-06': `Procurement (${actor.roleCode}) is limited to Multi-Store Overview headline sales only (§10.1).`,
         'BR-07': `Sales Executive (${actor.roleCode}) is limited to Store-wise Sales & Sales Transaction Drill (§10.1).`
@@ -121,7 +121,7 @@
   }
 
   function renderBlocked(container, msg) {
-    container.innerHTML = `<section class="card items-table-card" style="padding:28px;text-align:center;color:#991B1B;"><strong>Access Restricted (CJ-C3):</strong> ${esc(msg)}</section>`;
+    container.innerHTML = `<section class="card items-table-card" style="padding:28px;text-align:center;color:#991B1B;"><strong>Access restricted:</strong> ${esc(BOP.ui.sanitizeUserMessage ? BOP.ui.sanitizeUserMessage(msg) : msg)}</section>`;
   }
 
   function render() {
@@ -149,7 +149,7 @@
 
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Multi-Store Overview (PL-032):</strong> Retail Store locations only. Warehouse is excluded from store P&amp;L rows; cash refunds never cut revenue a second time.
+        <strong>Multi-store overview:</strong> Retail stores only. Warehouse is excluded from store profit rows; cash refunds never cut sales a second time.
       </div>
       <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:20px;">
         <div class="kpi-card">
@@ -225,16 +225,16 @@
           <table class="items-table inventory-table">
             <thead><tr><th>P&amp;L Line Item</th><th>Rule / Source</th><th style="text-align:right;">Amount</th></tr></thead>
             <tbody>
-              <tr><td><strong>Gross Sales (Excl. Tax)</strong></td><td>CM-10 completed sales (completion date ∈ period)</td><td style="text-align:right;">${esc(fmt(p.grossSales))}</td></tr>
-              <tr><td>Less: Discounts Applied</td><td>CM-10 sale discount facts (PL-016)</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.discounts))}</td></tr>
-              <tr><td>Less: Sales Returns</td><td>CM-10 completed returns (refunds ≠ second cut)</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.returns))}</td></tr>
-              <tr style="background:#F8FAFC;"><td><strong>Net Sales</strong></td><td>Gross Sales − Discounts − Returns (PL-003)</td><td style="text-align:right;font-weight:700;">${esc(fmt(p.netSales))}</td></tr>
-              <tr><td>Less: COGS (FIFO Assumed)</td><td>CM-07 cost basis; Available-restock returns reversed (PL-030)</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.cogs))}</td></tr>
-              <tr style="background:#F0FDF4;"><td><strong>Gross Profit</strong></td><td>Net Sales − COGS (PL-007)</td><td style="text-align:right;font-weight:700;color:#059669;">${esc(fmt(p.grossProfit))}</td></tr>
-              <tr><td>Less: Store Operating Expenses</td><td>CM-12 recognition once by expense date (PL-011)</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.storeExpenses))}</td></tr>
-              <tr><td>Less: Allocated HO Expenses</td><td>Not allocated — CJ-32 Open (PL-010)</td><td style="text-align:right;color:#64748B;">${esc(fmt(0))}</td></tr>
-              ${p.writeOffLoss > 0 ? `<tr><td>Write-off / Damage Cost [Provisional — CJ-21 Open]</td><td>CM-08 / CM-07 separately labelled (PL-024)</td><td style="text-align:right;color:#B45309;">${esc(fmt(p.writeOffLoss))}</td></tr>` : ''}
-              <tr style="background:#F8FAFC;"><td><strong>Operating Profit</strong></td><td>Gross Profit − Store Expenses (PL-009)</td><td style="text-align:right;font-weight:700;font-size:15px;">${esc(fmt(p.operatingProfit))}</td></tr>
+              <tr><td><strong>Gross Sales (Excl. Tax)</strong></td><td>Completed sales in the period</td><td style="text-align:right;">${esc(fmt(p.grossSales))}</td></tr>
+              <tr><td>Less: Discounts Applied</td><td>Discounts given on those sales</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.discounts))}</td></tr>
+              <tr><td>Less: Sales Returns</td><td>Completed returns (refunds are not a second sales cut)</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.returns))}</td></tr>
+              <tr style="background:#F8FAFC;"><td><strong>Net Sales</strong></td><td>Gross sales − discounts − returns</td><td style="text-align:right;font-weight:700;">${esc(fmt(p.netSales))}</td></tr>
+              <tr><td>Less: Cost of goods</td><td>Stock cost; returned goods reverse cost when restocked</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.cogs))}</td></tr>
+              <tr style="background:#F0FDF4;"><td><strong>Gross Profit</strong></td><td>Net sales − cost of goods</td><td style="text-align:right;font-weight:700;color:#059669;">${esc(fmt(p.grossProfit))}</td></tr>
+              <tr><td>Less: Store Operating Expenses</td><td>Store expenses by expense date</td><td style="text-align:right;color:#DC2626;">-${esc(fmt(p.storeExpenses))}</td></tr>
+              <tr><td>Less: Allocated HO Expenses</td><td>Not allocated in this demo</td><td style="text-align:right;color:#64748B;">${esc(fmt(0))}</td></tr>
+              ${p.writeOffLoss > 0 ? `<tr><td>Write-off / Damage Cost</td><td>Damaged or written-off stock cost</td><td style="text-align:right;color:#B45309;">${esc(fmt(p.writeOffLoss))}</td></tr>` : ''}
+              <tr style="background:#F8FAFC;"><td><strong>Operating Profit</strong></td><td>Gross profit − store expenses</td><td style="text-align:right;font-weight:700;font-size:15px;">${esc(fmt(p.operatingProfit))}</td></tr>
             </tbody>
           </table>
         </div>
@@ -250,7 +250,7 @@
 
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:10px 14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:12.5px;color:#92400E;">
-        <strong>Consolidated P&amp;L (CJ-32 Open):</strong> ${esc(c.hoAllocationNote)}. Warehouse is excluded from retail-store P&amp;L rows.
+        <strong>Company profit:</strong> ${esc(c.hoAllocationNote)}. Warehouse is excluded from retail-store profit rows.
       </div>
       <section class="card items-table-card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -274,7 +274,7 @@
                 </tr>
               `).join('')}
               <tr style="background:#FFFBEB;">
-                <td><strong>Head Office Expenses (Unallocated — CJ-32 Open)</strong></td>
+                <td><strong>Head Office expenses (not allocated)</strong></td>
                 <td style="text-align:right;">—</td>
                 <td style="text-align:right;">—</td>
                 <td style="text-align:right;">—</td>
@@ -343,7 +343,7 @@
 
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Store-wise Sales (PL-015..PL-018):</strong> Tax collected is shown for exclusion transparency only. ATV = Net Sales ÷ Invoice Count (Provisional).
+        <strong>Store-wise sales:</strong> Tax is shown separately. Average ticket = net sales ÷ invoice count.
       </div>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -380,7 +380,7 @@
     const rows = res.data;
     container.innerHTML = `
       <div style="margin-bottom:12px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>As-Of Snapshot (PL-019 / PL-031):</strong> Inventory value is strictly CM-07 cost basis (FIFO Assumed), never selling price. Distinct from period flow metrics.
+        <strong>As-of snapshot:</strong> Stock value uses cost, never selling price. This is separate from period sales figures.
       </div>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">

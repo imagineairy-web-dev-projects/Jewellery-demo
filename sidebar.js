@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-  injectCatalogueNavLink();
+  rebuildCanonicalSidebar();
   setupSidebarNavigation();
   syncSessionActorHeader();
   if (window.BOP && typeof window.BOP.subscribe === 'function') {
@@ -18,188 +18,222 @@ function syncSessionActorHeader() {
     const roleEl = prof.querySelector('.user-role');
     const avatarEl = prof.querySelector('.avatar');
     if (nameEl) nameEl.textContent = actor.name;
-    if (roleEl) roleEl.textContent = `${actor.roleName || actor.roleCode} (${actor.roleCode})`;
+    if (roleEl) roleEl.textContent = actor.roleName || actor.roleCode || '';
     if (avatarEl) avatarEl.textContent = actor.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
   });
 }
 
-function injectCatalogueNavLink() {
+function rebuildCanonicalSidebar() {
   const navUl = document.querySelector('.sidebar-nav > ul');
   if (!navUl) return;
-  if (!navUl.querySelector('a[href="products.html"]')) {
-    const li = document.createElement('li');
-    li.innerHTML = `
-      <a href="products.html" class="nav-item">
+
+  navUl.innerHTML = `
+    <li>
+      <a href="dashboard.html" class="nav-item" data-nav="dashboard">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+    </li>
+    <li>
+      <a href="products.html" class="nav-item" data-nav="products">
         <i data-lucide="gem"></i>
-        <span>Product Catalogue</span>
+        <span>Product catalogue</span>
       </a>
-    `;
-    const firstLi = navUl.querySelector('li');
-    if (firstLi && firstLi.nextSibling) {
-      navUl.insertBefore(li, firstLi.nextSibling);
-    } else {
-      navUl.appendChild(li);
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  // Wire Suppliers, Purchase, Sales History & CM-08 Stock Operations links across all pages
-  navUl.querySelectorAll('a.nav-item, a.submenu-item').forEach(a => {
-    const label = a.textContent.trim();
-    if (label === 'Dashboard') a.setAttribute('href', 'dashboard.html');
-    if (label === 'Settings') a.setAttribute('href', 'settings.html');
-    if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
-    if (label === 'Customers') a.setAttribute('href', 'customers.html');
-    if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
-    if (label === 'Sales History') a.setAttribute('href', 'sales_history.html');
-    if (label === 'Stock Transfer') a.setAttribute('href', 'stock_operations.html?tab=transfers');
-    if (label === 'Stock Count') a.setAttribute('href', 'stock_operations.html?tab=counts');
-    if (label === 'Damaged Stock') a.setAttribute('href', 'stock_operations.html?tab=damaged');
-  });
-
-  if (!navUl.querySelector('a[href="returns.html"]')) {
-    const shLink = navUl.querySelector('a[href="sales_history.html"]');
-    if (shLink && shLink.parentElement && shLink.parentElement.parentElement) {
-      const retLi = document.createElement('li');
-      retLi.innerHTML = '<a href="returns.html" class="submenu-item">Sales Returns</a>';
-      shLink.parentElement.parentElement.appendChild(retLi);
-    }
-  }
-
-  if (!navUl.querySelector('a[href="pricing.html"]')) {
-    const prLi = document.createElement('li');
-    prLi.innerHTML = `
-      <a href="pricing.html" class="nav-item">
+    </li>
+    <li>
+      <a href="#" class="nav-item" data-nav="inventory">
+        <i data-lucide="package"></i>
+        <span>Inventory</span>
+        <i data-lucide="chevron-down" class="chevron-icon"></i>
+      </a>
+      <ul class="submenu">
+        <li><a href="index.html" class="submenu-item" data-nav="receive">Receive goods</a></li>
+        <li><a href="inventory.html" class="submenu-item" data-nav="stock-overview">Stock overview</a></li>
+        <li><a href="grn_list.html" class="submenu-item" data-nav="receipt-history">Receipt history</a></li>
+        <li><a href="stock_operations.html?tab=transfers" class="submenu-item" data-nav="stock-transfer">Stock transfer</a></li>
+        <li><a href="stock_operations.html?tab=counts" class="submenu-item" data-nav="stock-count">Stock count</a></li>
+        <li><a href="stock_operations.html?tab=damaged" class="submenu-item" data-nav="damaged-stock">Damaged stock</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="barcode.html" class="nav-item" data-nav="barcode">
+        <i data-lucide="qr-code"></i>
+        <span>Barcode</span>
+      </a>
+    </li>
+    <li>
+      <a href="#" class="nav-item" data-nav="reports">
+        <i data-lucide="bar-chart-3"></i>
+        <span>Reports</span>
+        <i data-lucide="chevron-down" class="chevron-icon"></i>
+      </a>
+      <ul class="submenu">
+        <li><a href="dashboard.html?tab=reports" class="submenu-item" data-nav="ops-reports">Operational reports</a></li>
+        <li><a href="performance.html?tab=overview" class="submenu-item" data-nav="perf-overview">Multi-store overview</a></li>
+        <li><a href="performance.html?tab=store-pnl" class="submenu-item" data-nav="store-pnl">Store-wise profit</a></li>
+        <li><a href="performance.html?tab=consolidated-pnl" class="submenu-item" data-nav="consolidated-pnl">Company profit</a></li>
+        <li><a href="performance.html?tab=comparison" class="submenu-item" data-nav="store-comparison">Store comparison</a></li>
+        <li><a href="performance.html?tab=store-sales" class="submenu-item" data-nav="store-sales">Store-wise sales</a></li>
+        <li><a href="performance.html?tab=store-inventory" class="submenu-item" data-nav="store-inventory">Store-wise stock</a></li>
+        <li><a href="performance.html?tab=history" class="submenu-item" data-nav="store-history">Store history</a></li>
+      </ul>
+    </li>
+    <li class="separator"></li>
+    <li>
+      <a href="purchase_orders.html" class="nav-item" data-nav="purchase">
+        <i data-lucide="shopping-bag"></i>
+        <span>Purchase</span>
+      </a>
+    </li>
+    <li>
+      <a href="#" class="nav-item" data-nav="sales">
+        <i data-lucide="trending-up"></i>
+        <span>Sales</span>
+        <i data-lucide="chevron-down" class="chevron-icon"></i>
+      </a>
+      <ul class="submenu">
+        <li><a href="sale.html" class="submenu-item" data-nav="pos">Point of sale</a></li>
+        <li><a href="sales_history.html" class="submenu-item" data-nav="sales-register">Sales register</a></li>
+        <li><a href="returns.html" class="submenu-item" data-nav="sales-returns">Sales returns</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="customers.html" class="nav-item" data-nav="customers">
+        <i data-lucide="users"></i>
+        <span>Customers</span>
+      </a>
+    </li>
+    <li>
+      <a href="pricing.html" class="nav-item" data-nav="pricing">
         <i data-lucide="tag"></i>
-        <span>Pricing &amp; Discounts</span>
+        <span>Pricing &amp; discounts</span>
       </a>
-    `;
-    const custLink = navUl.querySelector('a[href="customers.html"]');
-    if (custLink && custLink.parentElement) {
-      custLink.parentElement.insertAdjacentElement('afterend', prLi);
-    } else {
-      navUl.appendChild(prLi);
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  if (!navUl.querySelector('a[href="locations.html"]')) {
-    const locLi = document.createElement('li');
-    locLi.innerHTML = `
-      <a href="locations.html" class="nav-item">
-        <i data-lucide="building-2"></i>
-        <span>Organisation &amp; Locations</span>
+    </li>
+    <li>
+      <a href="suppliers.html" class="nav-item" data-nav="suppliers">
+        <i data-lucide="truck"></i>
+        <span>Suppliers</span>
       </a>
-    `;
-    const settingsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => a.textContent.trim() === 'Settings');
-    if (settingsLink && settingsLink.parentElement) {
-      navUl.insertBefore(locLi, settingsLink.parentElement);
-    } else {
-      navUl.appendChild(locLi);
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  // Ensure Accounts is a consistent dropdown across all pages
-  const accountsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => {
-    const sp = a.querySelector('span');
-    return sp && sp.textContent.trim() === 'Accounts';
-  });
-  if (accountsLink && accountsLink.parentElement && !accountsLink.parentElement.querySelector('.submenu')) {
-    if (!accountsLink.querySelector('.chevron-icon')) {
-      const chev = document.createElement('i');
-      chev.setAttribute('data-lucide', 'chevron-down');
-      chev.className = 'chevron-icon';
-      accountsLink.appendChild(chev);
-    }
-    const sub = document.createElement('ul');
-    sub.className = 'submenu';
-    sub.innerHTML = `
-      <li><a href="payments.html?tab=overview" class="submenu-item">Financial Overview</a></li>
-      <li><a href="payments.html?tab=payments" class="submenu-item">Payment Register</a></li>
-      <li><a href="payments.html?tab=receivables" class="submenu-item">Customer Receivables</a></li>
-      <li><a href="payments.html?tab=payables" class="submenu-item">Supplier Payables</a></li>
-      <li><a href="payments.html?tab=expenses" class="submenu-item">Expense Register</a></li>
-      <li><a href="payments.html?tab=refunds" class="submenu-item">Refund Register</a></li>
-      <li><a href="payments.html?tab=cash" class="submenu-item">Store Cash Summary</a></li>
-    `;
-    accountsLink.parentElement.appendChild(sub);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  // Ensure Reports (Performance & P&L) is a consistent dropdown across all pages
-  const reportsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => {
-    const sp = a.querySelector('span');
-    return sp && sp.textContent.trim() === 'Reports';
-  });
-  if (reportsLink && reportsLink.parentElement && !reportsLink.parentElement.querySelector('.submenu')) {
-    if (!reportsLink.querySelector('.chevron-icon')) {
-      const chev = document.createElement('i');
-      chev.setAttribute('data-lucide', 'chevron-down');
-      chev.className = 'chevron-icon';
-      reportsLink.appendChild(chev);
-    }
-    const rSub = document.createElement('ul');
-    rSub.className = 'submenu';
-    rSub.innerHTML = `
-      <li><a href="dashboard.html?tab=reports" class="submenu-item">Operational Reports (M15)</a></li>
-      <li><a href="performance.html?tab=overview" class="submenu-item">Multi-Store Overview</a></li>
-      <li><a href="performance.html?tab=store-pnl" class="submenu-item">Store-wise P&amp;L</a></li>
-      <li><a href="performance.html?tab=consolidated-pnl" class="submenu-item">Consolidated P&amp;L</a></li>
-      <li><a href="performance.html?tab=comparison" class="submenu-item">Store Comparison</a></li>
-      <li><a href="performance.html?tab=store-sales" class="submenu-item">Store-wise Sales</a></li>
-      <li><a href="performance.html?tab=store-inventory" class="submenu-item">Store-wise Inventory</a></li>
-      <li><a href="performance.html?tab=history" class="submenu-item">Store Tx History</a></li>
-    `;
-    reportsLink.parentElement.appendChild(rSub);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  if (!navUl.querySelector('a[href="notifications.html"]')) {
-    const notifLi = document.createElement('li');
-    notifLi.innerHTML = `
-      <a href="notifications.html" class="nav-item">
+    </li>
+    <li>
+      <a href="#" class="nav-item" data-nav="accounts">
+        <i data-lucide="wallet"></i>
+        <span>Accounts &amp; cash</span>
+        <i data-lucide="chevron-down" class="chevron-icon"></i>
+      </a>
+      <ul class="submenu">
+        <li><a href="payments.html?tab=overview" class="submenu-item" data-nav="fin-overview">Financial overview</a></li>
+        <li><a href="payments.html?tab=payments" class="submenu-item" data-nav="payment-register">Payment register</a></li>
+        <li><a href="payments.html?tab=receivables" class="submenu-item" data-nav="receivables">Customer receivables</a></li>
+        <li><a href="payments.html?tab=payables" class="submenu-item" data-nav="payables">Supplier payables</a></li>
+        <li><a href="payments.html?tab=expenses" class="submenu-item" data-nav="expenses">Expense register</a></li>
+        <li><a href="payments.html?tab=refunds" class="submenu-item" data-nav="refunds">Refund register</a></li>
+        <li><a href="payments.html?tab=cash" class="submenu-item" data-nav="cash">Store cash summary</a></li>
+      </ul>
+    </li>
+    <li>
+      <a href="notifications.html" class="nav-item" data-nav="notifications">
         <i data-lucide="bell"></i>
         <span>Notifications</span>
       </a>
-    `;
-    const settingsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => a.textContent.trim() === 'Settings');
-    if (settingsLink && settingsLink.parentElement) {
-      navUl.insertBefore(notifLi, settingsLink.parentElement);
-    } else {
-      navUl.appendChild(notifLi);
-    }
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
+    </li>
+    <li>
+      <a href="locations.html" class="nav-item" data-nav="locations">
+        <i data-lucide="building-2"></i>
+        <span>Organisation &amp; locations</span>
+      </a>
+    </li>
+    <li>
+      <a href="settings.html" class="nav-item" data-nav="settings">
+        <i data-lucide="settings"></i>
+        <span>Settings</span>
+      </a>
+    </li>
+  `;
 
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  markActiveNav(navUl);
+}
+
+function markActiveNav(navUl) {
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html' || currentFile === 'dashboard.html' || currentFile === 'notifications.html' || currentFile === 'settings.html') {
-    navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
-      el.classList.remove('active-group', 'active-parent', 'active');
-    });
-    if (currentFile === 'payments.html' && accountsLink) {
-      accountsLink.classList.add('active-parent');
-      accountsLink.parentElement.classList.add('active-group');
-      const tabParam = new URLSearchParams(window.location.search).get('tab') || 'overview';
-      const subItem = accountsLink.parentElement.querySelector(`a[href="payments.html?tab=${tabParam}"]`);
-      if (subItem) subItem.classList.add('active');
-    } else if (currentFile === 'performance.html' && reportsLink) {
-      reportsLink.classList.add('active-parent');
-      reportsLink.parentElement.classList.add('active-group');
-      const tabParam = new URLSearchParams(window.location.search).get('tab') || 'overview';
-      const subItem = reportsLink.parentElement.querySelector(`a[href="performance.html?tab=${tabParam}"]`);
-      if (subItem) subItem.classList.add('active');
-    } else {
-      const activeLink = navUl.querySelector(`a[href="${currentFile}"]`);
-      if (activeLink) activeLink.classList.add('active-parent');
+  const tabParam = new URLSearchParams(window.location.search).get('tab') || '';
+
+  navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
+    el.classList.remove('active-group', 'active-parent', 'active');
+  });
+
+  const expandParent = (link) => {
+    if (!link) return;
+    link.classList.add('active');
+    const parentLi = link.closest('.sidebar-nav > ul > li');
+    if (parentLi) {
+      parentLi.classList.add('active-group');
+      const parentNav = parentLi.querySelector(':scope > .nav-item');
+      if (parentNav) parentNav.classList.add('active-parent');
     }
+  };
+
+  if (currentFile === 'index.html') {
+    expandParent(navUl.querySelector('[data-nav="receive"]'));
+  } else if (currentFile === 'inventory.html') {
+    expandParent(navUl.querySelector('[data-nav="stock-overview"]'));
+  } else if (currentFile === 'grn_list.html') {
+    expandParent(navUl.querySelector('[data-nav="receipt-history"]'));
+  } else if (currentFile === 'stock_operations.html') {
+    const key = tabParam === 'counts' ? 'stock-count' : (tabParam === 'damaged' ? 'damaged-stock' : 'stock-transfer');
+    expandParent(navUl.querySelector(`[data-nav="${key}"]`));
+  } else if (currentFile === 'barcode.html') {
+    const link = navUl.querySelector('[data-nav="barcode"]');
+    if (link) link.classList.add('active-parent');
+  } else if (currentFile === 'sale.html') {
+    expandParent(navUl.querySelector('[data-nav="pos"]'));
+  } else if (currentFile === 'sales_history.html') {
+    expandParent(navUl.querySelector('[data-nav="sales-register"]'));
+  } else if (currentFile === 'returns.html') {
+    expandParent(navUl.querySelector('[data-nav="sales-returns"]'));
+  } else if (currentFile === 'purchase_orders.html') {
+    const link = navUl.querySelector('[data-nav="purchase"]');
+    if (link) link.classList.add('active-parent');
+  } else if (currentFile === 'payments.html') {
+    const map = {
+      overview: 'fin-overview',
+      payments: 'payment-register',
+      receivables: 'receivables',
+      payables: 'payables',
+      expenses: 'expenses',
+      refunds: 'refunds',
+      cash: 'cash'
+    };
+    expandParent(navUl.querySelector(`[data-nav="${map[tabParam] || 'fin-overview'}"]`));
+  } else if (currentFile === 'performance.html') {
+    const map = {
+      overview: 'perf-overview',
+      'store-pnl': 'store-pnl',
+      'consolidated-pnl': 'consolidated-pnl',
+      comparison: 'store-comparison',
+      'store-sales': 'store-sales',
+      'store-inventory': 'store-inventory',
+      history: 'store-history'
+    };
+    expandParent(navUl.querySelector(`[data-nav="${map[tabParam] || 'perf-overview'}"]`));
+  } else if (currentFile === 'dashboard.html') {
+    if (tabParam === 'reports') {
+      expandParent(navUl.querySelector('[data-nav="ops-reports"]'));
+    } else {
+      const link = navUl.querySelector('[data-nav="dashboard"]');
+      if (link) link.classList.add('active-parent');
+    }
+  } else {
+    const direct = navUl.querySelector(`a.nav-item[href="${currentFile}"]`);
+    if (direct) direct.classList.add('active-parent');
   }
 }
 
 function setupSidebarNavigation() {
   const menuToggleBtn = document.querySelector('.menu-toggle-btn');
   const sidebar = document.querySelector('.sidebar');
-  
+
   if (menuToggleBtn && sidebar) {
     menuToggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -208,15 +242,15 @@ function setupSidebarNavigation() {
   }
 
   const navItems = document.querySelectorAll('.sidebar-nav > ul > li > .nav-item');
-  
+
   navItems.forEach(item => {
     item.addEventListener('click', (e) => {
       const parentLi = item.parentElement;
       const submenu = parentLi.querySelector('.submenu');
-      
+
       if (submenu) {
         e.preventDefault();
-        
+
         if (parentLi.classList.contains('active-group')) {
           parentLi.classList.remove('active-group');
           item.classList.remove('active-parent');
@@ -224,21 +258,19 @@ function setupSidebarNavigation() {
           document.querySelectorAll('.sidebar-nav > ul > li').forEach(li => {
             li.classList.remove('active-group');
             const navL = li.querySelector('.nav-item');
-            if(navL) navL.classList.remove('active-parent');
+            if (navL) navL.classList.remove('active-parent');
           });
           parentLi.classList.add('active-group');
           item.classList.add('active-parent');
         }
       } else {
-        // If it's a top-level link without a submenu, remove active state from others
         document.querySelectorAll('.sidebar-nav > ul > li').forEach(li => {
           li.classList.remove('active-group');
           const navL = li.querySelector('.nav-item');
-          if(navL) navL.classList.remove('active-parent');
+          if (navL) navL.classList.remove('active-parent');
         });
         item.classList.add('active-parent');
-        
-        // Close sidebar on mobile when navigating
+
         if (window.innerWidth <= 768 && sidebar) {
           sidebar.classList.remove('open');
         }
@@ -246,7 +278,6 @@ function setupSidebarNavigation() {
     });
   });
 
-  // Handle submenu item clicks to close sidebar on mobile
   const subMenuItems = document.querySelectorAll('.submenu-item');
   subMenuItems.forEach(item => {
     item.addEventListener('click', () => {
@@ -256,7 +287,6 @@ function setupSidebarNavigation() {
     });
   });
 
-  // Close sidebar on click outside on mobile
   document.addEventListener('click', (e) => {
     if (window.innerWidth <= 768 && sidebar && sidebar.classList.contains('open')) {
       if (!sidebar.contains(e.target) && (!menuToggleBtn || !menuToggleBtn.contains(e.target))) {

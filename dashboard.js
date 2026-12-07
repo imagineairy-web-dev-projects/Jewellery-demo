@@ -88,11 +88,11 @@
       banner.style.color = '#1E40AF';
       banner.style.border = '1px solid #BFDBFE';
       const notes = {
-        'BR-02': 'Org Admin (BR-02): View & Maintain Definitions (G) within standard catalogue; no default Export.',
-        'BR-04': `Store Manager (BR-04): Scoped to assigned store (${getAssignedStoreId(actor)}) across Store Dashboard and reports.`,
-        'BR-05': 'Inventory Executive (BR-05): Limited to Inventory & Stock Movement reports (§10.1).',
-        'BR-06': 'Procurement (BR-06): Limited to Purchase & GRN reports (§10.1).',
-        'BR-07': 'Sales Executive (BR-07): View-only Sales / Product / Category reports for assigned store; no Export.'
+        'BR-02': 'Org Admin: can maintain report definitions; export not enabled by default.',
+        'BR-04': `Store Manager: limited to assigned store (${getAssignedStoreId(actor)}).`,
+        'BR-05': 'Inventory Executive: inventory and stock movement reports only.',
+        'BR-06': 'Procurement: purchase and receipt reports only.',
+        'BR-07': 'Sales Executive: view-only sales reports for assigned store; no export.'
       };
       banner.textContent = notes[actor.roleCode];
     } else {
@@ -157,7 +157,7 @@
 
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Organisation Dashboard (Blueprint M1):</strong> Net Sales, GP, and OP are consumed from <strong>CM-13</strong>. Inventory value is <strong>CM-07</strong> cost basis (FIFO Assumed). Cash-flow is <strong>CM-12</strong> display only.
+        <strong>Organisation Dashboard (Blueprint M1):</strong> Net sales, gross profit, and operating profit come from store performance. Inventory value is <strong>CM-07</strong> cost basis (FIFO Assumed). Cash-flow is <strong>CM-12</strong> display only.
       </div>
       <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px;">
         <div class="kpi-card"><div class="kpi-info"><span class="kpi-label">Net Sales (CM-13)</span><span class="kpi-value">${esc(fmt(t.netSales))}</span></div><div class="kpi-icon-container blue"><i data-lucide="trending-up"></i></div></div>
@@ -170,8 +170,8 @@
 
       <section class="card items-table-card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Store Performance Summary (Consumed from CM-13 — Retail Stores Only)</h3>
-          <a href="performance.html?tab=consolidated-pnl" class="btn btn-outline btn-sm">Open CM-13 Consolidated P&amp;L</a>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Store performance summary (retail stores only)</h3>
+          <a href="performance.html?tab=consolidated-pnl" class="btn btn-outline btn-sm">Open company profit</a>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
@@ -193,7 +193,7 @@
 
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Recent Completed Transactions (CM-10 Sales &amp; Returns — RI-033)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Recent sales &amp; returns</h3>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
@@ -228,7 +228,7 @@
 
     container.innerHTML = `
       <div style="margin-bottom:14px;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#475569;">
-        <strong>Store Dashboard (${esc(d.locationName)}):</strong> Scoped operational summary. Profitability tiles consume <strong>CM-13</strong>.
+        <strong>Store Dashboard (${esc(d.locationName)}):</strong> Scoped operational summary. Profit figures come from store performance.
       </div>
       <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:18px;">
         ${d.profitability ? `
@@ -241,7 +241,7 @@
       </div>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Recent Store Sales (CM-10)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Recent store sales</h3>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
@@ -271,8 +271,8 @@
       if (!res.ok) return renderBlocked(container, res.error);
       container.innerHTML = `
         <div style="margin-bottom:12px;padding:10px 14px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;font-size:12.5px;color:#1E40AF;display:flex;justify-content:space-between;align-items:center;">
-          <span><strong>CM-13 Store Comparison Shell (RI-027):</strong> Consuming CM-13 directly with zero formula fork.</span>
-          <a href="performance.html?tab=comparison" class="btn btn-primary btn-sm">Open in CM-13</a>
+          <span><strong>Store comparison:</strong> Uses the same profit figures as Store performance.</span>
+          <a href="performance.html?tab=comparison" class="btn btn-primary btn-sm">Open comparison</a>
         </div>
         <section class="card items-table-card">
           <div class="table-scroll-container">
@@ -296,8 +296,8 @@
       const t = res.data.totals;
       container.innerHTML = `
         <div style="margin-bottom:12px;padding:10px 14px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;font-size:12.5px;color:#1E40AF;display:flex;justify-content:space-between;align-items:center;">
-          <span><strong>CM-13 Profitability Shell (RI-032):</strong> Presenting CM-13 Consolidated P&amp;L unchanged. HO expenses separate (CJ-32 Open).</span>
-          <a href="performance.html?tab=consolidated-pnl" class="btn btn-primary btn-sm">Open in CM-13</a>
+          <span><strong>Profitability:</strong> Shows company profit as calculated. Head Office expenses are listed separately).</span>
+          <a href="performance.html?tab=consolidated-pnl" class="btn btn-primary btn-sm">Open comparison</a>
         </div>
         <section class="card items-table-card">
           <div class="table-scroll-container">
@@ -337,7 +337,7 @@
       head = '<tr><th>SKU</th><th>Product Name</th><th>Category</th><th style="text-align:right;">Qty Sold</th><th style="text-align:right;">Gross Sales (Excl. Tax)</th></tr>';
       body = rows.map(r => `<tr><td><strong>${esc(r.sku)}</strong></td><td>${esc(r.productName)}</td><td>${esc(r.category)}</td><td style="text-align:right;">${r.qtySold}</td><td style="text-align:right;font-weight:600;">${esc(fmt(r.grossSales))}</td></tr>`).join('');
     } else if (selectedReportType === 'CATEGORY') {
-      head = '<tr><th>Category (CJ-07 Open)</th><th style="text-align:right;">SKUs Sold</th><th style="text-align:right;">Total Qty Sold</th><th style="text-align:right;">Gross Sales (Excl. Tax)</th></tr>';
+      head = '<tr><th>Category</th><th style="text-align:right;">SKUs Sold</th><th style="text-align:right;">Total Qty Sold</th><th style="text-align:right;">Gross Sales (Excl. Tax)</th></tr>';
       body = rows.map(r => `<tr><td><strong>${esc(r.category)}</strong></td><td style="text-align:right;">${r.skuCount}</td><td style="text-align:right;">${r.qtySold}</td><td style="text-align:right;font-weight:600;">${esc(fmt(r.grossSales))}</td></tr>`).join('');
     } else if (selectedReportType === 'EXPENSE') {
       head = '<tr><th>Date</th><th>Expense #</th><th>Attribution</th><th>Category</th><th>Payment Status</th><th style="text-align:right;">Amount</th><th>Drill</th></tr>';
@@ -365,7 +365,7 @@
     if (selectedReportType === 'COMPARISON_SHELL' || selectedReportType === 'PROFITABILITY_SHELL') {
       const pRes = BOP.transactions.exportPerformanceReport(opts);
       if (!pRes.ok) return BOP.ui.showToast(pRes.error, 'error');
-      BOP.ui.showToast('Exported CM-13 Profitability report', 'success');
+      BOP.ui.showToast('Exported profitability report', 'success');
       return;
     }
     const res = BOP.transactions.exportOperationalReport(selectedReportType, opts);
@@ -424,7 +424,7 @@
       const actor = getActiveActor();
       const res = BOP.transactions.publishOrgDashboard({ actorRoleId: actor ? actor.roleCode : 'BR-01' });
       if (!res.ok) return BOP.ui.showToast(res.error, 'error');
-      BOP.ui.showToast('Standard Organisation Dashboard published (BR-01).', 'success');
+      BOP.ui.showToast('Organisation dashboard published.', 'success');
     });
   });
 })();
