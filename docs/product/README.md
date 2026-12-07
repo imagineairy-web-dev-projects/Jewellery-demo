@@ -44,6 +44,8 @@ docs/product/
 | CM-11 Pricing & Discounts | [cj/specs/CJ-SPEC-CM-11-PRICING-AND-DISCOUNTS.md](./cj/specs/CJ-SPEC-CM-11-PRICING-AND-DISCOUNTS.md) *(Product Owner Approved)* |
 | CM-12 Operational Finance | [cj/specs/CJ-SPEC-CM-12-OPERATIONAL-FINANCE.md](./cj/specs/CJ-SPEC-CM-12-OPERATIONAL-FINANCE.md) *(Product Owner Approved)* |
 | CM-13 Store Performance & P&L | [cj/specs/CJ-SPEC-CM-13-STORE-PERFORMANCE-AND-PL.md](./cj/specs/CJ-SPEC-CM-13-STORE-PERFORMANCE-AND-PL.md) *(Product Owner Approved)* |
+| CM-14 Reporting & Insights | [cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md](./cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md) *(Product Owner Approved)* |
+| CM-15 Notifications & Alerts | [cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md](./cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md) *(Product Owner Approved)* |
 
 ### Cross-module analysis
 

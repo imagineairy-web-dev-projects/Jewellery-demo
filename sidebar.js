@@ -26,6 +26,7 @@ function injectCatalogueNavLink() {
   // Wire Suppliers, Purchase, Sales History & CM-08 Stock Operations links across all pages
   navUl.querySelectorAll('a.nav-item, a.submenu-item').forEach(a => {
     const label = a.textContent.trim();
+    if (label === 'Dashboard') a.setAttribute('href', 'dashboard.html');
     if (label === 'Suppliers') a.setAttribute('href', 'suppliers.html');
     if (label === 'Customers') a.setAttribute('href', 'customers.html');
     if (label === 'Purchase') a.setAttribute('href', 'purchase_orders.html');
@@ -120,6 +121,7 @@ function injectCatalogueNavLink() {
     const rSub = document.createElement('ul');
     rSub.className = 'submenu';
     rSub.innerHTML = `
+      <li><a href="dashboard.html?tab=reports" class="submenu-item">Operational Reports (M15)</a></li>
       <li><a href="performance.html?tab=overview" class="submenu-item">Multi-Store Overview</a></li>
       <li><a href="performance.html?tab=store-pnl" class="submenu-item">Store-wise P&amp;L</a></li>
       <li><a href="performance.html?tab=consolidated-pnl" class="submenu-item">Consolidated P&amp;L</a></li>
@@ -133,7 +135,7 @@ function injectCatalogueNavLink() {
   }
 
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html' || currentFile === 'dashboard.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });

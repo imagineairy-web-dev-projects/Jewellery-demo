@@ -5488,6 +5488,493 @@
     return fail('CM-13 is a read-only performance & P&L model and cannot create, edit, or post source sales, stock, expenses, or payments (PL-022 / PLV-007).');
   }
 
+  // =========================================================================
+  // CM-14 — REPORTING & INSIGHTS
+  // =========================================================================
+
+  function assertReportingPermission(actorRoleId, surface, options) {
+    if (!actorRoleId) return ok(true);
+    const opts = options || {};
+    const s = surface || 'ORG_DASHBOARD';
+
+    if (['BR-01', 'BR-03', 'BR-08', 'BR-09'].indexOf(actorRoleId) !== -1) {
+      if (s === 'PUBLISH_DASHBOARD' && actorRoleId !== 'BR-01') {
+        return fail('Only Organisation Owner (BR-01) may publish organisation dashboards (CJ-C3).');
+      }
+      if (s === 'MAINTAIN_DEFS') {
+        return fail('Only Org Admin (BR-02) maintains report/dashboard definitions (CJ-C3).');
+      }
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-02') {
+      if (s === 'EXPORT') {
+        return fail('Org Admin (BR-02) does not hold default Export (P) on CM-14 (CJ-C3).');
+      }
+      if (s === 'PUBLISH_DASHBOARD') {
+        return fail('Only Organisation Owner (BR-01) may publish organisation dashboards (CJ-C3).');
+      }
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-04') {
+      if (s === 'ORG_DASHBOARD' || s === 'PUBLISH_DASHBOARD' || s === 'MAINTAIN_DEFS') {
+        return fail('Store Manager (BR-04) is scoped to assigned store(s) and cannot access Organisation Dashboard (RI-015 / RIV-002).');
+      }
+      if (opts.locationId && opts.assignedStoreId && opts.locationId !== opts.assignedStoreId) {
+        return fail('Store Manager (BR-04) cannot access store ' + opts.locationId + ' outside assigned scope (RIV-002).');
+      }
+      return ok(true);
+    }
+    if (actorRoleId === 'BR-05') {
+      if (['INVENTORY', 'MOVEMENT', 'STORE_DASHBOARD', 'EXPORT'].indexOf(s) !== -1) {
+        if (s === 'EXPORT' && opts.reportType && ['INVENTORY', 'MOVEMENT'].indexOf(opts.reportType) === -1) {
+          return fail('Inventory Executive (BR-05) export is limited to Inventory/Movement reports (RIV-006).');
+        }
+        return ok(true);
+      }
+      return fail('Inventory Executive (BR-05) is limited to Inventory and Stock Movement reports in CM-14 (§10.1).');
+    }
+    if (actorRoleId === 'BR-06') {
+      if (['PURCHASE', 'EXPORT'].indexOf(s) !== -1) {
+        if (s === 'EXPORT' && opts.reportType && opts.reportType !== 'PURCHASE') {
+          return fail('Procurement (BR-06) export is limited to Purchase reports (RIV-006).');
+        }
+        return ok(true);
+      }
+      return fail('Procurement (BR-06) is limited to Purchase / pending PO-GRN reports in CM-14 (§10.1).');
+    }
+    if (actorRoleId === 'BR-07') {
+      if (['SALES', 'PRODUCT', 'CATEGORY', 'STORE_DASHBOARD'].indexOf(s) !== -1) {
+        if (opts.locationId && opts.assignedStoreId && opts.locationId !== opts.assignedStoreId) {
+          return fail('Sales Executive (BR-07) is scoped to assigned store only (RI-015).');
+        }
+        return ok(true);
+      }
+      if (s === 'EXPORT') {
+        return fail('Sales Executive (BR-07) does not have Export (P) permission on CM-14 (§10.1 / RIV-006).');
+      }
+      return fail('Sales Executive (BR-07) is limited to Store Sales / Product / Category views in CM-14 (§10.1).');
+    }
+    return fail('Role ' + actorRoleId + ' is not recognised for CM-14.');
+  }
+
+  function inReportDateRange(dateStr, fromDate, toDate) {
+    if (!dateStr) return false;
+    const d = String(dateStr).slice(0, 10);
+    if (fromDate && d < String(fromDate).slice(0, 10)) return false;
+    if (toDate && d > String(toDate).slice(0, 10)) return false;
+    return true;
+  }
+
+  /**
+   * CM-14 (§11.1): Assemble Organisation Dashboard from shared data + CM-13 profitability.
+   */
+  function assembleOrganisationDashboard(options) {
+    const opts = options || {};
+    const perm = assertReportingPermission(opts.actorRoleId, 'ORG_DASHBOARD');
+    if (!perm.ok) return perm;
+
+    const consRes = assembleConsolidatedPnL({
+      fromDate: opts.fromDate,
+      toDate: opts.toDate,
+      actorRoleId: opts.actorRoleId
+    });
+    if (!consRes.ok) return consRes;
+
+    const state = BOP.getState();
+    const activeStores = (state.locations || []).filter(function (l) { return l.type === 'Store' && l.status === 'Active'; });
+    const invVal = BOP.calculations.calculateInventoryValuation(state, {});
+    const stockSum = BOP.calculations.getStockSummary(state, {});
+    const pendingPOs = (state.purchaseOrders || []).filter(function (p) { return p.status === 'Draft' || p.status === 'Pending Approval' || p.status === 'Open' || p.status === 'Partial'; }).length;
+    const pendingGRNs = (state.grns || []).filter(function (g) { return g.status === 'Draft'; }).length;
+    const inTransitTransfers = (state.stockTransfers || []).filter(function (t) { return t.status === 'In Transit'; }).length;
+    const lowStockThresh = Number((state.config && state.config.lowStockDefaultThreshold) || 5);
+    const lowStockCount = (state.inventory || []).filter(function (i) { return Number(i.available || 0) <= lowStockThresh; }).length;
+    const cashFlow = BOP.calculations.calculateOpsCashFlow(state, { fromDate: opts.fromDate, toDate: opts.toDate });
+
+    // RI-033: Labelled recent transactions (at least completed CM-10 sales & returns)
+    const recentTx = [];
+    (state.sales || []).forEach(function (s) {
+      if (s.status === 'Completed') {
+        recentTx.push({
+          date: s.completedAt ? String(s.completedAt).slice(0, 10) : s.date,
+          module: 'CM-10',
+          type: 'Sale',
+          reference: s.invoiceNumber,
+          locationName: s.locationName || s.locationId,
+          amount: BOP.calculations.round2(Number(s.grossSales || 0) - Number(s.discountAmount || 0)),
+          href: 'sales_history.html'
+        });
+      }
+    });
+    (state.salesReturns || []).forEach(function (r) {
+      if (!r.status || r.status === 'Completed') {
+        recentTx.push({
+          date: r.completedAt ? String(r.completedAt).slice(0, 10) : r.date,
+          module: 'CM-10',
+          type: 'Sales Return',
+          reference: r.returnNumber,
+          locationName: r.locationName || r.locationId,
+          amount: -BOP.calculations.round2(r.netReturnAmount || 0),
+          href: 'returns.html'
+        });
+      }
+    });
+    recentTx.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+
+    return ok({
+      activeStoreCount: activeStores.length,
+      profitability: consRes.data, // Consumed directly from CM-13 (RI-003)
+      inventoryQty: stockSum.totalOnHand,
+      inventoryValueCostBasis: invVal.totalValue, // CM-07 cost basis (RI-007)
+      pendingPOs: pendingPOs,
+      pendingGRNs: pendingGRNs,
+      inTransitTransfers: inTransitTransfers,
+      lowStockCount: lowStockCount,
+      opsCashFlow: cashFlow, // CM-12 display only (RI-009)
+      recentTransactions: recentTx.slice(0, 10)
+    });
+  }
+
+  /**
+   * CM-14 (WF-CM14-02): Assemble Store-scoped Dashboard.
+   */
+  function assembleStoreDashboard(locationId, options) {
+    const opts = options || {};
+    const perm = assertReportingPermission(opts.actorRoleId, 'STORE_DASHBOARD', {
+      locationId: locationId,
+      assignedStoreId: opts.assignedStoreId
+    });
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const loc = (state.locations || []).find(function (l) { return l.id === locationId; });
+    if (!loc) return fail('Location not found: ' + locationId + ' (RIV-002).');
+
+    let pnl = null;
+    if (loc.type === 'Store' && ['BR-05', 'BR-07'].indexOf(opts.actorRoleId) === -1) {
+      const pnlRes = assembleStorePnL(locationId, {
+        fromDate: opts.fromDate,
+        toDate: opts.toDate,
+        actorRoleId: opts.actorRoleId,
+        assignedStoreId: opts.assignedStoreId
+      });
+      if (pnlRes.ok) pnl = pnlRes.data;
+    }
+
+    const stockSum = BOP.calculations.getStockSummary(state, { locationId: locationId });
+    const invVal = BOP.calculations.calculateInventoryValuation(state, { locationId: locationId });
+    const pendingGRNs = (state.grns || []).filter(function (g) { return g.locationId === locationId && g.status === 'Draft'; }).length;
+    const inTransitIn = (state.stockTransfers || []).filter(function (t) { return t.toLocationId === locationId && t.status === 'In Transit'; }).length;
+
+    const recentTx = [];
+    (state.sales || []).forEach(function (s) {
+      if (s.status === 'Completed' && s.locationId === locationId) {
+        recentTx.push({
+          date: s.completedAt ? String(s.completedAt).slice(0, 10) : s.date,
+          module: 'CM-10',
+          type: 'Sale',
+          reference: s.invoiceNumber,
+          amount: BOP.calculations.round2(Number(s.grossSales || 0) - Number(s.discountAmount || 0)),
+          href: 'sales_history.html'
+        });
+      }
+    });
+    recentTx.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+
+    return ok({
+      locationId: loc.id,
+      locationName: loc.name,
+      locationType: loc.type,
+      profitability: pnl,
+      inventoryQty: stockSum.totalOnHand,
+      inventoryValueCostBasis: invVal.totalValue,
+      pendingGRNs: pendingGRNs,
+      inTransitIn: inTransitIn,
+      recentTransactions: recentTx.slice(0, 10)
+    });
+  }
+
+  /**
+   * CM-14 (§11.2): Assemble Cross-Module Operational Report.
+   */
+  function assembleOperationalReport(reportType, options) {
+    const opts = options || {};
+    const type = String(reportType || 'SALES').toUpperCase();
+    if (opts.fromDate && opts.toDate && String(opts.fromDate) > String(opts.toDate)) {
+      return fail('Period fromDate cannot be after toDate (RIV-001).');
+    }
+
+    const perm = assertReportingPermission(opts.actorRoleId, type, {
+      locationId: opts.locationId,
+      assignedStoreId: opts.assignedStoreId
+    });
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const locFilter = (opts.actorRoleId === 'BR-04' || opts.actorRoleId === 'BR-07')
+      ? (opts.assignedStoreId || opts.locationId)
+      : opts.locationId;
+
+    if (type === 'SALES') {
+      const rows = [];
+      (state.sales || []).forEach(function (s) {
+        const dt = s.completedAt ? String(s.completedAt).slice(0, 10) : s.date;
+        if (s.status !== 'Completed') return;
+        if (locFilter && s.locationId !== locFilter) return;
+        if (!inReportDateRange(dt, opts.fromDate, opts.toDate)) return;
+        rows.push({
+          date: dt,
+          type: 'Completed Sale',
+          reference: s.invoiceNumber,
+          locationId: s.locationId,
+          locationName: s.locationName || getLocationName(state, s.locationId),
+          customerName: s.customerName || 'Walk-in',
+          grossAmount: Number(s.grossSales || 0),
+          discountAmount: Number(s.discountAmount || 0),
+          returnAmount: 0,
+          taxExcluded: Number(s.taxAmount || 0),
+          href: 'sales_history.html'
+        });
+      });
+      (state.salesReturns || []).forEach(function (r) {
+        const dt = r.completedAt ? String(r.completedAt).slice(0, 10) : r.date;
+        if (r.status && r.status !== 'Completed') return;
+        if (locFilter && r.locationId !== locFilter) return;
+        if (!inReportDateRange(dt, opts.fromDate, opts.toDate)) return;
+        rows.push({
+          date: dt,
+          type: 'Sales Return (' + (r.restockStatus || 'Hold') + ')',
+          reference: r.returnNumber,
+          locationId: r.locationId,
+          locationName: r.locationName || getLocationName(state, r.locationId),
+          customerName: r.customerName || 'Walk-in',
+          grossAmount: 0,
+          discountAmount: 0,
+          returnAmount: Number(r.netReturnAmount || 0),
+          taxExcluded: Number(r.taxRefundAmount || 0),
+          href: 'returns.html'
+        });
+      });
+      rows.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+      return ok({ reportType: 'SALES', rows: rows });
+    }
+
+    if (type === 'INVENTORY') {
+      const lowThresh = Number((state.config && state.config.lowStockDefaultThreshold) || 5);
+      const rows = [];
+      (state.inventory || []).forEach(function (inv) {
+        if (locFilter && inv.locationId !== locFilter) return;
+        const prod = (state.products || []).find(function (p) { return p.sku === inv.sku; });
+        if (opts.category && (!prod || prod.category !== opts.category)) return;
+        const costVal = (inv.costLots || []).reduce(function (sum, lot) {
+          return BOP.calculations.round2(sum + Number(lot.qtyRemaining || 0) * Number(lot.unitCost || 0));
+        }, 0);
+        rows.push({
+          sku: inv.sku,
+          productName: prod ? prod.name : inv.sku,
+          category: prod ? prod.category : '-',
+          locationId: inv.locationId,
+          locationName: getLocationName(state, inv.locationId),
+          available: Number(inv.available || 0),
+          reserved: Number(inv.reserved || 0),
+          inTransit: Number(inv.inTransit || 0),
+          damaged: Number(inv.damaged || 0),
+          hold: Number(inv.hold || 0),
+          costBasisValue: costVal,
+          isLowStock: Number(inv.available || 0) <= lowThresh,
+          href: 'inventory.html'
+        });
+      });
+      return ok({ reportType: 'INVENTORY', rows: rows });
+    }
+
+    if (type === 'MOVEMENT') {
+      const rows = (state.stockMovements || []).filter(function (m) {
+        if (locFilter && m.locationId !== locFilter) return false;
+        if (!inReportDateRange(m.date, opts.fromDate, opts.toDate)) return false;
+        return true;
+      }).map(function (m) {
+        return {
+          date: m.date,
+          type: m.type,
+          reference: m.reference,
+          sku: m.sku,
+          locationName: getLocationName(state, m.locationId),
+          bucket: m.bucket || 'available',
+          qtyChange: Number(m.qtyChange || 0),
+          note: m.note || '',
+          href: 'stock_operations.html'
+        };
+      });
+      return ok({ reportType: 'MOVEMENT', rows: rows });
+    }
+
+    if (type === 'PURCHASE') {
+      const poRows = (state.purchaseOrders || []).filter(function (po) {
+        if (!inReportDateRange(po.date, opts.fromDate, opts.toDate)) return false;
+        return true;
+      }).map(function (po) {
+        const ordered = (po.items || []).reduce(function (s, it) { return s + Number(it.orderedQty || 0); }, 0);
+        const received = (po.items || []).reduce(function (s, it) { return s + Number(it.receivedQty || 0); }, 0);
+        return {
+          docType: 'Purchase Order',
+          date: po.date,
+          reference: po.poNumber,
+          supplierName: po.supplierName,
+          status: po.status,
+          orderedQty: ordered,
+          receivedQty: received,
+          amount: Number(po.totalAmount || 0),
+          href: 'purchase_orders.html'
+        };
+      });
+      const grnRows = (state.grns || []).filter(function (g) {
+        if (locFilter && g.locationId !== locFilter) return false;
+        if (!inReportDateRange(g.date, opts.fromDate, opts.toDate)) return false;
+        return true;
+      }).map(function (g) {
+        const recQty = (g.items || []).reduce(function (s, it) { return s + Number(it.qty || 0); }, 0);
+        return {
+          docType: 'GRN',
+          date: g.date,
+          reference: g.grnNumber,
+          supplierName: g.supplierName,
+          status: g.status,
+          orderedQty: recQty,
+          receivedQty: recQty,
+          amount: Number(g.totalAmount || 0),
+          href: 'grn_list.html'
+        };
+      });
+      return ok({ reportType: 'PURCHASE', rows: poRows.concat(grnRows) });
+    }
+
+    if (type === 'PRODUCT' || type === 'CATEGORY') {
+      const skuMap = {};
+      (state.sales || []).forEach(function (s) {
+        const dt = s.completedAt ? String(s.completedAt).slice(0, 10) : s.date;
+        if (s.status !== 'Completed') return;
+        if (locFilter && s.locationId !== locFilter) return;
+        if (!inReportDateRange(dt, opts.fromDate, opts.toDate)) return;
+        (s.items || []).forEach(function (it) {
+          const prod = (state.products || []).find(function (p) { return p.sku === it.sku; });
+          const cat = prod ? prod.category : 'Uncategorised';
+          if (opts.category && cat !== opts.category) return;
+          if (!skuMap[it.sku]) {
+            skuMap[it.sku] = {
+              sku: it.sku,
+              productName: prod ? prod.name : (it.name || it.sku),
+              category: cat,
+              qtySold: 0,
+              grossSales: 0
+            };
+          }
+          skuMap[it.sku].qtySold += Number(it.qty || 0);
+          skuMap[it.sku].grossSales = BOP.calculations.round2(skuMap[it.sku].grossSales + Number(it.lineTotal || 0));
+        });
+      });
+
+      if (type === 'PRODUCT') {
+        const pRows = Object.keys(skuMap).map(function (k) { return skuMap[k]; })
+          .sort(function (a, b) { return b.grossSales - a.grossSales; });
+        return ok({ reportType: 'PRODUCT', rows: pRows });
+      }
+      const catMap = {};
+      Object.keys(skuMap).forEach(function (k) {
+        const r = skuMap[k];
+        if (!catMap[r.category]) catMap[r.category] = { category: r.category, skuCount: 0, qtySold: 0, grossSales: 0 };
+        catMap[r.category].skuCount += 1;
+        catMap[r.category].qtySold += r.qtySold;
+        catMap[r.category].grossSales = BOP.calculations.round2(catMap[r.category].grossSales + r.grossSales);
+      });
+      return ok({ reportType: 'CATEGORY', rows: Object.keys(catMap).map(function (c) { return catMap[c]; }) });
+    }
+
+    if (type === 'EXPENSE') {
+      const rows = (state.expenses || []).filter(function (e) {
+        if (e.status === 'Cancelled' || e.status === 'Draft') return false;
+        if (locFilter && e.locationId !== locFilter) return false;
+        if (opts.category && e.category !== opts.category) return false;
+        if (!inReportDateRange(e.date, opts.fromDate, opts.toDate)) return false;
+        return true;
+      }).map(function (e) {
+        return {
+          date: e.date,
+          expenseNumber: e.expenseNumber,
+          attribution: e.locationName || e.scope,
+          category: e.category,
+          paymentStatus: e.paymentStatus || (e.mode ? 'Paid' : 'Unpaid'),
+          amount: Number(e.amount || 0),
+          href: 'payments.html?tab=expenses'
+        };
+      });
+      return ok({ reportType: 'EXPENSE', rows: rows });
+    }
+
+    return fail('Unknown report type: ' + type);
+  }
+
+  /**
+   * CM-14 (§11.3, RI-027, RI-032): Present Profitability / Store Comparison via CM-13 only.
+   */
+  function presentProfitabilityReport(mode, options) {
+    const opts = options || {};
+    if (mode === 'COMPARISON') {
+      return assembleStoreComparison(opts);
+    }
+    if (mode === 'STORE_PNL') {
+      return assembleStorePnL(opts.locationId, opts);
+    }
+    return assembleConsolidatedPnL(opts);
+  }
+
+  /**
+   * CM-14 (WF-CM14-05, RIV-006): Permissioned export preserving View scope.
+   */
+  function exportOperationalReport(reportType, options) {
+    const opts = options || {};
+    const type = String(reportType || 'SALES').toUpperCase();
+    const perm = assertReportingPermission(opts.actorRoleId, 'EXPORT', {
+      reportType: type,
+      locationId: opts.locationId,
+      assignedStoreId: opts.assignedStoreId
+    });
+    if (!perm.ok) return perm;
+
+    const rep = assembleOperationalReport(type, opts);
+    if (!rep.ok) return rep;
+    return ok({
+      exportedAt: new Date().toISOString(),
+      exportedBy: opts.actorRoleId || 'BR-01',
+      reportType: type,
+      rows: rep.data.rows
+    });
+  }
+
+  /**
+   * CM-14 (§11.4, RI-026, RIV-009): Maintain definitions (BR-02) / Publish org dashboard (BR-01).
+   */
+  function maintainReportDefinition(input) {
+    const opts = input || {};
+    const perm = assertReportingPermission(opts.actorRoleId, 'MAINTAIN_DEFS');
+    if (!perm.ok) return perm;
+    if (opts.customPnlFormula || opts.overrideNetSalesFormula) {
+      return fail('Definition maintenance cannot introduce alternate P&L or Net Sales formulas (RI-026 / RIV-009).');
+    }
+    return ok({ maintainedBy: opts.actorRoleId, updatedAt: new Date().toISOString() });
+  }
+
+  function publishOrgDashboard(input) {
+    const opts = input || {};
+    const perm = assertReportingPermission(opts.actorRoleId, 'PUBLISH_DASHBOARD');
+    if (!perm.ok) return perm;
+    return ok({ publishedBy: opts.actorRoleId, publishedAt: new Date().toISOString() });
+  }
+
+  function blockCm14SourceMutation() {
+    return fail('CM-14 Reporting & Insights is read/present-only and cannot post sales, stock, expenses, payments, POs, or GRNs (RI-024 / RIV-007).');
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -5578,6 +6065,15 @@
     getStoreTransactionHistory: getStoreTransactionHistory,
     exportPerformanceReport: exportPerformanceReport,
     blockCm13SourceMutation: blockCm13SourceMutation,
+    assertReportingPermission: assertReportingPermission,
+    assembleOrganisationDashboard: assembleOrganisationDashboard,
+    assembleStoreDashboard: assembleStoreDashboard,
+    assembleOperationalReport: assembleOperationalReport,
+    presentProfitabilityReport: presentProfitabilityReport,
+    exportOperationalReport: exportOperationalReport,
+    maintainReportDefinition: maintainReportDefinition,
+    publishOrgDashboard: publishOrgDashboard,
+    blockCm14SourceMutation: blockCm14SourceMutation,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
     reprintBarcode: reprintBarcode,
