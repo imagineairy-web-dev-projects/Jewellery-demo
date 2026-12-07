@@ -672,16 +672,29 @@
       },
       config: {
         defaultTaxRatePct: 3,
+        taxLabel: 'GST (Demo Imitation Jewellery — CJ-24 Open)',
+        taxApplicable: true,
         maxDiscountPct: 15,
         costingMethod: 'FIFO',
         hoAllocationBasis: 'Equal per Active Store',
         barcodePrefix: 'CJ890',
         lowStockDefaultThreshold: 5,
+        countFrequencyDays: 30,
+        countVarianceTolerancePct: 2,
+        allowDirectGrnWithoutPo: true,
         poApprovalThreshold: 25000,
+        adjustmentApprovalThreshold: 5000,
         expenseApprovalThreshold: 10000,
         refundApprovalThreshold: 5000,
         supplierPaymentApprovalThreshold: 25000,
         paymentModes: ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'],
+        numberingSeries: { PO: 'PO-2026-', GRN: 'GRN-2026-', TRF: 'TRF-2026-', INV: 'INV-2026-', RET: 'RET-2026-', PAY: 'PAY-2026-', EXP: 'EXP-2026-' },
+        adjustmentReasons: ['Damaged / Broken', 'Count Variance', 'Display Wear', 'Lost / Shrinkage', 'Found / Reconciled'],
+        returnPolicy: { returnWindowDays: 14, allowedConditions: ['Available', 'Hold', 'Damaged'], requireReason: true },
+        attributeSchema: { mandatory: ['Name', 'SKU', 'Category'], optional: ['Plating', 'StoneType', 'WeightGrams', 'Occasion'] },
+        barcodeFormatMetadata: { allowedFields: ['Name', 'SKU', 'Barcode', 'SellingPrice'], templates: ['DUAL_WING', 'SINGLE_WING', 'HANG_TAG'] },
+        locationModelSettings: { allowWarehouse: true, allowRetailStore: true, requireUniqueCode: true },
+        auditPolicy: { logConfigChanges: true, logRoleChanges: true, logAccessEvents: true },
         sodMode: 'Standard',
         cm12Integrated: true,
         grnContributesPayable: true
@@ -744,7 +757,10 @@
       notifications: [],
       alertRules: alertRules,
       alertReadState: {},
-      alertRulesApproval: { approvedBy: 'USR-001', approvedAt: '2026-12-01' }
+      alertRulesApproval: { approvedBy: 'USR-001', approvedAt: '2026-12-01' },
+      configAuditLog: [
+        { id: 'CFGAUD-0001', at: '2026-12-01', actor: 'Vikramaditya Bose (BR-01)', section: 'INITIAL_SEED', summary: 'Initialised Scope A demo configuration (CJ-24/41/42 Open)' }
+      ]
     };
   }
 

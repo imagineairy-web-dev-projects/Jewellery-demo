@@ -6437,6 +6437,193 @@
     return fail('CM-15 Notification Centre cannot approve, post, receive, pay, or adjust source documents (NA-007 / NA-008). Open the source module to act.');
   }
 
+  // =========================================================================
+  // CM-16 — ADMINISTRATION & CONFIGURATION
+  // =========================================================================
+
+  const CM16_ASSUMED_PAYMENT_MODES = ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'];
+  const CM16_PRIVILEGED_ROLES = ['BR-01', 'BR-02', 'BR-03', 'BR-08', 'BR-09'];
+
+  function assertAdminPermission(actorRoleId, action) {
+    if (!actorRoleId) return ok(true);
+    const act = action || 'VIEW';
+    if (act === 'VIEW' || act === 'AUDIT_VIEW') {
+      if (['BR-01', 'BR-02', 'BR-03', 'BR-09'].indexOf(actorRoleId) !== -1) return ok(true);
+      return fail('Role ' + actorRoleId + ' is not authorised for CM-16 Administration & Config views (CJ-C3 §8.2).');
+    }
+    if (act === 'CONFIGURE') {
+      if (['BR-01', 'BR-02'].indexOf(actorRoleId) !== -1) return ok(true);
+      return fail('Only Organisation Admin (BR-02) or Owner (BR-01) may modify CM-16 configuration (CJ-C3 §8.2).');
+    }
+    if (act === 'APPROVE_SENSITIVE') {
+      if (actorRoleId === 'BR-01') return ok(true);
+      return fail('Sensitive config / privileged role grants require Organisation Owner (BR-01) approval (CFG-016 / SoD-05).');
+    }
+    return fail('Unknown CM-16 action: ' + act);
+  }
+
+  function appendConfigAudit(draft, actorLabel, section, summary) {
+    draft.configAuditLog = draft.configAuditLog || [];
+    const policy = (draft.config && draft.config.auditPolicy) || { logConfigChanges: true };
+    if (!policy.logConfigChanges && section !== 'ROLE_ASSIGNMENT') return;
+    draft.configAuditLog.unshift({
+      id: 'CFGAUD-' + String(draft.configAuditLog.length + 1).padStart(4, '0'),
+      at: new Date().toISOString(),
+      actor: actorLabel || 'System',
+      section: section,
+      summary: summary
+    });
+  }
+
+  /**
+   * CM-16 (WF-CM16-01..07): Update configuration settings with strict boundary guards.
+   */
+  function updateConfiguration(section, patch, options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'CONFIGURE');
+    if (!perm.ok) return perm;
+
+    const p = patch || {};
+    const sec = String(section || 'BUSINESS').toUpperCase();
+
+    // CFG-021: Reject precious-metal / hallmark / HUID settings
+    if (p.metalRate !== undefined || p.hallmarkRequired !== undefined || p.huidEnabled !== undefined || p.preciousSpecialTax !== undefined) {
+      return fail('Precious-metal / hallmark / HUID settings are forbidden in Calcutta Jewellers BOP (CFG-005 / CFG-021).');
+    }
+    // CFG-009 / PRC-020: Reject editable discount-limit / discount-exception numerics in CM-16
+    if (p.maxDiscountPct !== undefined || p.normalDiscountLimitPct !== undefined || p.discountLimitPct !== undefined) {
+      return fail('Discount-limit numerics are owned by CM-11 (PRC-020). CM-16 holds links only — edit discount limits in Pricing & Discounts (CFG-009).');
+    }
+    // CFG-014: Reject Store / Warehouse master CRUD inside CM-16
+    if (sec === 'LOCATION_MASTER_CRUD' || p.createLocation || p.editStoreMaster) {
+      return fail('Day-to-day Store / Warehouse masters are owned by CM-01 (locations.html), not CM-16 (CFG-014).');
+    }
+    // CFG-026: Payment-mode catalogue strictly restricted to Assumed set (forbid old-gold / invented modes)
+    if (p.paymentModes !== undefined) {
+      if (!Array.isArray(p.paymentModes) || p.paymentModes.length === 0) {
+        return fail('At least one allowed payment mode is required (CFG-026).');
+      }
+      for (let i = 0; i < p.paymentModes.length; i++) {
+        const m = String(p.paymentModes[i] || '').trim();
+        if (/gold|scrap/i.test(m)) {
+          return fail('Old-gold / scrap exchange payment modes are forbidden (CFG-026 / OF-014).');
+        }
+        const match = CM16_ASSUMED_PAYMENT_MODES.find(function (am) { return am.toLowerCase() === m.toLowerCase(); });
+        if (!match) {
+          return fail('Payment mode "' + m + '" is outside the Scope A Assumed set (Cash, Card, UPI, Bank Transfer, Other) (CFG-026).');
+        }
+      }
+    }
+    // Tax validation (CFG-005)
+    if (p.defaultTaxRatePct !== undefined) {
+      const rate = Number(p.defaultTaxRatePct);
+      if (isNaN(rate) || rate < 0 || rate > 50) {
+        return fail('Tax rate must be between 0% and 50% (CFG-005).');
+      }
+    }
+    // Sensitive policy check (SoD mode / Tax) if explicit owner approval requested
+    if (opts.requireOwnerApproval && (p.sodMode !== undefined || p.defaultTaxRatePct !== undefined)) {
+      const appr = assertAdminPermission(opts.approverRoleId, 'APPROVE_SENSITIVE');
+      if (!appr.ok) return appr;
+    }
+
+    let updatedConfig = null;
+    BOP.updateState(function (draft) {
+      draft.config = draft.config || {};
+      if (p.defaultTaxRatePct !== undefined) draft.config.defaultTaxRatePct = Number(p.defaultTaxRatePct);
+      if (p.taxLabel !== undefined) draft.config.taxLabel = String(p.taxLabel);
+      if (p.taxApplicable !== undefined) draft.config.taxApplicable = Boolean(p.taxApplicable);
+      if (p.allowDirectGrnWithoutPo !== undefined) draft.config.allowDirectGrnWithoutPo = Boolean(p.allowDirectGrnWithoutPo);
+      if (p.lowStockDefaultThreshold !== undefined) draft.config.lowStockDefaultThreshold = Math.max(0, Number(p.lowStockDefaultThreshold));
+      if (p.countFrequencyDays !== undefined) draft.config.countFrequencyDays = Math.max(1, Number(p.countFrequencyDays));
+      if (p.countVarianceTolerancePct !== undefined) draft.config.countVarianceTolerancePct = Math.max(0, Number(p.countVarianceTolerancePct));
+      if (p.sodMode !== undefined && ['Strict', 'Standard', 'Relaxed'].indexOf(p.sodMode) !== -1) {
+        draft.config.sodMode = p.sodMode;
+      }
+      if (p.poApprovalThreshold !== undefined) draft.config.poApprovalThreshold = Math.max(0, Number(p.poApprovalThreshold));
+      if (p.adjustmentApprovalThreshold !== undefined) draft.config.adjustmentApprovalThreshold = Math.max(0, Number(p.adjustmentApprovalThreshold));
+      if (p.refundApprovalThreshold !== undefined) draft.config.refundApprovalThreshold = Math.max(0, Number(p.refundApprovalThreshold));
+      if (p.expenseApprovalThreshold !== undefined) draft.config.expenseApprovalThreshold = Math.max(0, Number(p.expenseApprovalThreshold));
+      if (p.supplierPaymentApprovalThreshold !== undefined) draft.config.supplierPaymentApprovalThreshold = Math.max(0, Number(p.supplierPaymentApprovalThreshold));
+      if (p.paymentModes !== undefined) {
+        draft.config.paymentModes = p.paymentModes.map(function (m) {
+          return CM16_ASSUMED_PAYMENT_MODES.find(function (am) { return am.toLowerCase() === String(m).trim().toLowerCase(); });
+        });
+      }
+      if (p.numberingSeries && typeof p.numberingSeries === 'object') {
+        draft.config.numberingSeries = Object.assign({}, draft.config.numberingSeries || {}, p.numberingSeries);
+      }
+      if (Array.isArray(p.adjustmentReasons)) {
+        draft.config.adjustmentReasons = p.adjustmentReasons.map(function (r) { return String(r).trim(); }).filter(Boolean);
+      }
+      if (p.returnPolicy && typeof p.returnPolicy === 'object') {
+        draft.config.returnPolicy = Object.assign({}, draft.config.returnPolicy || {}, p.returnPolicy);
+      }
+      if (p.auditPolicy && typeof p.auditPolicy === 'object') {
+        draft.config.auditPolicy = Object.assign({}, draft.config.auditPolicy || {}, p.auditPolicy);
+      }
+      if (p.orgName && draft.organisation) {
+        draft.organisation.name = String(p.orgName).trim();
+      }
+
+      appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', sec, opts.auditSummary || ('Updated ' + sec + ' settings'));
+      updatedConfig = draft.config;
+    });
+
+    return ok(updatedConfig);
+  }
+
+  /**
+   * CM-16 (WF-CM16-08, CFG-015, CFG-016, SoD-05): Assign user role & location scope in demo container.
+   */
+  function assignUserRole(userId, newRoleCode, locationId, options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'CONFIGURE');
+    if (!perm.ok) return perm;
+
+    const validRoles = {
+      'BR-01': 'Organisation Owner',
+      'BR-02': 'Organisation Administrator',
+      'BR-03': 'Operations Manager',
+      'BR-04': 'Store Manager',
+      'BR-05': 'Inventory Executive',
+      'BR-06': 'Procurement Executive',
+      'BR-07': 'Sales Executive',
+      'BR-08': 'Finance Executive',
+      'BR-09': 'Auditor'
+    };
+    if (!validRoles[newRoleCode]) {
+      return fail('Role code must belong to CJ-C3 BR-01..BR-09 (CFG-003).');
+    }
+
+    // Privileged role grants require BR-01 Owner approval (SoD-05 / CFG-016)
+    if (CM16_PRIVILEGED_ROLES.indexOf(newRoleCode) !== -1) {
+      const appr = assertAdminPermission(opts.approverRoleId || opts.actorRoleId, 'APPROVE_SENSITIVE');
+      if (!appr.ok) return appr;
+    }
+
+    let updatedUser = null;
+    BOP.updateState(function (draft) {
+      const u = (draft.users || []).find(function (usr) { return usr.id === userId; });
+      if (!u) throw new Error('User not found: ' + userId);
+      const oldRole = u.roleCode;
+      u.roleCode = newRoleCode;
+      u.roleName = validRoles[newRoleCode];
+      if (locationId) u.locationId = locationId;
+      appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', 'ROLE_ASSIGNMENT', 'Assigned ' + u.name + ': ' + oldRole + ' -> ' + newRoleCode + (locationId ? ' @ ' + locationId : ''));
+      updatedUser = u;
+    });
+    return ok(updatedUser);
+  }
+
+  function getConfigAuditHistory(options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'AUDIT_VIEW');
+    if (!perm.ok) return perm;
+    const state = BOP.getState();
+    return ok(state.configAuditLog || []);
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -6544,6 +6731,11 @@
     maintainAlertRule: maintainAlertRule,
     approveAlertRules: approveAlertRules,
     blockCm15SourceMutation: blockCm15SourceMutation,
+    assertAdminPermission: assertAdminPermission,
+    updateConfiguration: updateConfiguration,
+    assignUserRole: assignUserRole,
+    getConfigAuditHistory: getConfigAuditHistory,
+    CM16_ASSUMED_PAYMENT_MODES: CM16_ASSUMED_PAYMENT_MODES,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
     reprintBarcode: reprintBarcode,

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administration &amp; Configuration (CM-16) | BOP - Back Office Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L2 7V17L12 22L22 17V7L12 2Z" stroke="#FBBF24" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M12 6L7 8.5V14.5L12 17L17 14.5V8.5L12 6Z" fill="#FBBF24" opacity="0.8"/>
+          </svg>
+        </div>
+        <span class="brand-name">BOP</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="dashboard.html" class="nav-item"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="package"></i><span>Inventory</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="index.html" class="submenu-item">Receive Goods</a></li>
+              <li><a href="inventory.html" class="submenu-item">Stock Overview</a></li>
+              <li><a href="grn_list.html" class="submenu-item">GRN List</a></li>
+              <li><a href="#" class="submenu-item">Drafts</a></li>
+            </ul>
+          </li>
+          <li><a href="#" class="nav-item"><i data-lucide="database"></i><span>Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="arrow-left-right"></i><span>Stock Transfer</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="clipboard-list"></i><span>Stock Count</span></a></li>
+          <li><a href="barcode.html" class="nav-item"><i data-lucide="qr-code"></i><span>Barcode</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="alert-octagon"></i><span>Damaged Stock</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="bar-chart-3"></i><span>Reports</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li class="separator"></li>
+          <li><a href="#" class="nav-item"><i data-lucide="shopping-bag"></i><span>Purchase</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li>
+            <a href="#" class="nav-item"><i data-lucide="trending-up"></i><span>Sales</span><i data-lucide="chevron-down" class="chevron-icon"></i></a>
+            <ul class="submenu">
+              <li><a href="sale.html" class="submenu-item">Quick Sale</a></li>
+              <li><a href="sales_history.html" class="submenu-item">Sales History</a></li>
+              <li><a href="returns.html" class="submenu-item">Sales Returns</a></li>
+            </ul>
+          </li>
+          <li><a href="customers.html" class="nav-item"><i data-lucide="users"></i><span>Customers</span></a></li>
+          <li><a href="pricing.html" class="nav-item"><i data-lucide="tag"></i><span>Pricing &amp; Discounts</span></a></li>
+          <li><a href="suppliers.html" class="nav-item"><i data-lucide="truck"></i><span>Suppliers</span></a></li>
+          <li><a href="#" class="nav-item"><i data-lucide="wallet"></i><span>Accounts</span><i data-lucide="chevron-down" class="chevron-icon"></i></a></li>
+          <li><a href="notifications.html" class="nav-item"><i data-lucide="bell"></i><span>Notifications</span></a></li>
+          <li><a href="settings.html" class="nav-item active-parent"><i data-lucide="settings"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <button class="menu-toggle-btn" aria-label="Toggle Menu"><i data-lucide="menu"></i></button>
+          <div class="breadcrumbs">
+            <span class="breadcrumb-item">Governance</span>
+            <i data-lucide="chevron-right" class="breadcrumb-separator"></i>
+            <span class="breadcrumb-item active">Administration &amp; Configuration (CM-16)</span>
+          </div>
+        </div>
+        <div class="header-right">
+          <div style="display:flex;align-items:center;gap:10px;margin-right:12px;">
+            <label for="cm16-actor-select" style="font-size:11.5px;color:#64748B;">Simulate Role:</label>
+            <select id="cm16-actor-select" class="form-control" style="font-size:12px;max-width:210px;padding:4px 8px;"></select>
+          </div>
+          <div class="user-profile">
+            <div class="avatar" id="cm16-avatar">AK</div>
+            <div class="user-info">
+              <span class="user-name" id="cm16-user-name">ArindamKar</span>
+              <span class="user-role" id="cm16-user-role">Organisation Administrator (BR-02)</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div id="cm16-role-banner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;font-size:13px;"></div>
+
+        <div class="page-title-section-inventory">
+          <div class="title-with-badge">
+            <h1>Administration &amp; Configuration</h1>
+            <span class="status-badge completed">Scope A: Partial / Simulate (Non-Discount SSoT)</span>
+          </div>
+          <div class="title-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="locations.html" class="btn btn-outline"><i data-lucide="building-2"></i><span>Store / WH Masters (CM-01)</span></a>
+            <a href="pricing.html" class="btn btn-outline"><i data-lucide="tag"></i><span>Discount Numerics (CM-11)</span></a>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;" id="cm16-tabs">
+          <button type="button" class="btn btn-primary btn-sm cm16-tab" data-tab="org-business">Org &amp; Business Settings</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="tax-numbering">Tax &amp; Numbering</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="thresholds-policies">Thresholds, Reasons &amp; Policies</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="schema-hooks">Schema, Barcode &amp; Location Hooks</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="users-roles">Users &amp; Roles (Simulate)</button>
+          <button type="button" class="btn btn-outline btn-sm cm16-tab" data-tab="audit">Audit History &amp; Policy</button>
+        </div>
+
+        <div id="cm16-main-content"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/core/seed.js"></script>
+  <script src="js/core/state.js"></script>
+  <script src="js/core/calculations.js"></script>
+  <script src="js/core/transactions.js"></script>
+  <script src="js/core/ui-helpers.js"></script>
+  <script src="sidebar.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

@@ -57,17 +57,18 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-10 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
 | CM-10 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (5 December 2026, browser verified) |
 | CM-11 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-11 implementation | Antigravity / PO | **Acceptance Pending** — Scope A impl, 98/98 automated tests & independent review gaps resolved |
+| CM-11 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026; 98/98 automated tests) |
 | CM-12 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-12 implementation | Antigravity | **Acceptance Pending** — Scope A impl, 103/103 automated tests (`cm12-tests.js` 5/5); browser QA not run per user |
+| CM-12 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026; 103/103 automated tests) |
 | CM-13 specification | Cursor | **Done** — Product Owner Approved (5 December 2026) |
-| CM-13 implementation | Antigravity | **Acceptance Pending** — Scope A impl, 108/108 automated tests (`cm13-tests.js` 5/5); browser QA not run |
+| CM-13 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026; 108/108 automated tests) |
 | CM-14 specification | Cursor | **Done** — Product Owner Approved (7 December 2026) |
 | CM-14 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 112/112 automated tests) |
 | CM-15 specification | Cursor | **Done** — Product Owner Approved (7 December 2026) |
 | CM-15 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 115/115 automated tests) |
-| CM-16 specification | Cursor | **Specification In Progress** — post Spec Reviewer patch (7 December 2026); re-review awaited; not PO Approved; impl not authorised |
-| Next Cursor specification | Cursor | **CM-16** — Specification In Progress (Spec Reviewer re-review awaited) |
+| CM-16 specification | Cursor | **Done** — Product Owner Approved (7 December 2026) |
+| CM-16 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 118/118 automated tests) |
+| Next Cursor specification | Cursor | **Catalogue complete (CM-01–CM-16)** — next Cursor TBD (clarifications / programme; not a further CM SPEC in CJ-C2) |
 
 ---
 
@@ -97,7 +98,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CJ-SPEC-CM-13 | **Product Owner Approved** | PO Approved 5 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised |
 | CJ-SPEC-CM-14 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised |
 | CJ-SPEC-CM-15 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised |
-| CJ-SPEC-CM-16 | **Specification In Progress** | Post Spec Reviewer patch 7 December 2026 (M1–M2 + Minors); re-review awaited; not PO Approved; impl not authorised |
+| CJ-SPEC-CM-16 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised; **CM-01–CM-16 catalogue SPECs complete** |
 
 ---
 
@@ -117,14 +118,14 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 | CM-08 | Stock Operations | `stock_operations.html` / `.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm08-tests.js`: 7/7; regression: 73/73; PO browser verified) | **Accepted (5 Dec 2026)** |
 | CM-09 | Customer Management | `customers.html` / `customers.js`; `sale.js`; `sidebar.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm09-tests.js`: 7/7; regression: 87/87; browser verified) | **Accepted (5 Dec 2026)** |
 | CM-10 | Sales & Billing | `sale.html` / `sale.js`; `sales_history.html` / `.js`; `returns.html` / `.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm10-tests.js`: 6/6; regression: 93/93; browser E2E verified) | **Accepted (5 Dec 2026)** |
-| CM-11 | Pricing & Discounts | `pricing.html` / `pricing.js`; `sale.js`; `sidebar.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm11-tests.js`: 5/5; regression: 98/98; browser check running) | Acceptance Pending |
-| CM-12 | Operational Finance | `payments.html` / `payments.js`; `sidebar.js`; `returns.js`; `js/core/seed.js`, `calculations.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm12-tests.js`: 5/5; regression: 103/103; browser QA not run per user) | Acceptance Pending |
-| CM-13 | Store Performance & P&L | `performance.html` / `performance.js`; `sidebar.js`; `js/core/calculations.js` & `transactions.js` | **Approved** | **Acceptance Pending** | Approved (CJ-SPEC) | **Recorded — pass** (`cm13-tests.js`: 5/5; regression: 108/108; browser QA not run) | Acceptance Pending |
+| CM-11 | Pricing & Discounts | `pricing.html` / `pricing.js`; `sale.js`; `sidebar.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm11-tests.js`: 5/5; regression: 98/98; PO accepted) | **Accepted (7 Dec 2026)** |
+| CM-12 | Operational Finance | `payments.html` / `payments.js`; `sidebar.js`; `returns.js`; `js/core/seed.js`, `calculations.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm12-tests.js`: 5/5; regression: 103/103; PO accepted) | **Accepted (7 Dec 2026)** |
+| CM-13 | Store Performance & P&L | `performance.html` / `performance.js`; `sidebar.js`; `js/core/calculations.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm13-tests.js`: 5/5; regression: 108/108; PO accepted) | **Accepted (7 Dec 2026)** |
 | CM-14 | Reporting & Insights | `dashboard.html` / `dashboard.js`; `sidebar.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm14-tests.js`: 4/4; regression: 112/112; PO browser verified) | **Accepted (7 Dec 2026)** |
 | CM-15 | Notifications & Alerts | `notifications.html` / `notifications.js`; `sidebar.js`; `dashboard.js`; `js/core/seed.js`, `transactions.js` & `ui-helpers.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm15-tests.js`: 3/3; regression: 115/115; PO browser verified) | **Accepted (7 Dec 2026)** |
-| CM-16 | Admin & Configuration | Partial/simulate per Matrix; Blueprint M16 observed | **Specification In Progress** (re-review awaited) | N/A — not authorised (draft SPEC only) | Not Started | None recorded | — |
+| CM-16 | Admin & Configuration | `settings.html` / `settings.js`; `sidebar.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm16-tests.js`: 3/3; regression: 118/118; PO browser verified) | **Accepted (7 Dec 2026)** |
 
-**CM-01 through CM-10 are Product Owner Accepted (5 December 2026)** following automated test passes (93/93) and browser verification. CM-11+ are not yet accepted.
+**CM-01 through CM-10 are Product Owner Accepted (5 December 2026)** and **CM-11 through CM-16 are Product Owner Accepted (7 December 2026)** following automated test passes (118/118) and PO verification.
 
 ---
 
@@ -137,7 +138,7 @@ Seeded from suite governance; not a replacement for the Clarification Register.
 | GOV-01 | Dual Scope A/B authority (Blueprint vs CJ-C1/C2) | Closed | PO / Architect | All | Documented in product README and CJ suite |
 | GOV-02 | CM-01–CM-16 commercial numbering | Closed | PO | All | CJ-C2 |
 | GOV-03 | CM-05 implementation freeze until spec approved | Closed | PO | CM-05 | Freeze applied until CJ-SPEC-CM-05 approved; **lifted 5 December 2026** upon Product Owner Approval (Workflow §5) |
-| GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; then CM-06–CM-15 Approved; next Cursor = **CM-16** Specification In Progress |
+| GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; then CM-06–CM-16 Approved; **CM-01–CM-16 catalogue SPECs complete** |
 | GOV-05 | AG continues CM-02 acceptance + CM-03/CM-04 impl | Closed | PO | CM-02–04 | Scope A implemented; remaining gate = **PO acceptance** |
 | CJ-* | Individual business clarifications | See Clarification Register | PO | Varies | Many remain Open / Assumed |
 
@@ -162,8 +163,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-13 | CM-01 store/org; CM-10 sale/return facts; CM-07 COGS/value; CM-12 expense recognition; CM-14 presentation consumer | P&L formulas; store/consolidated profitability | Spec **Product Owner Approved** (5 Dec 2026); impl authorised — Implementation Planned |
 | CM-14 | CM-13 outputs (shell/navigate-to Store Comparison & P&L; PL-032); CM-10/07/08/12/04/05/01/02 facts; CM-15 alert summaries | Dashboards + cross-module reports (present CM-13; no formula ownership; no parallel P&L catalogue) | Spec **Product Owner Approved** (7 Dec 2026); impl authorised — Implementation Planned |
 | CM-15 | Source-module events (CM-04/05/07/08/12/10+); CM-14 summary consumer; CM-01 scope; CM-16 threshold hooks Assumed | Notification centre + alert instances/read state + rule presentation (not source ledgers; not CM-14 engine) | Spec **Product Owner Approved** (7 Dec 2026); impl authorised — Implementation Planned |
-| CM-16 | CJ-C3 semantics; CM-01 masters; CM-02/06/08/10/11/12/15 consumers | Config catalogue + roles/users container; non-discount threshold/tax/numbering/reason/return/schema/payment-mode hooks; discount link-only → CM-11 | Spec **Specification In Progress** (post Spec Reviewer patch 7 December 2026; re-review awaited); impl **not** authorised |
-| CM-16+ | CM-16 / commercial spine | Later commercial modules after CM-16 | Specs not started |
+| CM-16 | CJ-C3 semantics; CM-01 masters; CM-02/06/08/10/11/12/15 consumers | Config catalogue + roles/users container; non-discount threshold/tax/numbering/reason/return/schema/payment-mode hooks; discount link-only → CM-11 | Spec **Product Owner Approved** (7 Dec 2026); impl authorised — Implementation Planned (Scope A Partial/Simulate) |
+| Post-catalogue | Clarifications / Scope A acceptance / Scope B depth | Programme beyond CM-01–CM-16 SPECs | Catalogue SPECs complete; Opens remain living |
 | Multi-store ops | CM-01 | Locations model | CM-01 spec **Product Owner Approved** (5 Dec 2026); Scope A impl **Implementation Planned** |
 
 ---
@@ -198,6 +199,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-13 PO Approved | CJ-SPEC-CM-13 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 5 December 2026 | AG may plan/implement CM-13 |
 | CM-14 PO Approved | CJ-SPEC-CM-14 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-14 |
 | CM-15 PO Approved | CJ-SPEC-CM-15 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-15 |
+| CM-16 PO Approved | CJ-SPEC-CM-16 Product Owner Approved; Scope A Implementation Planned (Partial/Simulate) | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-16; **CM-01–CM-16 catalogue SPECs complete** |
 
 ---
 
@@ -262,6 +264,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-07 | PO Approved CJ-SPEC-CM-15 (explicit “Approved”); Scope A = Implementation Planned (not Accepted); AG may plan/implement CM-15; next Cursor spec TBD (CM-16+); CM-01–CM-14 / CJ-C* not amended; Opens/Assumeds not closed |
 | 2026-12-07 | PO decision: next Cursor module = CM-16; CJ-SPEC-CM-16 drafted (Specification In Progress / not PO Approved); control + product README linked; CM-16 impl not authorised; Spec Reviewer not invoked (Phase 1 stop); CM-15 remains Approved / Acceptance Pending; CM-01–CM-15 / CJ-C* not amended; Opens/Assumeds not closed |
 | 2026-12-07 | CJ-SPEC-CM-16 targeted patches after Spec Reviewer findings (M1 discount-exception link-only / non-discount gates; M2 Assumed payment modes; Minors m1–m6 incl. CFG-* rename); remains **Specification In Progress**; re-review awaited; not Ready for PO Review; Opens not closed; CM-01–CM-15 / CJ-C* not amended |
+| 2026-12-07 | CJ-SPEC-CM-16 Spec Reviewer re-review **Pass with notes** → **Ready for Product Owner Review** (not PO Approved); CM-16 impl not authorised; Opens/Assumeds not closed; CM-01–CM-15 / CJ-C* not amended |
+| 2026-12-07 | PO Approved CJ-SPEC-CM-16 (explicit “Approved”); Scope A = Implementation Planned (Partial/Simulate; not Accepted); AG may plan/implement CM-16; **CM-01–CM-16 catalogue SPECs complete**; next Cursor TBD (clarifications / programme); CM-01–CM-15 / CJ-C* not amended; Opens/Assumeds not closed |
 
 ---
 
