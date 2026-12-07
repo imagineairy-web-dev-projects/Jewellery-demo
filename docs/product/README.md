@@ -46,6 +46,7 @@ docs/product/
 | CM-13 Store Performance & P&L | [cj/specs/CJ-SPEC-CM-13-STORE-PERFORMANCE-AND-PL.md](./cj/specs/CJ-SPEC-CM-13-STORE-PERFORMANCE-AND-PL.md) *(Product Owner Approved)* |
 | CM-14 Reporting & Insights | [cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md](./cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md) *(Product Owner Approved)* |
 | CM-15 Notifications & Alerts | [cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md](./cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md) *(Product Owner Approved)* |
+| CM-16 Administration & Configuration | [cj/specs/CJ-SPEC-CM-16-ADMINISTRATION-AND-CONFIGURATION.md](./cj/specs/CJ-SPEC-CM-16-ADMINISTRATION-AND-CONFIGURATION.md) *(Product Owner Approved)* |
 
 ### Cross-module analysis
 
