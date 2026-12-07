@@ -5584,11 +5584,12 @@
     const activeStores = (state.locations || []).filter(function (l) { return l.type === 'Store' && l.status === 'Active'; });
     const invVal = BOP.calculations.calculateInventoryValuation(state, {});
     const stockSum = BOP.calculations.getStockSummary(state, {});
-    const pendingPOs = (state.purchaseOrders || []).filter(function (p) { return p.status === 'Draft' || p.status === 'Pending Approval' || p.status === 'Open' || p.status === 'Partial'; }).length;
-    const pendingGRNs = (state.grns || []).filter(function (g) { return g.status === 'Draft'; }).length;
-    const inTransitTransfers = (state.stockTransfers || []).filter(function (t) { return t.status === 'In Transit'; }).length;
-    const lowStockThresh = Number((state.config && state.config.lowStockDefaultThreshold) || 5);
-    const lowStockCount = (state.inventory || []).filter(function (i) { return Number(i.available || 0) <= lowStockThresh; }).length;
+    const alertSumRes = getAlertSummaryForCm14({ actorRoleId: opts.actorRoleId, actorUserId: opts.actorUserId });
+    const alertSummary = alertSumRes.ok ? alertSumRes.data : null;
+    const pendingPOs = alertSummary ? alertSummary.byFamily.PENDING_PO : (state.purchaseOrders || []).filter(function (p) { return p.status === 'Open' || p.status === 'Partial'; }).length;
+    const pendingGRNs = alertSummary ? alertSummary.byFamily.PENDING_GRN : (state.grns || []).filter(function (g) { return g.status === 'Draft'; }).length;
+    const inTransitTransfers = alertSummary ? alertSummary.byFamily.TRANSFER_AWAITING_RECEIPT : (state.stockTransfers || []).filter(function (t) { return t.status === 'In Transit'; }).length;
+    const lowStockCount = alertSummary ? alertSummary.byFamily.LOW_STOCK : (state.inventory || []).filter(function (i) { return Number(i.available || 0) <= Number((state.config && state.config.lowStockDefaultThreshold) || 5); }).length;
     const cashFlow = BOP.calculations.calculateOpsCashFlow(state, { fromDate: opts.fromDate, toDate: opts.toDate });
 
     // RI-033: Labelled recent transactions (at least completed CM-10 sales & returns)
@@ -5630,6 +5631,7 @@
       pendingGRNs: pendingGRNs,
       inTransitTransfers: inTransitTransfers,
       lowStockCount: lowStockCount,
+      alertSummary: alertSummary,
       opsCashFlow: cashFlow, // CM-12 display only (RI-009)
       recentTransactions: recentTx.slice(0, 10)
     });
@@ -5975,6 +5977,466 @@
     return fail('CM-14 Reporting & Insights is read/present-only and cannot post sales, stock, expenses, payments, POs, or GRNs (RI-024 / RIV-007).');
   }
 
+  // =========================================================================
+  // CM-15 — NOTIFICATIONS & ALERTS
+  // =========================================================================
+
+  const CM15_DEFAULT_RULES = [
+    { id: 'PENDING_APPROVAL', label: 'Pending Approvals', severity: 'Urgent', enabled: true },
+    { id: 'PENDING_PO', label: 'Pending Purchase Orders', severity: 'Attention', enabled: true },
+    { id: 'PENDING_GRN', label: 'Pending GRNs', severity: 'Attention', enabled: true },
+    { id: 'LOW_STOCK', label: 'Low Stock Alerts', severity: 'Urgent', enabled: true },
+    { id: 'TRANSFER_AWAITING_RECEIPT', label: 'Transfers Awaiting Receipt', severity: 'Attention', enabled: true },
+    { id: 'STOCK_DISCREPANCY', label: 'Stock Discrepancies', severity: 'Urgent', enabled: true },
+    { id: 'UNSETTLED_PAYMENT', label: 'Unsettled Payments', severity: 'Attention', enabled: true }
+  ];
+
+  function assertNotificationPermission(actorRoleId, action) {
+    if (!actorRoleId) return ok(true);
+    const act = action || 'VIEW';
+    if (act === 'EXPORT') {
+      return fail('CM-15 does not grant default Export (P) permission (NA-021 / CJ-C3).');
+    }
+    if (act === 'MAINTAIN_RULES') {
+      if (actorRoleId === 'BR-02') return ok(true);
+      return fail('Only Organisation Administrator (BR-02) may maintain alert rule definitions (NA-015 / CJ-C3).');
+    }
+    if (act === 'APPROVE_RULES') {
+      if (actorRoleId === 'BR-01') return ok(true);
+      return fail('Only Organisation Owner (BR-01) may approve organisation-level alert rules (NA-015 / CJ-C3).');
+    }
+    if (['BR-01', 'BR-02', 'BR-03', 'BR-04', 'BR-05', 'BR-06', 'BR-07', 'BR-08', 'BR-09'].indexOf(actorRoleId) !== -1) {
+      return ok(true);
+    }
+    return fail('Role ' + actorRoleId + ' is not recognised for CM-15.');
+  }
+
+  function isRuleEnabled(state, familyId) {
+    const rules = (state.alertRules && state.alertRules.length) ? state.alertRules : CM15_DEFAULT_RULES;
+    const found = rules.find(function (r) { return r.id === familyId; });
+    return found ? found.enabled !== false : true;
+  }
+
+  function getRuleSeverity(state, familyId, fallback) {
+    const rules = (state.alertRules && state.alertRules.length) ? state.alertRules : CM15_DEFAULT_RULES;
+    const found = rules.find(function (r) { return r.id === familyId; });
+    return (found && found.severity) || fallback || 'Attention';
+  }
+
+  function isAlertVisibleForRole(alert, actorRoleId, assignedLocationId) {
+    if (!actorRoleId || ['BR-01', 'BR-02', 'BR-03', 'BR-09'].indexOf(actorRoleId) !== -1) {
+      return true;
+    }
+    if (actorRoleId === 'BR-04') {
+      // Store Manager: assigned store(s) only (no other stores; org-wide PO/AP excluded unless store-scoped)
+      return !alert.locationId || alert.locationId === assignedLocationId;
+    }
+    if (actorRoleId === 'BR-05') {
+      // Inventory Exec: inventory/GRN/transfer/discrepancy for assigned warehouse/stockroom
+      if (['LOW_STOCK', 'PENDING_GRN', 'TRANSFER_AWAITING_RECEIPT', 'STOCK_DISCREPANCY', 'PENDING_APPROVAL'].indexOf(alert.family) === -1) {
+        return false;
+      }
+      if (alert.family === 'PENDING_APPROVAL' && alert.sourceModule === 'CM-04') return false;
+      return !alert.locationId || !assignedLocationId || alert.locationId === assignedLocationId;
+    }
+    if (actorRoleId === 'BR-06') {
+      // Procurement: PO, GRN, PO approvals
+      return ['PENDING_PO', 'PENDING_GRN', 'PENDING_APPROVAL'].indexOf(alert.family) !== -1 &&
+        (alert.family !== 'PENDING_APPROVAL' || alert.sourceModule === 'CM-04');
+    }
+    if (actorRoleId === 'BR-07') {
+      // Sales Exec: assigned store low-stock / sales-side alerts only
+      if (['LOW_STOCK', 'PENDING_APPROVAL'].indexOf(alert.family) === -1) return false;
+      if (alert.family === 'PENDING_APPROVAL' && alert.sourceModule !== 'CM-11' && alert.sourceModule !== 'CM-10') return false;
+      return !alert.locationId || !assignedLocationId || alert.locationId === assignedLocationId;
+    }
+    if (actorRoleId === 'BR-08') {
+      // Finance Exec: unsettled payments & financial approvals
+      return ['UNSETTLED_PAYMENT', 'PENDING_APPROVAL'].indexOf(alert.family) !== -1;
+    }
+    return true;
+  }
+
+  /**
+   * CM-15 (WF-CM15-01, NA-002, NA-025): Assemble shared Notification Centre alerts.
+   * Enforces primary-family assignment (zero double-counting), personal read state, and role/location scope.
+   */
+  function getAttentionAlerts(options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'VIEW');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const userId = opts.actorUserId || (state.session && state.session.activeUserId) || 'USR-001';
+    const readMap = (state.alertReadState && state.alertReadState[userId]) || {};
+    const lowThresh = Number((state.config && state.config.lowStockDefaultThreshold) || 5);
+    const items = [];
+    const seenObjectKeys = {};
+
+    function pushAlert(a) {
+      // Primary-family / no double-count guard (NA-025)
+      if (a.objectKey) {
+        if (seenObjectKeys[a.objectKey]) return;
+        seenObjectKeys[a.objectKey] = true;
+      }
+      if (!isRuleEnabled(state, a.family)) return;
+      if (!isAlertVisibleForRole(a, opts.actorRoleId, opts.assignedLocationId)) return;
+      if (opts.family && a.family !== opts.family) return;
+      if (opts.locationId && a.locationId !== opts.locationId) return;
+
+      const isRead = Boolean(readMap[a.key]);
+      if (opts.readFilter === 'unread' && isRead) return;
+      if (opts.readFilter === 'read' && !isRead) return;
+
+      items.push(Object.assign({}, a, {
+        severity: getRuleSeverity(state, a.family, a.severity),
+        isRead: isRead
+      }));
+    }
+
+    // 1. PENDING_APPROVAL (Primary over PENDING_PO & STOCK_DISCREPANCY per NA-025)
+    (state.purchaseOrders || []).forEach(function (po) {
+      if (po.status === 'Pending Approval') {
+        pushAlert({
+          key: 'PO-APPR-' + po.id,
+          objectKey: 'PO-' + po.id,
+          family: 'PENDING_APPROVAL',
+          sourceModule: 'CM-04',
+          reference: po.poNumber,
+          title: 'PO Awaiting Approval: ' + po.poNumber + ' (' + po.supplierName + ')',
+          detail: 'Amount ' + BOP.calculations.formatCurrency(po.totalAmount || 0) + ' (Demo Threshold — CJ-14/41 Open)',
+          locationId: po.locationId || null,
+          locationName: po.locationId ? getLocationName(state, po.locationId) : 'Organisation',
+          raisedDate: po.date,
+          href: 'purchase_orders.html'
+        });
+      }
+    });
+
+    (state.stockCounts || []).forEach(function (sc) {
+      if (sc.status === 'Pending Approval') {
+        pushAlert({
+          key: 'SC-APPR-' + sc.id,
+          objectKey: 'SC-' + sc.id,
+          family: 'PENDING_APPROVAL',
+          sourceModule: 'CM-08',
+          reference: sc.countNumber || sc.id,
+          title: 'Stock Count Awaiting Approval: ' + (sc.countNumber || sc.id),
+          detail: 'Material variance requires SoD-01 approval (CJ-20/41 Open)',
+          locationId: sc.locationId || null,
+          locationName: sc.locationId ? getLocationName(state, sc.locationId) : 'Store',
+          raisedDate: sc.date,
+          href: 'stock_operations.html?tab=counts'
+        });
+      }
+    });
+
+    (state.stockAdjustments || []).forEach(function (adj) {
+      if (adj.status === 'Pending Approval') {
+        pushAlert({
+          key: 'ADJ-APPR-' + adj.id,
+          objectKey: 'ADJ-' + adj.id,
+          family: 'PENDING_APPROVAL',
+          sourceModule: 'CM-08',
+          reference: adj.adjustmentNumber || adj.id,
+          title: 'Stock Adjustment Awaiting Approval: ' + (adj.adjustmentNumber || adj.id),
+          detail: 'Requires SoD-01 approval (CJ-20/41 Open)',
+          locationId: adj.locationId || null,
+          locationName: adj.locationId ? getLocationName(state, adj.locationId) : 'Store',
+          raisedDate: adj.date,
+          href: 'stock_operations.html?tab=adjustments'
+        });
+      }
+    });
+
+    (state.priceProposals || []).forEach(function (pp) {
+      if (pp.status === 'Pending') {
+        pushAlert({
+          key: 'PP-APPR-' + pp.id,
+          objectKey: 'PP-' + pp.id,
+          family: 'PENDING_APPROVAL',
+          sourceModule: 'CM-11',
+          reference: pp.id,
+          title: 'Pricing Proposal Pending: ' + (pp.sku || pp.type),
+          detail: 'Requires BR-01 / BR-03 approval (CM-11)',
+          locationId: null,
+          locationName: 'Organisation',
+          raisedDate: pp.proposedAt ? String(pp.proposedAt).slice(0, 10) : todayISO(),
+          href: 'pricing.html'
+        });
+      }
+    });
+
+    // 2. PENDING_PO (Assumed predicate: Open or Partial ONLY — NA-002)
+    (state.purchaseOrders || []).forEach(function (po) {
+      if (po.status === 'Open' || po.status === 'Partial') {
+        pushAlert({
+          key: 'PO-OPEN-' + po.id,
+          objectKey: 'PO-' + po.id,
+          family: 'PENDING_PO',
+          sourceModule: 'CM-04',
+          reference: po.poNumber,
+          title: 'Pending PO (' + po.status + '): ' + po.poNumber,
+          detail: 'Supplier: ' + po.supplierName + ' — awaiting full receipt',
+          locationId: po.locationId || null,
+          locationName: po.locationId ? getLocationName(state, po.locationId) : 'Central Warehouse',
+          raisedDate: po.date,
+          href: 'purchase_orders.html'
+        });
+      }
+    });
+
+    // 3. PENDING_GRN (Assumed predicate: Draft ONLY — NA-002)
+    (state.grns || []).forEach(function (g) {
+      if (g.status === 'Draft') {
+        pushAlert({
+          key: 'GRN-DRAFT-' + g.id,
+          objectKey: 'GRN-' + g.id,
+          family: 'PENDING_GRN',
+          sourceModule: 'CM-05',
+          reference: g.grnNumber,
+          title: 'Draft GRN Pending Completion: ' + g.grnNumber,
+          detail: 'Supplier: ' + (g.supplierName || 'N/A'),
+          locationId: g.locationId,
+          locationName: g.locationName || getLocationName(state, g.locationId),
+          raisedDate: g.date,
+          href: 'grn_list.html'
+        });
+      }
+    });
+
+    // 4. LOW_STOCK (CM-07 balances <= demo threshold — CJ-09 Open)
+    (state.inventory || []).forEach(function (inv) {
+      if (Number(inv.available || 0) <= lowThresh) {
+        const prod = (state.products || []).find(function (p) { return p.sku === inv.sku; });
+        pushAlert({
+          key: 'LOW-' + inv.sku + '-' + inv.locationId,
+          objectKey: 'LOW-' + inv.sku + '-' + inv.locationId,
+          family: 'LOW_STOCK',
+          sourceModule: 'CM-07',
+          reference: inv.sku,
+          title: 'Low Stock: ' + (prod ? prod.name : inv.sku) + ' (' + inv.sku + ')',
+          detail: 'Available: ' + Number(inv.available || 0) + ' ≤ Demo Threshold ' + lowThresh + ' (CJ-09 Open)',
+          locationId: inv.locationId,
+          locationName: getLocationName(state, inv.locationId),
+          raisedDate: todayISO(),
+          href: 'inventory.html'
+        });
+      }
+    });
+
+    // 5. TRANSFER_AWAITING_RECEIPT (CM-08 In Transit)
+    (state.stockTransfers || []).forEach(function (trf) {
+      if (trf.status === 'In Transit') {
+        pushAlert({
+          key: 'TRF-' + trf.id,
+          objectKey: 'TRF-' + trf.id,
+          family: 'TRANSFER_AWAITING_RECEIPT',
+          sourceModule: 'CM-08',
+          reference: trf.transferNumber,
+          title: 'Transfer Awaiting Receipt: ' + trf.transferNumber,
+          detail: 'From ' + (trf.fromLocationName || trf.fromLocationId) + ' → ' + (trf.toLocationName || trf.toLocationId),
+          locationId: trf.toLocationId,
+          locationName: trf.toLocationName || getLocationName(state, trf.toLocationId),
+          raisedDate: trf.date,
+          href: 'stock_operations.html?tab=transfers'
+        });
+      }
+    });
+
+    // 6. STOCK_DISCREPANCY (CM-08 open count variance not awaiting approval)
+    (state.stockCounts || []).forEach(function (sc) {
+      if (sc.status !== 'Pending Approval' && sc.status !== 'Completed' && sc.status !== 'Posted' && sc.hasVariance) {
+        pushAlert({
+          key: 'SC-DISC-' + sc.id,
+          objectKey: 'SC-' + sc.id,
+          family: 'STOCK_DISCREPANCY',
+          sourceModule: 'CM-08',
+          reference: sc.countNumber || sc.id,
+          title: 'Open Stock Discrepancy: ' + (sc.countNumber || sc.id),
+          detail: 'Variance detected (CJ-22 Open tolerance)',
+          locationId: sc.locationId || null,
+          locationName: sc.locationId ? getLocationName(state, sc.locationId) : 'Store',
+          raisedDate: sc.date,
+          href: 'stock_operations.html?tab=counts'
+        });
+      }
+    });
+
+    // 7. UNSETTLED_PAYMENT (CM-12: AR > 0, AP > 0, or Unpaid Posted expense — NA-002)
+    if (state.config && state.config.cm12Integrated) {
+      getCustomerReceivables().forEach(function (ar) {
+        if (ar.outstanding > 0) {
+          pushAlert({
+            key: 'AR-' + (ar.customerId || ar.invoiceNumber),
+            objectKey: 'AR-' + (ar.customerId || ar.invoiceNumber),
+            family: 'UNSETTLED_PAYMENT',
+            sourceModule: 'CM-12',
+            reference: ar.invoiceNumber || ar.customerId,
+            title: 'Unsettled Customer Receivable: ' + ar.customerName,
+            detail: 'Outstanding: ' + BOP.calculations.formatCurrency(ar.outstanding),
+            locationId: null,
+            locationName: 'Operational Finance',
+            raisedDate: todayISO(),
+            href: 'payments.html?tab=receivables'
+          });
+        }
+      });
+
+      getSupplierPayables().forEach(function (ap) {
+        if (ap.outstanding > 0) {
+          pushAlert({
+            key: 'AP-' + ap.supplierId,
+            objectKey: 'AP-' + ap.supplierId,
+            family: 'UNSETTLED_PAYMENT',
+            sourceModule: 'CM-12',
+            reference: ap.supplierId,
+            title: 'Unsettled Supplier Payable: ' + ap.supplierName,
+            detail: 'Outstanding: ' + BOP.calculations.formatCurrency(ap.outstanding),
+            locationId: null,
+            locationName: 'Operational Finance',
+            raisedDate: todayISO(),
+            href: 'payments.html?tab=payables'
+          });
+        }
+      });
+
+      (state.expenses || []).forEach(function (exp) {
+        if (exp.status === 'Posted' && exp.paymentStatus === 'Unpaid') {
+          pushAlert({
+            key: 'EXP-UNPAID-' + exp.id,
+            objectKey: 'EXP-' + exp.id,
+            family: 'UNSETTLED_PAYMENT',
+            sourceModule: 'CM-12',
+            reference: exp.expenseNumber,
+            title: 'Unpaid Posted Expense: ' + exp.expenseNumber + ' (' + exp.category + ')',
+            detail: 'Amount: ' + BOP.calculations.formatCurrency(exp.amount),
+            locationId: exp.locationId === 'HEAD_OFFICE' ? null : exp.locationId,
+            locationName: exp.locationName || exp.scope,
+            raisedDate: exp.date,
+            href: 'payments.html?tab=expenses'
+          });
+        }
+      });
+    }
+
+    return ok(items);
+  }
+
+  /**
+   * CM-15 (WF-CM15-03): Personal read/unread state (never completes underlying source doc).
+   */
+  function markAlertRead(alertKey, options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'MARK_READ');
+    if (!perm.ok) return perm;
+    if (!alertKey) return fail('Alert key is required.');
+
+    const state = BOP.getState();
+    const userId = opts.actorUserId || (state.session && state.session.activeUserId) || 'USR-001';
+    BOP.updateState(function (draft) {
+      draft.alertReadState = draft.alertReadState || {};
+      draft.alertReadState[userId] = draft.alertReadState[userId] || {};
+      draft.alertReadState[userId][alertKey] = {
+        readAt: new Date().toISOString(),
+        actorUserId: userId
+      };
+    });
+    return ok({ alertKey: alertKey, userId: userId, isRead: true });
+  }
+
+  function markAlertUnread(alertKey, options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'MARK_READ');
+    if (!perm.ok) return perm;
+    if (!alertKey) return fail('Alert key is required.');
+
+    const state = BOP.getState();
+    const userId = opts.actorUserId || (state.session && state.session.activeUserId) || 'USR-001';
+    BOP.updateState(function (draft) {
+      if (draft.alertReadState && draft.alertReadState[userId]) {
+        delete draft.alertReadState[userId][alertKey];
+      }
+    });
+    return ok({ alertKey: alertKey, userId: userId, isRead: false });
+  }
+
+  /**
+   * CM-15 -> CM-14 (WF-CM15-05, NA-005, NA-025): Primary-family summary counts for dashboards.
+   */
+  function getAlertSummaryForCm14(options) {
+    const res = getAttentionAlerts(options);
+    if (!res.ok) return res;
+    const byFamily = {
+      PENDING_APPROVAL: 0,
+      PENDING_PO: 0,
+      PENDING_GRN: 0,
+      LOW_STOCK: 0,
+      TRANSFER_AWAITING_RECEIPT: 0,
+      STOCK_DISCREPANCY: 0,
+      UNSETTLED_PAYMENT: 0
+    };
+    let unreadCount = 0;
+    res.data.forEach(function (a) {
+      if (byFamily[a.family] !== undefined) byFamily[a.family] += 1;
+      if (!a.isRead) unreadCount += 1;
+    });
+    return ok({
+      totalActive: res.data.length,
+      unreadCount: unreadCount,
+      byFamily: byFamily,
+      topItems: res.data.slice(0, 5)
+    });
+  }
+
+  /**
+   * CM-15 (WF-CM15-04, NA-015): BR-02 maintains standard catalogue rules; BR-01 approves org rules.
+   */
+  function maintainAlertRule(ruleId, patch, options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'MAINTAIN_RULES');
+    if (!perm.ok) return perm;
+
+    const p = patch || {};
+    if (p.customFormula || p.createCustomRuleFamily) {
+      return fail('Scope A alert rules are a fixed standard M17 catalogue (NA-016).');
+    }
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      draft.alertRules = (draft.alertRules && draft.alertRules.length) ? draft.alertRules : JSON.parse(JSON.stringify(CM15_DEFAULT_RULES));
+      const target = draft.alertRules.find(function (r) { return r.id === ruleId; });
+      if (!target) throw new Error('Alert rule not found in standard catalogue: ' + ruleId);
+      if (p.enabled !== undefined) target.enabled = Boolean(p.enabled);
+      if (p.severity) target.severity = p.severity;
+      target.updatedBy = opts.actorRoleId || 'BR-02';
+      target.updatedAt = new Date().toISOString();
+      updated = target;
+    });
+    return ok(updated);
+  }
+
+  function approveAlertRules(options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'APPROVE_RULES');
+    if (!perm.ok) return perm;
+
+    let approval = null;
+    BOP.updateState(function (draft) {
+      approval = {
+        approvedBy: opts.actorUserId || 'USR-001',
+        approvedRole: opts.actorRoleId || 'BR-01',
+        approvedAt: new Date().toISOString()
+      };
+      draft.alertRulesApproval = approval;
+    });
+    return ok(approval);
+  }
+
+  function blockCm15SourceMutation() {
+    return fail('CM-15 Notification Centre cannot approve, post, receive, pay, or adjust source documents (NA-007 / NA-008). Open the source module to act.');
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -6074,6 +6536,14 @@
     maintainReportDefinition: maintainReportDefinition,
     publishOrgDashboard: publishOrgDashboard,
     blockCm14SourceMutation: blockCm14SourceMutation,
+    assertNotificationPermission: assertNotificationPermission,
+    getAttentionAlerts: getAttentionAlerts,
+    markAlertRead: markAlertRead,
+    markAlertUnread: markAlertUnread,
+    getAlertSummaryForCm14: getAlertSummaryForCm14,
+    maintainAlertRule: maintainAlertRule,
+    approveAlertRules: approveAlertRules,
+    blockCm15SourceMutation: blockCm15SourceMutation,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
     reprintBarcode: reprintBarcode,

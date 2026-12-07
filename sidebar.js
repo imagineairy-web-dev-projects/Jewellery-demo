@@ -134,8 +134,25 @@ function injectCatalogueNavLink() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 
+  if (!navUl.querySelector('a[href="notifications.html"]')) {
+    const notifLi = document.createElement('li');
+    notifLi.innerHTML = `
+      <a href="notifications.html" class="nav-item">
+        <i data-lucide="bell"></i>
+        <span>Notifications</span>
+      </a>
+    `;
+    const settingsLink = Array.from(navUl.querySelectorAll('a.nav-item')).find(a => a.textContent.trim() === 'Settings');
+    if (settingsLink && settingsLink.parentElement) {
+      navUl.insertBefore(notifLi, settingsLink.parentElement);
+    } else {
+      navUl.appendChild(notifLi);
+    }
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+
   const currentFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html' || currentFile === 'dashboard.html') {
+  if (currentFile === 'products.html' || currentFile === 'suppliers.html' || currentFile === 'customers.html' || currentFile === 'pricing.html' || currentFile === 'purchase_orders.html' || currentFile === 'locations.html' || currentFile === 'sales_history.html' || currentFile === 'returns.html' || currentFile === 'payments.html' || currentFile === 'performance.html' || currentFile === 'dashboard.html' || currentFile === 'notifications.html') {
     navUl.querySelectorAll('.active-group, .active-parent, .submenu-item.active').forEach(el => {
       el.classList.remove('active-group', 'active-parent', 'active');
     });

@@ -284,7 +284,17 @@
       const costLots = lotQty > 0
         ? [{ lotId: 'LOT-' + sku + '-' + locationId, grnNumber: o.grnNumber || 'OPENING-2026', date: o.date || '2026-11-25', unitCost: unitCost, qtyRemaining: lotQty }]
         : [];
-      return {
+      const alertRules = [
+      { id: 'PENDING_APPROVAL', label: 'Pending Approvals', severity: 'Urgent', enabled: true, description: 'Documents awaiting authority (PO Pending Approval, Discrepancy/Adjustment Approval, Pricing Proposals)' },
+      { id: 'PENDING_PO', label: 'Pending Purchase Orders', severity: 'Attention', enabled: true, description: 'Confirmed POs in Open or Partial status awaiting receipt (CM-04)' },
+      { id: 'PENDING_GRN', label: 'Pending GRNs', severity: 'Attention', enabled: true, description: 'Draft GRNs started and not yet Completed (CM-05)' },
+      { id: 'LOW_STOCK', label: 'Low Stock Alerts', severity: 'Urgent', enabled: true, description: 'Available stock at or below demo threshold (CJ-09 Open)' },
+      { id: 'TRANSFER_AWAITING_RECEIPT', label: 'Transfers Awaiting Receipt', severity: 'Attention', enabled: true, description: 'Dispatched stock transfers In Transit (CM-08)' },
+      { id: 'STOCK_DISCREPANCY', label: 'Stock Discrepancies', severity: 'Urgent', enabled: true, description: 'Open stock count/variance discrepancies not yet awaiting approval (CM-08)' },
+      { id: 'UNSETTLED_PAYMENT', label: 'Unsettled Payments', severity: 'Attention', enabled: true, description: 'Customer AR > 0, Supplier AP > 0, or Unpaid Posted Expenses (CM-12)' }
+    ];
+
+    return {
         id: 'INV-' + sku + '-' + locationId,
         sku: sku,
         productId: productId,
@@ -636,6 +646,16 @@
       { id: 'ACT-0008', type: 'Sale', reference: 'INV-2026-0005', date: '2026-12-04', locationId: 'LOC-ST-04', locationName: 'New Town Store', status: 'Completed', summary: 'Sale to Arpita Mukherjee (4 units, ₹2,472.00)' }
     ];
 
+    const alertRules = [
+      { id: 'PENDING_APPROVAL', label: 'Pending Approvals', severity: 'Urgent', enabled: true, description: 'Documents awaiting authority (PO Pending Approval, Discrepancy/Adjustment Approval, Pricing Proposals)' },
+      { id: 'PENDING_PO', label: 'Pending Purchase Orders', severity: 'Attention', enabled: true, description: 'Confirmed POs in Open or Partial status awaiting receipt (CM-04)' },
+      { id: 'PENDING_GRN', label: 'Pending GRNs', severity: 'Attention', enabled: true, description: 'Draft GRNs started and not yet Completed (CM-05)' },
+      { id: 'LOW_STOCK', label: 'Low Stock Alerts', severity: 'Urgent', enabled: true, description: 'Available stock at or below demo threshold (CJ-09 Open)' },
+      { id: 'TRANSFER_AWAITING_RECEIPT', label: 'Transfers Awaiting Receipt', severity: 'Attention', enabled: true, description: 'Dispatched stock transfers In Transit (CM-08)' },
+      { id: 'STOCK_DISCREPANCY', label: 'Stock Discrepancies', severity: 'Urgent', enabled: true, description: 'Open stock count/variance discrepancies not yet awaiting approval (CM-08)' },
+      { id: 'UNSETTLED_PAYMENT', label: 'Unsettled Payments', severity: 'Attention', enabled: true, description: 'Customer AR > 0, Supplier AP > 0, or Unpaid Posted Expenses (CM-12)' }
+    ];
+
     return {
       organisation: {
         id: 'ORG-CJ-01',
@@ -721,7 +741,10 @@
       supplierPayables: supplierPayables,
       expenses: expenses,
       activityHistory: activityHistory,
-      notifications: []
+      notifications: [],
+      alertRules: alertRules,
+      alertReadState: {},
+      alertRulesApproval: { approvedBy: 'USR-001', approvedAt: '2026-12-01' }
     };
   }
 

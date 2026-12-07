@@ -64,6 +64,18 @@
       }
     });
 
+    const bellLink = document.createElement('a');
+    bellLink.href = 'notifications.html';
+    bellLink.title = 'Shared Notification Centre (CM-15)';
+    bellLink.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:#F1F5F9;color:#334155;font-size:12px;font-weight:600;text-decoration:none;border:1px solid #E2E8F0;';
+    let unreadCount = 0;
+    if (BOP.transactions && typeof BOP.transactions.getAlertSummaryForCm14 === 'function') {
+      const sum = BOP.transactions.getAlertSummaryForCm14({});
+      if (sum.ok) unreadCount = sum.data.unreadCount;
+    }
+    bellLink.innerHTML = '<i data-lucide="bell" style="width:13px;height:13px;"></i><span>' + unreadCount + '</span>';
+
+    wrap.appendChild(bellLink);
     wrap.appendChild(badge);
     wrap.appendChild(resetBtn);
     headerRight.insertBefore(wrap, headerRight.firstChild);
