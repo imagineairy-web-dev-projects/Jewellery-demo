@@ -688,7 +688,7 @@
         refundApprovalThreshold: 5000,
         supplierPaymentApprovalThreshold: 25000,
         paymentModes: ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'],
-        numberingSeries: { PO: 'PO-2026-', GRN: 'GRN-2026-', TRF: 'TRF-2026-', INV: 'INV-2026-', RET: 'RET-2026-', PAY: 'PAY-2026-', EXP: 'EXP-2026-' },
+        numberingSeries: { PO: 'PO-2026-', GRN: 'GRN-2026-', TRF: 'TRF-2026-', INV: 'INV-2026-', RET: 'RET-2026-', PAY: 'PAY-2026-', EXP: 'EXP-2026-', JV: 'JV-2026-', CNT: 'CNT-2026-', OB: 'OB-2026-', EXB: 'EXB-2026-' },
         adjustmentReasons: ['Damaged / Broken', 'Count Variance', 'Display Wear', 'Lost / Shrinkage', 'Found / Reconciled'],
         returnPolicy: { returnWindowDays: 14, allowedConditions: ['Available', 'Hold', 'Damaged'], requireReason: true },
         attributeSchema: { mandatory: ['Name', 'SKU', 'Category'], optional: ['Plating', 'StoneType', 'WeightGrams', 'Occasion'] },
@@ -727,7 +727,12 @@
         'PRD': 30,
         'SUP': 5,
         'CUS': 20,
-        'LOC': 5
+        'LOC': 5,
+        'JV-2026': 0,
+        'CNT-2026': 0,
+        'OB-2026': 0,
+        'EXB-2026': 0,
+        'IASEVT': 0
       },
       locations: locations,
       users: users,
@@ -760,7 +765,59 @@
       alertRulesApproval: { approvedBy: 'USR-001', approvedAt: '2026-12-01' },
       configAuditLog: [
         { id: 'CFGAUD-0001', at: '2026-12-01', actor: 'Vikramaditya Bose (BR-01)', section: 'INITIAL_SEED', summary: 'Initialised Scope A demo configuration (CJ-24/41/42 Open)' }
-      ]
+      ],
+      accounting: {
+        coa: [
+          { code: '1000', name: 'Cash on Hand', type: 'Asset', cashClass: true, restriction: 'Restricted', active: true, system: true, note: 'Store/HO cash drawer' },
+          { code: '1010', name: 'Bank Accounts', type: 'Asset', bankClass: true, restriction: 'Restricted', active: true, system: true, note: 'Card/UPI/Bank settlement & bank master' },
+          { code: '1100', name: 'Customer Receivables', type: 'Asset', controlType: 'AR', requiresParty: 'Customer', restriction: 'Restricted', active: true, system: true, note: 'Control -> customer sub-ledger (CM-09)' },
+          { code: '1200', name: 'Inventory', type: 'Asset', controlType: 'INVENTORY', manualForbidden: true, restriction: 'Forbidden', active: true, system: true, note: 'Accounting value only (CM-07 SoT)' },
+          { code: '1300', name: 'Supplier Advances', type: 'Asset', controlType: 'ADVANCE', restriction: 'Restricted', active: false, system: true, note: 'Out of initial release while CJ-34 Open' },
+          { code: '2000', name: 'Supplier Payables', type: 'Liability', controlType: 'AP', requiresParty: 'Supplier', restriction: 'Restricted', active: true, system: true, note: 'Control -> supplier sub-ledger (CM-03)' },
+          { code: '2010', name: 'Goods Received Not Invoiced (GRNI)', type: 'Liability', controlType: 'GRNI', restriction: 'Restricted', active: true, provisional: true, system: true, note: 'Provisional DEC-NEW-10 Option B; unused under Assumed A' },
+          { code: '2100', name: 'Tax Payable', type: 'Liability', controlType: 'TAX', restriction: 'Restricted', active: true, system: true, note: 'CJ-24 / POL-04 provisional tax control' },
+          { code: '2500', name: 'Expense Accruals / Unpaid Expenses', type: 'Liability', controlType: 'ACCRUAL', restriction: 'Allowed', active: true, system: true, note: 'OF-023 clearing for unpaid expenses' },
+          { code: '3000', name: 'Owner Equity / Capital', type: 'Equity', restriction: 'Allowed', active: true, system: true, note: 'Minimal provisional POL-14' },
+          { code: '3100', name: 'Retained Earnings', type: 'Equity', restriction: 'Allowed', active: true, system: true, note: 'Period close' },
+          { code: '3900', name: 'Opening Balance Equity', type: 'Equity', obOnly: true, restriction: 'OB_ONLY', active: true, system: true, note: 'Cutover clearing (AE-023)' },
+          { code: '4000', name: 'Sales', type: 'Income', restriction: 'Allowed', active: true, system: true, note: 'Gross/Net sales revenue' },
+          { code: '4100', name: 'Sales Returns', type: 'Income', contra: true, restriction: 'Allowed', active: true, system: true, note: 'Contra income (PL-005 / CJ-36)' },
+          { code: '4200', name: 'Sales Discounts', type: 'Income', contra: true, restriction: 'Allowed', active: true, system: true, note: 'Contra income (POL-05 Assumed)' },
+          { code: '5000', name: 'Cost of Goods Sold', type: 'COGS', restriction: 'Allowed', active: true, system: true, note: 'From CM-07 FIFO on sale/return' },
+          { code: '5100', name: 'Inventory Write-off / Adjust', type: 'Expense', restriction: 'Allowed', active: true, system: true, note: 'CJ-21 / POL-08 Open' },
+          { code: '6000', name: 'Operating Expenses', type: 'Expense', restriction: 'Allowed', active: true, system: true, note: 'General store/ops expense (CJ-33 Assumed)' },
+          { code: '6010', name: 'Rent & Utilities', type: 'Expense', restriction: 'Allowed', active: true, system: true, note: 'Store rent & utilities' },
+          { code: '6020', name: 'Staff & Store Operations', type: 'Expense', restriction: 'Allowed', active: true, system: true, note: 'Staff & store ops' },
+          { code: '6100', name: 'HO Expenses', type: 'Expense', restriction: 'Allowed', active: true, system: true, note: 'HO visible; allocation CJ-32 Open' }
+        ],
+        periods: [
+          { id: 'PRD-2026-11', name: 'Nov 2026', startDate: '2026-11-01', endDate: '2026-11-30', status: 'Open', lockedAt: null, lockedBy: null },
+          { id: 'PRD-2026-12', name: 'Dec 2026', startDate: '2026-12-01', endDate: '2026-12-31', status: 'Open', lockedAt: null, lockedBy: null },
+          { id: 'PRD-2027-01', name: 'Jan 2027', startDate: '2027-01-01', endDate: '2027-01-31', status: 'Open', lockedAt: null, lockedBy: null }
+        ],
+        journals: [],
+        events: [],
+        openingBalanceCutover: {
+          status: 'Incomplete',
+          completedAt: null,
+          completedBy: null,
+          checklist: {
+            cashBank: false,
+            ar: false,
+            ap: false,
+            inventory: false,
+            equity: false
+          }
+        },
+        exportBatches: [],
+        auditTrail: [],
+        config: {
+          purchaseRecognitionMode: 'A',
+          journalApprovalThreshold: 25000,
+          thresholdNote: 'CJ-41 Open — demo placeholder only',
+          externalSystemName: 'Unnamed (CJ-37 Open)'
+        }
+      }
     };
   }
 

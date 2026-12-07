@@ -132,6 +132,23 @@ function rebuildCanonicalSidebar() {
       </ul>
     </li>
     <li>
+      <a href="#" class="nav-item" data-nav="ias">
+        <i data-lucide="book-open-check"></i>
+        <span>Accounting (IAS)</span>
+        <i data-lucide="chevron-down" class="chevron-icon"></i>
+      </a>
+      <ul class="submenu">
+        <li><a href="accounting.html?tab=overview" class="submenu-item" data-nav="ias-overview">IAS Overview &amp; Queue</a></li>
+        <li><a href="accounting.html?tab=journals" class="submenu-item" data-nav="ias-journals">Vouchers &amp; Journals</a></li>
+        <li><a href="accounting.html?tab=statements" class="submenu-item" data-nav="ias-statements">TB, P&amp;L &amp; Balance Sheet</a></li>
+        <li><a href="accounting.html?tab=ledgers" class="submenu-item" data-nav="ias-ledgers">GL, Cash &amp; Bank Books</a></li>
+        <li><a href="accounting.html?tab=reconciliation" class="submenu-item" data-nav="ias-recon">Ops vs IAS Reconciliation</a></li>
+        <li><a href="accounting.html?tab=coa" class="submenu-item" data-nav="ias-coa">Chart of Accounts</a></li>
+        <li><a href="accounting.html?tab=periods" class="submenu-item" data-nav="ias-periods">Periods &amp; OB Cutover</a></li>
+        <li><a href="accounting.html?tab=export" class="submenu-item" data-nav="ias-export">Export (Simulate)</a></li>
+      </ul>
+    </li>
+    <li>
       <a href="notifications.html" class="nav-item" data-nav="notifications">
         <i data-lucide="bell"></i>
         <span>Notifications</span>
@@ -206,6 +223,18 @@ function markActiveNav(navUl) {
       cash: 'cash'
     };
     expandParent(navUl.querySelector(`[data-nav="${map[tabParam] || 'fin-overview'}"]`));
+  } else if (currentFile === 'accounting.html') {
+    const map = {
+      overview: 'ias-overview',
+      journals: 'ias-journals',
+      statements: 'ias-statements',
+      ledgers: 'ias-ledgers',
+      reconciliation: 'ias-recon',
+      coa: 'ias-coa',
+      periods: 'ias-periods',
+      export: 'ias-export'
+    };
+    expandParent(navUl.querySelector(`[data-nav="${map[tabParam] || 'ias-overview'}"]`));
   } else if (currentFile === 'performance.html') {
     const map = {
       overview: 'perf-overview',

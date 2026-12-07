@@ -71,6 +71,12 @@
         activeUserId: 'USR-001'
       };
     }
+    if (!migrated.accounting && typeof BOP.createSeedData === 'function') {
+      const fresh = BOP.createSeedData();
+      if (fresh && fresh.accounting) {
+        migrated.accounting = fresh.accounting;
+      }
+    }
     migrated.schemaVersion = SCHEMA_VERSION;
     return migrated;
   }

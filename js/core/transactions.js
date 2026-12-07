@@ -19,6 +19,22 @@
     return { ok: true, data: data };
   }
 
+  function emitIasEvent(eventInput, options) {
+    if (BOP.accounting && typeof BOP.accounting.emitAccountingEvent === 'function') {
+      return BOP.accounting.emitAccountingEvent(eventInput, options);
+    }
+    return null;
+  }
+
+  function getSkuUnitCostForAccounting(state, sku, locationId) {
+    const inv = (state.inventory || []).find(function (r) { return r.sku === sku && r.locationId === locationId; });
+    if (inv && Array.isArray(inv.costLots) && inv.costLots.length > 0) {
+      return Number(inv.costLots[0].unitCost || 0);
+    }
+    const prod = (state.products || []).find(function (p) { return p.sku === sku; });
+    return Number((prod && (prod.purchaseCost || prod.costPrice)) || 0);
+  }
+
   function nextDraftRef(draft, prefix, counterKey, pad) {
     if (!draft.counters) draft.counters = {};
     const key = counterKey || prefix;
@@ -589,6 +605,21 @@
 
       completedGrn = grn;
     });
+
+    if (completedGrn && completedGrn.supplierId) {
+      const grnVal = computeGrnPayableAmount(completedGrn);
+      emitIasEvent({
+        sourceModule: 'CM-05',
+        sourceDocumentId: completedGrn.id,
+        eventType: 'GRN-COMPLETE',
+        accountingDate: completedGrn.date,
+        storeOrHo: completedGrn.locationId,
+        payload: {
+          supplierId: completedGrn.supplierId,
+          totalValue: grnVal
+        }
+      }, { actorRoleId: actorRoleId });
+    }
 
     return ok(completedGrn);
   }
@@ -1328,6 +1359,26 @@
       if (approverName || approverRoleId) target.approvedBy = approverName || approverRoleId;
       updated = target;
     });
+    if (updated && Array.isArray(updated.items)) {
+      const st = BOP.getState();
+      let totalValDelta = 0;
+      updated.items.forEach(function (line) {
+        if (line.variance && line.variance !== 0) {
+          const uCost = getSkuUnitCostForAccounting(st, line.sku, updated.locationId);
+          totalValDelta = BOP.calculations.round2(totalValDelta + (Number(line.variance) * uCost));
+        }
+      });
+      if (totalValDelta !== 0) {
+        emitIasEvent({
+          sourceModule: 'CM-08',
+          sourceDocumentId: updated.id,
+          eventType: 'STOCK-COUNT',
+          accountingDate: updated.date || todayISO(),
+          storeOrHo: updated.locationId,
+          payload: { valueDelta: totalValDelta, reason: 'Stock count variance (' + updated.countNumber + ')' }
+        }, { actorRoleId: approverRoleId });
+      }
+    }
     return ok(updated);
   }
 
@@ -1411,6 +1462,21 @@
       if (approverName || approverRoleId) target.approvedBy = approverName || approverRoleId;
       updated = target;
     });
+    if (updated && updated.deltaQty) {
+      const st = BOP.getState();
+      const uCost = getSkuUnitCostForAccounting(st, updated.sku, updated.locationId);
+      const valDelta = BOP.calculations.round2(Number(updated.deltaQty) * uCost);
+      if (valDelta !== 0) {
+        emitIasEvent({
+          sourceModule: 'CM-08',
+          sourceDocumentId: updated.id,
+          eventType: 'STOCK-ADJ',
+          accountingDate: updated.date || todayISO(),
+          storeOrHo: updated.locationId,
+          payload: { sku: updated.sku, deltaQty: updated.deltaQty, valueDelta: valDelta, reason: updated.reason }
+        }, { actorRoleId: approverRoleId });
+      }
+    }
     return ok(updated);
   }
 
@@ -1503,6 +1569,21 @@
       };
       draft.damagedDispositions.unshift(created);
     });
+    if (created && created.disposition === 'Write-off') {
+      const st = BOP.getState();
+      const uCost = getSkuUnitCostForAccounting(st, created.sku, created.locationId);
+      const valDelta = -BOP.calculations.round2(Number(created.qty) * uCost);
+      if (valDelta !== 0) {
+        emitIasEvent({
+          sourceModule: 'CM-08',
+          sourceDocumentId: created.id,
+          eventType: 'STOCK-DAMAGED',
+          accountingDate: created.date,
+          storeOrHo: created.locationId,
+          payload: { sku: created.sku, qty: created.qty, valueDelta: valDelta, reason: created.reason || 'Damaged write-off' }
+        }, { actorRoleId: actorRoleId });
+      }
+    }
     return ok(created);
   }
 
@@ -1781,6 +1862,7 @@
               amount: payAmt,
               status: 'Posted',
               sourceModule: 'CM-10',
+              embeddedInSaleId: invoiceNumber,
               coordinationAttemptId: attemptId,
               recordedBy: actor.name + ' (' + actor.roleCode + ')'
             });
@@ -1829,6 +1911,27 @@
       });
     } catch (coordErr) {
       return fail(coordErr.message || 'Finalise Sale failed during coordinated completion.');
+    }
+
+    if (createdSale) {
+      const sClass = createdSale.balanceDue <= 0.009 ? 'FULL_TENDER' : (createdSale.amountPaid > 0 ? 'PARTIAL' : 'CREDIT_OPEN');
+      emitIasEvent({
+        sourceModule: 'CM-10',
+        sourceDocumentId: createdSale.id,
+        eventType: 'SALE-FINAL',
+        accountingDate: createdSale.date,
+        storeOrHo: createdSale.locationId,
+        payload: {
+          customerId: createdSale.customerId,
+          settlementClass: sClass,
+          tenderLines: (createdSale.paymentBreakdown || []).map(function (p) { return { mode: p.mode, amount: p.amount }; }),
+          subtotal: createdSale.grossSales,
+          discountAmount: createdSale.discountAmount,
+          taxAmount: createdSale.taxAmount,
+          grandTotal: createdSale.grandTotal,
+          cogsTotal: createdSale.cogsTotal
+        }
+      }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
     }
 
     return ok(createdSale);
@@ -2487,6 +2590,35 @@
       return fail(coordErr.message || 'Complete Return failed during coordinated completion.');
     }
 
+    if (completed) {
+      const grossRet = BOP.calculations.round2((completed.items || []).reduce(function (s, it) {
+        return s + (Number(it.qty || 0) * Number(it.unitPrice || 0));
+      }, 0));
+      const discRev = BOP.calculations.round2(Math.max(0, grossRet - Number(completed.netReturnAmount || 0)));
+      const availCogs = completed.restockStatus === 'Available'
+        ? BOP.calculations.round2((completed.items || []).reduce(function (s, it) { return s + (Number(it.qty || 0) * Number(it.unitCost || 0)); }, 0))
+        : 0;
+      emitIasEvent({
+        sourceModule: 'CM-10',
+        sourceDocumentId: completed.id,
+        eventType: 'RETURN-COMPLETE',
+        accountingDate: completed.completedAt || completed.date || todayISO(),
+        storeOrHo: completed.locationId,
+        payload: {
+          customerId: completed.customerId,
+          originalSaleId: completed.saleId,
+          restockStatus: completed.restockStatus,
+          grossReturnSubtotal: grossRet,
+          discountReversed: discRev,
+          taxReversed: Number(completed.taxRefundAmount || 0),
+          refundAmount: Number(completed.totalRefundAmount || 0),
+          refundMode: completed.refundMode || 'Cash',
+          arAdjustment: 0,
+          availableCogsReversed: availCogs
+        }
+      }, options);
+    }
+
     return ok(completed);
   }
 
@@ -2629,6 +2761,24 @@
         summary: scope + ' expense (' + paymentStatus + '): ' + created.category + ' (' + BOP.calculations.formatCurrency(created.amount) + ')'
       });
     });
+
+    if (created) {
+      emitIasEvent({
+        sourceModule: 'CM-12',
+        sourceDocumentId: created.id,
+        eventType: 'EXP-REC',
+        accountingDate: created.date,
+        storeOrHo: created.locationId,
+        payload: {
+          locationId: created.locationId,
+          scope: created.scope,
+          category: created.category,
+          amount: created.amount,
+          status: created.paymentStatus,
+          mode: created.mode
+        }
+      }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
+    }
 
     return ok(created);
   }
@@ -5110,6 +5260,20 @@
       });
       updated = exp;
     });
+    if (updated) {
+      emitIasEvent({
+        sourceModule: 'CM-12',
+        sourceDocumentId: updated.id,
+        eventType: 'EXP-PAID',
+        accountingDate: updated.paymentDate || todayISO(),
+        storeOrHo: updated.locationId,
+        payload: {
+          wasPaidAtCreate: false,
+          amount: updated.amount,
+          mode: updated.mode
+        }
+      }, { actorUserId: opts.actorUserId, actorRoleId: opts.actorRoleId });
+    }
     return ok(updated);
   }
 
@@ -5174,6 +5338,21 @@
         summary: 'Supplier Payment to ' + supplier.name + ' (' + BOP.calculations.formatCurrency(amount) + ' via ' + modeCheck.data + ')'
       });
     });
+
+    if (created) {
+      emitIasEvent({
+        sourceModule: 'CM-12',
+        sourceDocumentId: created.id,
+        eventType: 'SUP-PAY',
+        accountingDate: created.date,
+        storeOrHo: created.locationId,
+        payload: {
+          supplierId: created.partyId,
+          amount: created.amount,
+          mode: created.mode
+        }
+      }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
+    }
 
     return ok(created);
   }
@@ -5240,6 +5419,22 @@
         summary: 'Customer Receipt from ' + created.partyName + ' (' + BOP.calculations.formatCurrency(amount) + ' via ' + modeCheck.data + ')'
       });
     });
+
+    if (created) {
+      emitIasEvent({
+        sourceModule: 'CM-12',
+        sourceDocumentId: created.id,
+        eventType: 'RCPT',
+        accountingDate: created.date,
+        storeOrHo: created.locationId,
+        payload: {
+          customerId: created.partyId,
+          amount: created.amount,
+          mode: created.mode,
+          embeddedInSaleId: input.embeddedInSaleId || null
+        }
+      }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
+    }
 
     return ok(created);
   }

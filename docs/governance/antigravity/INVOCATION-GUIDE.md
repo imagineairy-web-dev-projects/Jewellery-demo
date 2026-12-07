@@ -24,7 +24,7 @@ Portable instructions for running specialised engineering roles without native A
 
 ## 3. Current authorised work
 
-Check `docs/governance/BOP-PROJECT-CONTROL.md` for live module status (CM-01–CM-10 are PO Accepted including CM-05; CM-11 is Acceptance Pending; CM-12 is awaiting PO Approval and not authorised for implementation).
+Check `docs/governance/BOP-PROJECT-CONTROL.md` for live module status. CM-01–CM-16 are PO Accepted. **IAS** (CJ-SPEC-IAS) is PO Approved / Implementation Planned — see `BOP-IAS-AG-HANDOVER.md`.
 
 ## 4. Finish a task
 

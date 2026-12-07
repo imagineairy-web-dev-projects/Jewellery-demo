@@ -68,7 +68,9 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-15 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 115/115 automated tests) |
 | CM-16 specification | Cursor | **Done** — Product Owner Approved (7 December 2026) |
 | CM-16 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 118/118 automated tests) |
-| Next Cursor specification | Cursor | **Catalogue complete (CM-01–CM-16)** — next Cursor TBD (clarifications / programme; not a further CM SPEC in CJ-C2) |
+| Next Cursor specification | Cursor | **Catalogue complete (CM-01–CM-16)** — clarifications / live S1–S3 apply; IAS SPEC Done |
+| **IAS specification** | Cursor | **Done** — Product Owner Approved (7 December 2026); named subsystem (no CM number) |
+| **IAS implementation** | Antigravity | **Acceptance Pending** — Independent Review **Compliant** after D-01–D-04 fixes (not PO Accepted) |
 
 ---
 
@@ -99,6 +101,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CJ-SPEC-CM-14 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised |
 | CJ-SPEC-CM-15 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised |
 | CJ-SPEC-CM-16 | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved” after Spec Reviewer Pass with notes; refinements closed); implementation authorised; **CM-01–CM-16 catalogue SPECs complete** |
+| CJ-SPEC-IAS | **Product Owner Approved** | PO Approved 7 December 2026 (explicit “Approved”); named subsystem; AG Implementation Planned; S1/S3 amendment pack binding for IAS |
 
 ---
 
@@ -124,8 +127,9 @@ Columns are independent. **Prototype presence ≠ implementation complete ≠ ac
 | CM-14 | Reporting & Insights | `dashboard.html` / `dashboard.js`; `sidebar.js`; `js/core/transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm14-tests.js`: 4/4; regression: 112/112; PO browser verified) | **Accepted (7 Dec 2026)** |
 | CM-15 | Notifications & Alerts | `notifications.html` / `notifications.js`; `sidebar.js`; `dashboard.js`; `js/core/seed.js`, `transactions.js` & `ui-helpers.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm15-tests.js`: 3/3; regression: 115/115; PO browser verified) | **Accepted (7 Dec 2026)** |
 | CM-16 | Admin & Configuration | `settings.html` / `settings.js`; `sidebar.js`; `js/core/seed.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC) | **Recorded — pass** (`cm16-tests.js`: 3/3; regression: 118/118; PO browser verified) | **Accepted (7 Dec 2026)** |
+| **IAS** | Integrated Accounting Subsystem (named; no CM#) | `accounting.html` / `accounting.js`; `sidebar.js`; `styles.css`; `js/core/accounting.js`, `seed.js`, `state.js` & `transactions.js` | **Approved** | **Accepted** | Approved (CJ-SPEC-IAS) | **Recorded — pass** (`ias-tests.js`: 13/13; full regression: 18/18 suites; browser UI & re-QA verified) | **Accepted (7 Dec 2026)** |
 
-**CM-01 through CM-10 are Product Owner Accepted (5 December 2026)** and **CM-11 through CM-16 are Product Owner Accepted (7 December 2026)** following automated test passes (118/118) and PO verification.
+**CM-01 through CM-10 are Product Owner Accepted (5 December 2026)** and **CM-11 through CM-16 + IAS are Product Owner Accepted (7 December 2026)** following automated test passes (18/18 suites), independent review (**Compliant**), and PO verification.
 
 ---
 
@@ -200,6 +204,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-14 PO Approved | CJ-SPEC-CM-14 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-14 |
 | CM-15 PO Approved | CJ-SPEC-CM-15 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-15 |
 | CM-16 PO Approved | CJ-SPEC-CM-16 Product Owner Approved; Scope A Implementation Planned (Partial/Simulate) | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-16; **CM-01–CM-16 catalogue SPECs complete** |
+| IAS PO Approved | CJ-SPEC-IAS Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement IAS; see antigravity/BOP-IAS-AG-HANDOVER.md |
 
 ---
 
@@ -266,6 +271,11 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-07 | CJ-SPEC-CM-16 targeted patches after Spec Reviewer findings (M1 discount-exception link-only / non-discount gates; M2 Assumed payment modes; Minors m1–m6 incl. CFG-* rename); remains **Specification In Progress**; re-review awaited; not Ready for PO Review; Opens not closed; CM-01–CM-15 / CJ-C* not amended |
 | 2026-12-07 | CJ-SPEC-CM-16 Spec Reviewer re-review **Pass with notes** → **Ready for Product Owner Review** (not PO Approved); CM-16 impl not authorised; Opens/Assumeds not closed; CM-01–CM-15 / CJ-C* not amended |
 | 2026-12-07 | PO Approved CJ-SPEC-CM-16 (explicit “Approved”); Scope A = Implementation Planned (Partial/Simulate; not Accepted); AG may plan/implement CM-16; **CM-01–CM-16 catalogue SPECs complete**; next Cursor TBD (clarifications / programme); CM-01–CM-15 / CJ-C* not amended; Opens/Assumeds not closed |
+| 2026-12-07 | IAS Strategic Direction + SPEC drafting (DEC-NEW-27); Spec Reviewer Pass with notes; pre-approval Findings 1–6 correction pass |
+| 2026-12-07 | PO Approved CJ-SPEC-IAS (explicit “Approved”); S1/S3 amendment pack binding for IAS; Scope A = **Implementation Planned** (not Accepted); AG handover + engineering plan published; Opens/Assumeds not closed; live CM-* banners not fully rewritten — IAS package prevails for IAS scope |
+| 2026-12-07 | Antigravity implemented BOP IAS (Scope A, P0–P10): `js/core/accounting.js`, `accounting.html`/`accounting.js`, event hooks in `transactions.js`, `tests/ias-tests.js` (12/12), full 18-suite regression green, browser QA claimed 6/6; control briefly marked Compliant / Acceptance Pending |
+| 2026-12-07 | Cursor independent implementation review vs CJ-SPEC-IAS: verdict **Gaps** — D-01 Ops↔IAS recon reads wrong CM-13 shape (`totalNetSales` vs `totals.netSales` → ops always 0); D-02 reverse excludes original from TB leaving only reversing Posted (net flip); D-03 stock-count IAS emit dead (`updated.deltaQty`); suite thin (does not catch D-01/D-02). Automated 12/12 + 18/18 reconfirmed. **Fix-before-PO**; not PO Accepted |
+| 2026-12-07 | AG applied IAS D-01–D-04 refinements; Cursor re-review vs CJ-SPEC-IAS: verdict **Compliant** — recon uses `opsResult.totals`; TB includes Posted+Reversed (net-zero after reverse); stock-count emits `STOCK-COUNT`; AP tie-out via `getSupplierPayables`; suite hardened to 13/13. Automated reconfirmed 13/13 + 18/18. Residual non-blocking: sidebar IAS nav not role-gated (engine IAS-* perms still enforce). → **Acceptance Pending** (not PO Accepted) |
 
 ---
 
@@ -277,6 +287,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | [WORKFLOW-AND-HANDOVER.md](./WORKFLOW-AND-HANDOVER.md) | Process |
 | [REPORTING-TEMPLATES.md](./REPORTING-TEMPLATES.md) | Report formats |
 | [antigravity/README.md](./antigravity/README.md) | AG portable pack |
+| [antigravity/BOP-IAS-AG-HANDOVER.md](./antigravity/BOP-IAS-AG-HANDOVER.md) | IAS → AG handover |
+| [antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](./antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | IAS Scope A engineering plan |
 | `AGENTS.md` (repo root) | Cursor entry index |
 | `.cursor/rules/` | Project rules |
 | `.cursor/agents/` | Cursor subagents |

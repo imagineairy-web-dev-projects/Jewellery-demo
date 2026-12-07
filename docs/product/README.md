@@ -47,12 +47,15 @@ docs/product/
 | CM-14 Reporting & Insights | [cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md](./cj/specs/CJ-SPEC-CM-14-REPORTING-AND-INSIGHTS.md) *(Product Owner Approved)* |
 | CM-15 Notifications & Alerts | [cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md](./cj/specs/CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md) *(Product Owner Approved)* |
 | CM-16 Administration & Configuration | [cj/specs/CJ-SPEC-CM-16-ADMINISTRATION-AND-CONFIGURATION.md](./cj/specs/CJ-SPEC-CM-16-ADMINISTRATION-AND-CONFIGURATION.md) *(Product Owner Approved)* |
+| IAS Integrated Accounting Subsystem | [cj/specs/CJ-SPEC-IAS-INTEGRATED-ACCOUNTING-SUBSYSTEM.md](./cj/specs/CJ-SPEC-IAS-INTEGRATED-ACCOUNTING-SUBSYSTEM.md) *(Product Owner Approved; named subsystem — no CM number)* |
 
 ### Cross-module analysis
 
 | Doc | Purpose |
 |-----|---------|
 | CM-01→CM-05 dependencies | [cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md](./cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md) |
+| IAS amendment pack / event contracts | [cj/amendments/README.md](./cj/amendments/README.md) |
+| IAS analysis pack | [../analysis/](../analysis/) |
 
 ---
 

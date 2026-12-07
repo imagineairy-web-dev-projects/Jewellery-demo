@@ -22,7 +22,8 @@ Antigravity (Engineering Lead) remains accountable for all delegated work, integ
 
 ## Hard constraints
 
-- Implement only against **Product Owner Approved** specifications (check `docs/governance/BOP-PROJECT-CONTROL.md` — CM-01–CM-10 including CM-05 are PO Approved & Accepted; unapproved specs such as CM-12 are not authorised).
+- Implement only against **Product Owner Approved** specifications (check `docs/governance/BOP-PROJECT-CONTROL.md`).
+- **IAS** (CJ-SPEC-IAS) is PO Approved / Implementation Planned — see [BOP-IAS-AG-HANDOVER.md](./BOP-IAS-AG-HANDOVER.md).
 - Do not redefine product scope; escalate material conflicts per project Rule 5.
 - Record QA evidence; never claim tests that were not run.
 - Do not mark modules Accepted — Product Owner only.
@@ -33,3 +34,5 @@ Antigravity (Engineering Lead) remains accountable for all delegated work, integ
 - `docs/governance/WORKFLOW-AND-HANDOVER.md`
 - `docs/governance/STATUS-MODEL.md`
 - `docs/governance/REPORTING-TEMPLATES.md`
+- [BOP-IAS-AG-HANDOVER.md](./BOP-IAS-AG-HANDOVER.md)
+- [BOP-IAS-IMPLEMENTATION-PLAN.md](./BOP-IAS-IMPLEMENTATION-PLAN.md)

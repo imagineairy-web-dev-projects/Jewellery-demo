@@ -1,0 +1,18 @@
+# BOP IAS — Specification Package Index
+
+**Status:** **Product Owner Approved** (7 December 2026)  
+**Implementation:** Scope A **Implementation Planned** — see AG handover  
+**Live CM-* / governor bodies:** IAS package is **binding** for IAS work; Cursor may apply S1/S3 texts into live files as follow-on hygiene
+
+| Artefact | Path | Phase |
+|----------|------|-------|
+| Strategic Decision Record | [../../analysis/BOP-IAS-STRATEGIC-DECISION-RECORD.md](../../analysis/BOP-IAS-STRATEGIC-DECISION-RECORD.md) | S0 |
+| Governor amendment proposals | [BOP-IAS-GOVERNOR-AMENDMENT-PROPOSALS.md](./BOP-IAS-GOVERNOR-AMENDMENT-PROPOSALS.md) | S1 |
+| **CJ-SPEC-IAS** (core) | [../specs/CJ-SPEC-IAS-INTEGRATED-ACCOUNTING-SUBSYSTEM.md](../specs/CJ-SPEC-IAS-INTEGRATED-ACCOUNTING-SUBSYSTEM.md) | S2 + S4 |
+| Module delta proposals | [BOP-IAS-MODULE-DELTA-AMENDMENT-PROPOSALS.md](./BOP-IAS-MODULE-DELTA-AMENDMENT-PROPOSALS.md) | S3 |
+| Event contracts | [BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md](./BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md) | S3/S5 |
+| Correction resolution | [BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md](./BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md) | Pre-approve |
+| AG handover | [../../governance/antigravity/BOP-IAS-AG-HANDOVER.md](../../governance/antigravity/BOP-IAS-AG-HANDOVER.md) | Impl |
+| AG implementation plan | [../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | Impl |
+
+**Catalogue:** IAS is a **named subsystem** — no commercial CM number assigned.
