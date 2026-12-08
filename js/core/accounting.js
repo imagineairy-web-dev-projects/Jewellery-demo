@@ -1302,6 +1302,7 @@
 
   BOP.accounting = {
     IAS_PERMISSIONS: IAS_PERMISSIONS,
+    hasPermission: hasPermission,
     getCOA: getCOA,
     upsertAccount: upsertAccount,
     getPeriods: getPeriods,

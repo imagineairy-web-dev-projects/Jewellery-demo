@@ -863,10 +863,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function currentActorRole() {
+    const state = BOP.getState();
+    const uid = state.session && state.session.activeUserId;
+    const actor = uid && (state.users || []).find(u => u.id === uid);
+    return (actor && actor.roleCode) || 'BR-01';
+  }
+
   function render() {
     renderHeaderState();
     const container = document.getElementById('ias-main-container');
     if (!container) return;
+
+    const tabs = document.getElementById('ias-tabs');
+    const roleCode = currentActorRole();
+    if (BOP.accounting.hasPermission && !BOP.accounting.hasPermission(roleCode, 'IAS-V')) {
+      if (tabs) tabs.style.display = 'none';
+      container.innerHTML = `<div class="empty-state" role="alert" style="padding:28px;border:1px solid #FECACA;background:#FEF2F2;border-radius:8px;">
+        <h2 style="margin:0 0 8px 0;color:#991B1B;">IAS view not permitted</h2>
+        <p style="margin:0;color:#7F1D1D;">Role <strong>${esc(roleCode)}</strong> does not have IAS-V access. Use Preview as / Settings to switch to an authorised persona (BR-01/02/03/04/08/09).</p>
+      </div>`;
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      return;
+    }
+    if (tabs) tabs.style.display = '';
 
     if (activeTab === 'overview') renderOverview(container);
     else if (activeTab === 'journals') renderJournals(container);

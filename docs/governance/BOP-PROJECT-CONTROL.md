@@ -70,7 +70,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-16 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 118/118 automated tests) |
 | Next Cursor specification | Cursor | **Catalogue complete (CM-01–CM-16)** — clarifications / live S1–S3 apply; IAS SPEC Done |
 | **IAS specification** | Cursor | **Done** — Product Owner Approved (7 December 2026); named subsystem (no CM number) |
-| **IAS implementation** | Antigravity | **Acceptance Pending** — Independent Review **Compliant** after D-01–D-04 fixes (not PO Accepted) |
+| **IAS implementation** | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026); aligns with Section C register (was stale “Acceptance Pending” in §A) |
 
 ---
 
@@ -276,6 +276,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-07 | Antigravity implemented BOP IAS (Scope A, P0–P10): `js/core/accounting.js`, `accounting.html`/`accounting.js`, event hooks in `transactions.js`, `tests/ias-tests.js` (12/12), full 18-suite regression green, browser QA claimed 6/6; control briefly marked Compliant / Acceptance Pending |
 | 2026-12-07 | Cursor independent implementation review vs CJ-SPEC-IAS: verdict **Gaps** — D-01 Ops↔IAS recon reads wrong CM-13 shape (`totalNetSales` vs `totals.netSales` → ops always 0); D-02 reverse excludes original from TB leaving only reversing Posted (net flip); D-03 stock-count IAS emit dead (`updated.deltaQty`); suite thin (does not catch D-01/D-02). Automated 12/12 + 18/18 reconfirmed. **Fix-before-PO**; not PO Accepted |
 | 2026-12-07 | AG applied IAS D-01–D-04 refinements; Cursor re-review vs CJ-SPEC-IAS: verdict **Compliant** — recon uses `opsResult.totals`; TB includes Posted+Reversed (net-zero after reverse); stock-count emits `STOCK-COUNT`; AP tie-out via `getSupplierPayables`; suite hardened to 13/13. Automated reconfirmed 13/13 + 18/18. Residual non-blocking: sidebar IAS nav not role-gated (engine IAS-* perms still enforce). → **Acceptance Pending** (not PO Accepted) |
+| 2026-12-08 | Demo final audit: §A Active priorities IAS row synced to **Accepted** to match Section C register / summary (7 Dec 2026). Residual DR-06 addressed in app: IAS nav + accounting page gated by IAS-V. |
 
 ---
 

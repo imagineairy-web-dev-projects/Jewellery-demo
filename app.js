@@ -255,7 +255,7 @@
           </div>
         </td>
         <td class="text-right">
-          <input type="number" class="grn-qty-input inline-qty-input" data-idx="${index}" value="${item.qty}" min="1" step="1" aria-label="Received quantity for ${item.sku}">
+          <input type="number" id="grn-qty-${index}" name="grnQty_${index}" class="grn-qty-input inline-qty-input" data-idx="${index}" value="${item.qty}" min="1" step="1" aria-label="Received quantity for ${item.sku}">
         </td>
         <td>
           <div class="grn-condition-group ${isReconcileError ? 'has-error' : ''}" title="Accepted = Received − Damaged − Hold">
@@ -265,17 +265,17 @@
             </div>
             <div class="grn-cond-field">
               <span class="grn-cond-label">Damaged</span>
-              <input type="number" class="grn-cond-input inline-dmg-input" data-idx="${index}" value="${dmg}" min="0" aria-label="Damaged quantity for ${item.sku}">
+              <input type="number" id="grn-dmg-${index}" name="grnDmg_${index}" class="grn-cond-input inline-dmg-input" data-idx="${index}" value="${dmg}" min="0" aria-label="Damaged quantity for ${item.sku}">
             </div>
             <div class="grn-cond-field">
               <span class="grn-cond-label">Hold</span>
-              <input type="number" class="grn-cond-input inline-hold-input" data-idx="${index}" value="${hld}" min="0" aria-label="Hold quantity for ${item.sku}">
+              <input type="number" id="grn-hold-${index}" name="grnHold_${index}" class="grn-cond-input inline-hold-input" data-idx="${index}" value="${hld}" min="0" aria-label="Hold quantity for ${item.sku}">
             </div>
           </div>
           ${isReconcileError ? `<div class="grn-cond-error">Damaged + Hold (${dmg + hld}) exceeds Received (${item.qty}).</div>` : ''}
         </td>
         <td class="text-right">
-          <input type="number" class="grn-cost-input inline-cost-input" data-idx="${index}" value="${item.unitCost}" min="0" step="5" aria-label="Purchase cost for ${item.sku}">
+          <input type="number" id="grn-cost-${index}" name="grnCost_${index}" class="grn-cost-input inline-cost-input" data-idx="${index}" value="${item.unitCost}" min="0" step="0.01" aria-label="Purchase cost for ${item.sku}">
         </td>
         <td class="text-right">${BOP.ui.formatCurrency(item.landedUnitCost)}</td>
         <td class="text-right font-semibold">${BOP.ui.formatCurrency(item.amount)}</td>

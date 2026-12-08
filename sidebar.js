@@ -3,7 +3,11 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSidebarNavigation();
   syncSessionActorHeader();
   if (window.BOP && typeof window.BOP.subscribe === 'function') {
-    window.BOP.subscribe(syncSessionActorHeader);
+    window.BOP.subscribe(() => {
+      syncSessionActorHeader();
+      const navUl = document.querySelector('.sidebar-nav > ul');
+      applyIasNavVisibility(navUl);
+    });
   }
 });
 
@@ -170,6 +174,40 @@ function rebuildCanonicalSidebar() {
 
   if (typeof lucide !== 'undefined') lucide.createIcons();
   markActiveNav(navUl);
+  applyIasNavVisibility(navUl);
+}
+
+/**
+ * Hide Accounting (IAS) nav for roles without IAS-V (CJ-SPEC-IAS / IAS_PERMISSIONS).
+ * Engine still enforces mutations; this closes the UI presentation gap (DR-06).
+ */
+function applyIasNavVisibility(navUl) {
+  if (!navUl) return;
+  const iasItem = navUl.querySelector('a.nav-item[data-nav="ias"]');
+  if (!iasItem) return;
+  const li = iasItem.closest('li');
+  if (!li) return;
+
+  // Mirror IAS_PERMISSIONS['IAS-V'] when accounting.js is not loaded on the page.
+  const IAS_V_ROLES = (window.BOP && BOP.accounting && BOP.accounting.IAS_PERMISSIONS && BOP.accounting.IAS_PERMISSIONS['IAS-V'])
+    || ['BR-01', 'BR-02', 'BR-03', 'BR-04', 'BR-08', 'BR-09'];
+
+  let roleCode = null;
+  if (window.BOP && typeof BOP.getState === 'function') {
+    const state = BOP.getState();
+    const uid = state && state.session && state.session.activeUserId;
+    const actor = uid && Array.isArray(state.users) ? state.users.find(u => u.id === uid) : null;
+    roleCode = actor && actor.roleCode;
+  }
+  if (!roleCode) {
+    const roleEl = document.querySelector('.user-profile .user-role');
+    const raw = roleEl ? String(roleEl.textContent || '').trim() : '';
+    const m = raw.match(/BR-\d{2}/);
+    roleCode = m ? m[0] : null;
+  }
+
+  const allowed = !roleCode || IAS_V_ROLES.indexOf(roleCode) !== -1;
+  li.style.display = allowed ? '' : 'none';
 }
 
 function markActiveNav(navUl) {

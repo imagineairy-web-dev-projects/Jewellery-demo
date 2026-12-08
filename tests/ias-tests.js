@@ -436,4 +436,30 @@ runTest('13. Stock count variance emits STOCK-COUNT and posts inventory write-of
   assert.ok(cntJrn.lines.some(l => l.accountCode === '1200' && l.credit > 0));
 });
 
+// 14. IAS-V permission matrix + hasPermission export (DR-06 UI gate support)
+runTest('14. IAS-V denies BR-05/06/07; allows BR-01/03/04/08/09; hasPermission exported', () => {
+  assert.strictEqual(typeof BOP.accounting.hasPermission, 'function');
+  assert.strictEqual(BOP.accounting.hasPermission('BR-07', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-05', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-06', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-01', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-03', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-04', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-08', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-09', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-07', 'IAS-J'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-08', 'IAS-J'), true);
+
+  const denied = BOP.accounting.createManualJournal({
+    narration: 'Should fail for BR-07',
+    postNow: true,
+    lines: [
+      { accountCode: '6000', debit: 10, credit: 0 },
+      { accountCode: '1000', debit: 0, credit: 10 }
+    ]
+  }, { actorRoleId: 'BR-07', actorUserId: 'USR-006' });
+  assert.strictEqual(denied.ok, false);
+  assert(/Permission denied/i.test(denied.error || ''));
+});
+
 console.log(`\nCompleted: ${passed} IAS test(s) passed.`);
