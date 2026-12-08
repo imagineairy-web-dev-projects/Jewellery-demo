@@ -138,7 +138,8 @@ Each section lists **proposed textual/rule changes** to insert into the named ap
 ### Add / change
 
 1. Extend config ownership candidates: accounting period calendar; IAS document numbering series; period lock policy hooks; COA maintain permission binding; opening-balance period flag.
-2. Cash/bank **account master catalogue** — owner **[Open] DEC-NEW-08a** (CM-16 or IAS admin under CM-16 perms); payment modes remain CFG-026.
+2. Cash/bank **account master catalogue** — owner **[Confirmed] DEC-NEW-08a Option A = CM-16** (8 Dec 2026); payment modes remain CFG-026 (≠ masters); Scope B multi-account; Scope A pooled 1000/1010; balances remain IAS.
+2a. **Follow-on (non-blocking for 08a):** when commercial multi-account is in scope, CM-10 / CM-12 settlement that moves cash/bank money must identify the applicable Active CM-16 Bank/Cash Account Master **in addition to** payment mode — apply as targeted consumer deltas to CJ-SPEC-CM-10 / CM-12 (do not invent settlement UX here).
 3. Amend CFG-021 “no full GL invented” → “no Tally-style suite invented; focused IAS configured per CJ-SPEC-IAS”.
 4. Costing-method label remains CJ-31 Assumed (not closed).
 5. Admin default no finance Execute (**CJ-48 Assumed**) extends to no default IAS-J.
@@ -149,6 +150,7 @@ Each section lists **proposed textual/rule changes** to insert into the named ap
 |----|-----------|
 | CM16-IAS-01 | Period lock prevents new IAS posts into locked period |
 | CM16-IAS-02 | Numbering series exist for Journal/Contra/OB/Export batch |
+| CM16-IAS-03 | Scope B Bank/Cash Account Master catalogue owned in CM-16; modes remain CFG-026; IAS balances reference masters; Scope A pooled posture not broken |
 
 ---
 
@@ -184,4 +186,4 @@ Do not mix into IAS mandatory AC: Logic ERP REF attachments, recurring expense t
 | Modules covered | CM-05, 07, 08, 10, 12, 13, 14, 16 (+ notes 03/09/04/11) |
 | Self-review result | Independent Reviewer **Pass with notes** (package-level) |
 | Readiness status | **Ready for Product Owner Review** (proposals — live SPECs untouched) |
-| Unresolved | DEC-NEW-08, 08a, 10; CJ-* Open/Assumed as listed in CJ-SPEC-IAS §14 |
+| Unresolved | DEC-NEW-08, 10; CJ-* Open/Assumed as listed in CJ-SPEC-IAS §14 · **Resolved:** DEC-NEW-08a Option A (CM-16) |

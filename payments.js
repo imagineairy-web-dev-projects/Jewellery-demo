@@ -458,6 +458,16 @@
     if (m) m.classList.remove('open');
   }
 
+  function populateMasterSelect(selectId, mode) {
+    const sel = document.getElementById(selectId);
+    if (!sel || !BOP.transactions.getBankCashAccounts) return;
+    const kind = BOP.transactions.modeToMasterKind ? BOP.transactions.modeToMasterKind(mode) : 'cash';
+    const masters = BOP.transactions.getBankCashAccounts({ status: 'Active' }).filter(m => kind === 'any' || m.kind === kind);
+    sel.innerHTML = masters.length
+      ? masters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')
+      : '<option value="">-- No Active Master --</option>';
+  }
+
   function openAddExpenseModal() {
     const state = BOP.getState();
     const catSel = document.getElementById('exp-category');
@@ -470,6 +480,7 @@
     document.getElementById('exp-amount').value = '';
     document.getElementById('exp-desc').value = '';
     document.getElementById('exp-pay-status').value = 'Paid';
+    populateMasterSelect('exp-master', document.getElementById('exp-mode').value);
     toggleExpensePayFields();
     openModal('modal-add-expense');
   }
@@ -477,6 +488,8 @@
   function toggleExpensePayFields() {
     const isPaid = document.getElementById('exp-pay-status').value === 'Paid';
     document.getElementById('exp-mode-group').style.display = isPaid ? 'block' : 'none';
+    const mg = document.getElementById('exp-master-group');
+    if (mg) mg.style.display = isPaid ? 'block' : 'none';
     document.getElementById('exp-pay-date-group').style.display = isPaid ? 'block' : 'none';
   }
 
@@ -487,6 +500,7 @@
     document.getElementById('mp-exp-id').value = exp.id;
     document.getElementById('mp-summary').innerHTML = `<strong>${esc(exp.expenseNumber)}</strong> — ${esc(exp.category)} (${esc(fmt(exp.amount))})<br><span style="color:#64748B;">${esc(exp.description)}</span>`;
     document.getElementById('mp-date').value = todayISO();
+    populateMasterSelect('mp-master', document.getElementById('mp-mode').value);
     openModal('modal-mark-paid');
   }
 
@@ -498,6 +512,7 @@
     document.getElementById('sp-amount').value = defaultAmt || '';
     document.getElementById('sp-date').value = todayISO();
     document.getElementById('sp-ref').value = '';
+    populateMasterSelect('sp-master', document.getElementById('sp-mode').value);
     openModal('modal-sup-payment');
   }
 
@@ -509,6 +524,7 @@
     document.getElementById('cr-amount').value = defaultAmt || '';
     document.getElementById('cr-date').value = todayISO();
     document.getElementById('cr-ref').value = invNo || '';
+    populateMasterSelect('cr-master', document.getElementById('cr-mode').value);
     openModal('modal-cust-receipt');
   }
 
@@ -556,6 +572,10 @@
     document.getElementById('btn-open-sup-payment').addEventListener('click', () => openSupPaymentModal('', ''));
     document.getElementById('btn-open-cust-receipt').addEventListener('click', () => openCustReceiptModal('', '', ''));
     document.getElementById('exp-pay-status').addEventListener('change', toggleExpensePayFields);
+    document.getElementById('exp-mode').addEventListener('change', (e) => populateMasterSelect('exp-master', e.target.value));
+    document.getElementById('mp-mode').addEventListener('change', (e) => populateMasterSelect('mp-master', e.target.value));
+    document.getElementById('sp-mode').addEventListener('change', (e) => populateMasterSelect('sp-master', e.target.value));
+    document.getElementById('cr-mode').addEventListener('change', (e) => populateMasterSelect('cr-master', e.target.value));
 
     document.getElementById('btn-save-expense').addEventListener('click', () => {
       const actor = getActiveActor();
@@ -567,6 +587,8 @@
         date: document.getElementById('exp-date').value,
         paymentStatus: payStatus,
         mode: payStatus === 'Paid' ? document.getElementById('exp-mode').value : null,
+        bankCashAccountId: payStatus === 'Paid' ? document.getElementById('exp-master').value : null,
+        strictMasterRequired: payStatus === 'Paid',
         paymentDate: payStatus === 'Paid' ? document.getElementById('exp-pay-date').value : null,
         description: document.getElementById('exp-desc').value,
         actorRoleId: actor.roleCode,
@@ -584,6 +606,8 @@
       const actor = getActiveActor();
       const res = BOP.transactions.markExpensePaid(document.getElementById('mp-exp-id').value, {
         mode: document.getElementById('mp-mode').value,
+        bankCashAccountId: document.getElementById('mp-master').value,
+        strictMasterRequired: true,
         paymentDate: document.getElementById('mp-date').value,
         actorRoleId: actor.roleCode,
         actorName: `${actor.name} (${actor.roleCode})`
@@ -600,6 +624,8 @@
         supplierId: document.getElementById('sp-supplier').value,
         amount: Number(document.getElementById('sp-amount').value),
         mode: document.getElementById('sp-mode').value,
+        bankCashAccountId: document.getElementById('sp-master').value,
+        strictMasterRequired: true,
         date: document.getElementById('sp-date').value,
         referenceNumber: document.getElementById('sp-ref').value,
         actorRoleId: actor.roleCode,
@@ -619,6 +645,8 @@
         customerId: document.getElementById('cr-customer').value || null,
         amount: Number(document.getElementById('cr-amount').value),
         mode: document.getElementById('cr-mode').value,
+        bankCashAccountId: document.getElementById('cr-master').value,
+        strictMasterRequired: true,
         date: document.getElementById('cr-date').value,
         referenceNumber: document.getElementById('cr-ref').value,
         actorRoleId: actor.roleCode,

@@ -60,6 +60,31 @@
     return true;
   }
 
+  /**
+   * Fill missing config keys from the current seed without overwriting explicit values
+   * (including intentional `false`). Prevents stale localStorage (same schemaVersion)
+   * from dropping flags such as cm12Integrated and showing "Not yet integrated (CM-12)".
+   */
+  function ensureConfigDefaults(state) {
+    if (!state || typeof state !== 'object') return state;
+    if (!state.config || typeof state.config !== 'object') {
+      state.config = {};
+    }
+    if (typeof BOP.createSeedData === 'function') {
+      const fresh = BOP.createSeedData();
+      const seedCfg = (fresh && fresh.config) || {};
+      Object.keys(seedCfg).forEach(function (key) {
+        if (state.config[key] === undefined) {
+          state.config[key] = deepClone(seedCfg[key]);
+        }
+      });
+    } else {
+      if (state.config.cm12Integrated === undefined) state.config.cm12Integrated = true;
+      if (state.config.grnContributesPayable === undefined) state.config.grnContributesPayable = true;
+    }
+    return state;
+  }
+
   function migrateState(loaded) {
     const migrated = deepClone(loaded);
     if (!migrated.counters || typeof migrated.counters !== 'object') {
@@ -77,6 +102,7 @@
         migrated.accounting = fresh.accounting;
       }
     }
+    ensureConfigDefaults(migrated);
     migrated.schemaVersion = SCHEMA_VERSION;
     return migrated;
   }
@@ -150,7 +176,9 @@
       _state = createFreshSeed();
       save();
     } else {
-      _state = loaded;
+      _state = ensureConfigDefaults(loaded);
+      // Persist repaired defaults so CM-09/CM-03 balance panels stay integrated across reloads.
+      save();
     }
 
     return _state;

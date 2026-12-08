@@ -136,6 +136,8 @@ runTest('5. Outstanding balance visibility follows CM-12 sole source of truth (A
   const balAvail = BOP.transactions.getCustomerBalanceState('CUS-001');
   assert.strictEqual(balAvail.available, true);
   assert.strictEqual(typeof balAvail.balance, 'number');
+  // Seed CUS-001: fully paid sale + completed return with cash refund => AR 0 (not negative)
+  assert.strictEqual(balAvail.balance, 0, 'Paid sale with refunded return must not show negative AR');
 
   // When CM-12 is not integrated, must not show unverified 0
   BOP.updateState(draft => { draft.config.cm12Integrated = false; });
@@ -143,6 +145,15 @@ runTest('5. Outstanding balance visibility follows CM-12 sole source of truth (A
   assert.strictEqual(balUnavail.available, false);
   assert.strictEqual(balUnavail.balance, null);
   assert.ok(balUnavail.label.includes('Unavailable'), 'Must not show unverified 0 when CM-12 not integrated');
+
+  // Stale localStorage missing cm12Integrated must be repaired on reload (Customers panel regression)
+  BOP.updateState(draft => { delete draft.config.cm12Integrated; });
+  assert.strictEqual(BOP.getState().config.cm12Integrated, undefined);
+  BOP.init({ forceReload: true });
+  assert.strictEqual(BOP.getState().config.cm12Integrated, true, 'Missing cm12Integrated must default from seed on init');
+  const balRepaired = BOP.transactions.getCustomerBalanceState('CUS-001');
+  assert.strictEqual(balRepaired.available, true);
+  assert.strictEqual(balRepaired.balance, 0);
 });
 
 runTest('6. Roles & permissions follow CJ-C3 (BR-07/BR-04 Ops, BR-06 None, Auditor View-only) (AC-9)', () => {

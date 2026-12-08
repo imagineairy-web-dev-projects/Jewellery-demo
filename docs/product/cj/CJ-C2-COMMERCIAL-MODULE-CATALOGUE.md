@@ -107,6 +107,7 @@ Any transaction owned or triggered by a module must be specified using the **twe
 | Return policies | CM-16 + CM-10 | CM-07,12 |
 | Approval thresholds | CM-16 | CM-04,08,10,11,12 |
 | Numbering conventions | CM-16 | All document-producing modules |
+| Bank/Cash Account Master catalogue | **CM-16** (**DEC-NEW-08a Option A**); balances owned by **IAS** | IAS; CM-10/CM-12 commercial settlement |
 
 ### 3.3 Inventory governance (summary)
 
@@ -679,25 +680,27 @@ Hard-coded policies; inability to fit another imitation-jewellery business; weak
 | **Numbering conventions** | Document series for PO, GRN, transfer, invoice, expense, etc. |
 | **Users & roles (container)** | Role assignment; enforcement detail owned by future CJ-C3 |
 | **Business settings** | Org-level switches (e.g. allow GRN without PO; costing method selection) |
+| **Payment-mode catalogue** | Assumed tender modes (cash/card/UPI/bank/other) — **not** Bank/Cash Account Masters |
+| **Bank/Cash Account Master catalogue** | Commercial multiple cash and bank account identities (**DEC-NEW-08a Option A**); **IAS** owns balances |
 | **Audit / activity policy** | Which actions must write audit history |
 
 **Capabilities**  
-Organisation settings · user/role management (commercial) / demo role simulation (prototype) · tax configuration · document numbering · policy editors above · audit history viewer · demo reset is a prototype concern (Blueprint), not a commercial ERP feature
+Organisation settings · user/role management (commercial) / demo role simulation (prototype) · tax configuration · document numbering · policy editors above · commercial Bank/Cash Account Masters · audit history viewer · demo reset is a prototype concern (Blueprint), not a commercial ERP feature
 
 **Records Owned**  
-Configuration setting · Tax setup · Numbering series · Reason code lists · Policy records · Audit/activity entries (or policy for them) · User/role assignment records
+Configuration setting · Tax setup · Numbering series · Reason code lists · Policy records · Payment-mode catalogue · Bank/Cash Account Master catalogue (commercial) · Audit/activity entries (or policy for them) · User/role assignment records
 
 **Dependencies**  
-Foundational for all modules; CJ-C3 will define permission semantics.
+Foundational for all modules; CJ-C3 will define permission semantics; IAS consumes Bank/Cash Account Masters for balances/books.
 
 **Boundaries**  
 - Included: configuration and governance foundation.  
-- Not included: price values themselves (CM-11); location master data entry day-to-day (CM-01); inventing precious-metal settings.
+- Not included: price values themselves (CM-11); location master data entry day-to-day (CM-01); inventing precious-metal settings; cash/bank **balances** or bank reconciliation (IAS / **DEC-NEW-08**).
 
 **Importance**  
 Core foundational.  
-**Scope A:** simulate roles; expose essential config needed for demo integrity.  
-**Scope B:** full configuration management for multi-customer product readiness.
+**Scope A:** simulate roles; expose essential config needed for demo integrity; **Bank/Cash Account Master catalogue not mandatory** (pooled Cash/Bank GL allowed).  
+**Scope B:** full configuration management for multi-customer product readiness, including multiple cash and bank account masters.
 
 ---
 

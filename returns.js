@@ -214,6 +214,19 @@
     document.getElementById('btn-new-return').addEventListener('click', () => openReturnModal(null));
     document.getElementById('btn-close-ret-modal').addEventListener('click', () => document.getElementById('return-modal').classList.remove('open'));
     document.getElementById('ret-invoice-select').addEventListener('change', renderReturnableLines);
+    document.getElementById('ret-refund-mode').addEventListener('change', populateReturnMasterSelect);
+
+    function populateReturnMasterSelect() {
+      const sel = document.getElementById('ret-refund-master');
+      if (!sel || !BOP.transactions.getBankCashAccounts) return;
+      const mode = document.getElementById('ret-refund-mode').value || 'Cash';
+      const kind = BOP.transactions.modeToMasterKind ? BOP.transactions.modeToMasterKind(mode) : 'cash';
+      const masters = BOP.transactions.getBankCashAccounts({ status: 'Active' }).filter(m => kind === 'any' || m.kind === kind);
+      sel.innerHTML = masters.length
+        ? masters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')
+        : '<option value="">-- No Active Master --</option>';
+    }
+    populateReturnMasterSelect();
 
     document.getElementById('btn-save-ret-draft').addEventListener('click', () => {
       const errBox = document.getElementById('ret-form-error');
@@ -224,7 +237,8 @@
         items,
         reason: document.getElementById('ret-reason').value.trim(),
         condition: document.getElementById('ret-outcome').value,
-        refundMode: document.getElementById('ret-refund-mode').value
+        refundMode: document.getElementById('ret-refund-mode').value,
+        refundBankCashAccountId: document.getElementById('ret-refund-master') ? document.getElementById('ret-refund-master').value : ''
       });
       if (!res.ok) {
         errBox.textContent = res.error;
@@ -251,6 +265,8 @@
         reason: document.getElementById('ret-reason').value.trim(),
         condition: document.getElementById('ret-outcome').value,
         refundMode: document.getElementById('ret-refund-mode').value,
+        refundBankCashAccountId: document.getElementById('ret-refund-master') ? document.getElementById('ret-refund-master').value : '',
+        strictMasterRequired: true,
         approverUserId,
         approverRoleId
       });

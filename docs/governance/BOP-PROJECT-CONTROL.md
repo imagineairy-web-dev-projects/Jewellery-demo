@@ -70,7 +70,7 @@ On-disk product document banners may lag PO approval history. **This control doc
 | CM-16 implementation | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026, manual browser verified; 118/118 automated tests) |
 | Next Cursor specification | Cursor | **Catalogue complete (CM-01–CM-16)** — clarifications / live S1–S3 apply; IAS SPEC Done |
 | **IAS specification** | Cursor | **Done** — Product Owner Approved (7 December 2026); named subsystem (no CM number) |
-| **IAS implementation** | Antigravity | **Acceptance Pending** — Independent Review **Compliant** after D-01–D-04 fixes (not PO Accepted) |
+| **IAS implementation** | Antigravity / PO | **Accepted** — Product Owner Accepted (7 December 2026); aligns with Section C register (was stale “Acceptance Pending” in §A) |
 
 ---
 
@@ -145,6 +145,7 @@ Seeded from suite governance; not a replacement for the Clarification Register.
 | GOV-04 | After CM-05, next Cursor spec = CM-01 | Closed | PO | CM-01 | Multi-store foundation; **fulfilled** — CJ-SPEC-CM-01 Product Owner Approved 5 December 2026; then CM-06–CM-16 Approved; **CM-01–CM-16 catalogue SPECs complete** |
 | GOV-05 | AG continues CM-02 acceptance + CM-03/CM-04 impl | Closed | PO | CM-02–04 | Scope A implemented; remaining gate = **PO acceptance** |
 | CJ-* | Individual business clarifications | See Clarification Register | PO | Varies | Many remain Open / Assumed |
+| **DEC-NEW-08a** | Cash/bank account master catalogue owner | **Closed — Option A (CM-16)** | PO | CM-16, IAS, CM-10/12 | Decision + formalisation pack **PO Approved** 8 Dec 2026; implementation **PO Accepted** 8 Dec 2026 (with live browser QA limitation noted); balances IAS; modes ≠ masters; bank recon = DEC-NEW-08 Open |
 
 ---
 
@@ -181,6 +182,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | R-02 | CM-05 prototype files pre-date approved spec; impl must align to CJ-SPEC-CM-05 | Medium | AG | Closed — aligned to CJ-SPEC-CM-05 (12/12 CM-05 tests pass; browser UI check not performed) |
 | R-03 | QA suite files exist for CM-02–04 but pass/fail evidence not recorded in control doc | Medium | AG QA | **Closed** — recorded 5 Dec 2026 (6+10+15 pass); browser verification still optional/not claimed |
 | R-04 | Open clarifications may still constrain CM-02–05 behaviour | Medium | PO / Cursor | Living register |
+| R-05 | CM-05 Receive Goods UI: Add Manual Item / Add Item defects (DEF-CM05-01/02) | High | AG | **Closed** — FIX-01 (`BOP.ui.formatCurrency`); AG `cm05-tests.js` 12/12; Cursor browser re-QA pass 8 Dec 2026 (modal open/add/close, Inactive excluded, Add Item). Evidence: `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` |
 
 ---
 
@@ -205,6 +207,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | CM-15 PO Approved | CJ-SPEC-CM-15 Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-15 |
 | CM-16 PO Approved | CJ-SPEC-CM-16 Product Owner Approved; Scope A Implementation Planned (Partial/Simulate) | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement CM-16; **CM-01–CM-16 catalogue SPECs complete** |
 | IAS PO Approved | CJ-SPEC-IAS Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement IAS; see antigravity/BOP-IAS-AG-HANDOVER.md |
+| DEC-NEW-08a formalisation PO Approved | Option A CM-16 catalogue; Spec Reviewer Pass; pack PO Approved; AG Implementation Planned | N/A (docs) | **Product Owner Approved** — 8 December 2026 | AG may implement Bank/Cash Account Master; **no bank recon** (DEC-NEW-08 Open) |
+| DEC-NEW-08a implementation PO Accepted | Bank/Cash Account Master (CM-16 CFG-028/029, IAS-AC-11a–d, S3-f 2a); Cursor Compliant; PO Accepted | `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md` | **Product Owner Accepted** — 8 December 2026 | Accepted with live browser QA limitation noted; DEC-NEW-08 bank recon remains Open |
 
 ---
 
@@ -276,6 +280,17 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-07 | Antigravity implemented BOP IAS (Scope A, P0–P10): `js/core/accounting.js`, `accounting.html`/`accounting.js`, event hooks in `transactions.js`, `tests/ias-tests.js` (12/12), full 18-suite regression green, browser QA claimed 6/6; control briefly marked Compliant / Acceptance Pending |
 | 2026-12-07 | Cursor independent implementation review vs CJ-SPEC-IAS: verdict **Gaps** — D-01 Ops↔IAS recon reads wrong CM-13 shape (`totalNetSales` vs `totals.netSales` → ops always 0); D-02 reverse excludes original from TB leaving only reversing Posted (net flip); D-03 stock-count IAS emit dead (`updated.deltaQty`); suite thin (does not catch D-01/D-02). Automated 12/12 + 18/18 reconfirmed. **Fix-before-PO**; not PO Accepted |
 | 2026-12-07 | AG applied IAS D-01–D-04 refinements; Cursor re-review vs CJ-SPEC-IAS: verdict **Compliant** — recon uses `opsResult.totals`; TB includes Posted+Reversed (net-zero after reverse); stock-count emits `STOCK-COUNT`; AP tie-out via `getSupplierPayables`; suite hardened to 13/13. Automated reconfirmed 13/13 + 18/18. Residual non-blocking: sidebar IAS nav not role-gated (engine IAS-* perms still enforce). → **Acceptance Pending** (not PO Accepted) |
+| 2026-12-08 | Demo final audit: §A Active priorities IAS row synced to **Accepted** to match Section C register / summary (7 Dec 2026). Residual DR-06 addressed in app: IAS nav + accounting page gated by IAS-V. |
+| 2026-12-08 | **DEC-NEW-08a Option A** formalised: CM-16 owns Bank/Cash Account Master catalogue; IAS owns balances/books/OB; payment modes remain CFG-026; Spec Reviewer **Pass**; CJ-SPEC-CM-16 + CJ-SPEC-IAS + CJ-C2 + Scope Matrix + Clarification Register programme cross-ref updated; DEC-NEW-08 remains Open |
+| 2026-12-08 | PO **Approved** DEC-NEW-08a formalisation pack (`BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md`); Antigravity **Implementation Planned** for Bank/Cash Account Master (CFG-028/029, IAS-AC-11a–d, S3-f 2/2a); **do not** implement bank reconciliation (DEC-NEW-08 Open) |
+| 2026-12-08 | Cursor independent implementation review vs DEC-NEW-08a / CM-16 CFG-028/029 / IAS-AC-11a–d / S3-f 2a: verdict **Gaps** (No-Pass for PO acceptance). Automated: cm16 5/5, ias 15/15, cm12 6/6 green; cm10 has no master-settlement test; no AG completion report; S3-f 2a mandatory only when `strictMasterRequired` (API can default master). **Fix-before-PO** |
+| 2026-12-08 | AG applied DEC-NEW-08a FIX-01–FIX-05: unconditional Active master enforcement in `resolveSettlementBankCashAccount` and IAS `MANUAL`/`CONTRA` `1000`/`1010` validation; added Manual Journal master pickers in `accounting.js`; added CM-10 Test 8 (`tests/cm10-tests.js`). Automated: `cm16-tests.js` 5/5, `ias-tests.js` 15/15, `cm12-tests.js` 6/6, `cm10-tests.js` 8/8, `foundation-tests.js` 9/9, `_final-audit-chain.js` 0 findings. Browser QA not performed (Chrome DevTools unavailable). Completion report saved at `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md`. Status remains **Implementation Planned** (not PO Accepted). |
+| 2026-12-08 | Cursor re-review vs DEC-NEW-08a FIX-01–05: verdict **Compliant** (Pass with limitations). Prior Gaps closed: settlement master always required; CM-10 Test 8; Manual/Contra master enforcement; completion report present. Residual: live browser QA not executed (honestly disclosed). Reconfirmed automated cm10 8/8, cm12 6/6, cm16 5/5, ias 15/15, foundation 9/9, audit chain 0 findings. **Not PO Accepted** — PO may accept-with-limitation or require browser evidence first. |
+| 2026-12-08 | **Product Owner Accepted** DEC-NEW-08a Bank/Cash Account Master implementation (with live browser QA limitation noted in `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md`). DEC-NEW-08 (bank reconciliation) remains Open. |
+| 2026-12-08 | Browser QA on Receive Goods (`index.html`): **DEF-CM05-01** Add Manual Item unwired (no handler in `app.js`); **DEF-CM05-02** Add Item works only with typed Active SKU/barcode/name (empty → validation toast; `NK-1002` add verified). AG defect handover published; risk **R-05** Open. CM-05 PO Accepted **not** revoked. |
+| 2026-12-08 | Cursor independent review of AG DEF-CM05 fix draft: verdict **Gaps**. Intent OK (Active catalogue modal + datalist; `type="button"`; GR-004 framing). Blocking defect: `renderManualPickerRows` calls undefined `formatCurrency` → modal never gets `.open`. Browser: Manual click fails; Add Item `NK-1003` pass; datalist 29 Active options; `cm05-tests.js` 12/12 unchanged. **Fix-before-close R-05**; no Section C status change. |
+| 2026-12-08 | Cursor instructed AG **FIX-01** on handover (`BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md`): replace `formatCurrency` with `BOP.ui.formatCurrency` in `renderManualPickerRows`; mandatory browser re-QA + short `docs/qa/` completion note before R-05 close. |
+| 2026-12-08 | AG applied FIX-01; completion note `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` (browser pending on AG side). Cursor re-review **Compliant**: code OK; Cursor CDP browser re-QA passed mandatory steps; R-05 **Closed**. CM-05 PO Accepted unchanged (post-acceptance defect only). |
 
 ---
 
@@ -289,6 +304,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | [antigravity/README.md](./antigravity/README.md) | AG portable pack |
 | [antigravity/BOP-IAS-AG-HANDOVER.md](./antigravity/BOP-IAS-AG-HANDOVER.md) | IAS → AG handover |
 | [antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](./antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | IAS Scope A engineering plan |
+| [antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md](./antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md) | CM-05 Receive Items UI defects → AG (DEF-CM05-01/02) |
 | `AGENTS.md` (repo root) | Cursor entry index |
 | `.cursor/rules/` | Project rules |
 | `.cursor/agents/` | Cursor subagents |

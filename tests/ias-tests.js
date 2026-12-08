@@ -133,7 +133,7 @@ runTest('4. Finalise full-tender sale posts Sales + COGS; embedded RCPT skipped 
     locationId: 'LOC-ST-01',
     customerId: 'CUS-002',
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1500 }],
-    paymentBreakdown: [{ mode: 'Cash', amount: 1545 }]
+    paymentBreakdown: [{ mode: 'Cash', amount: 1545, bankCashAccountId: 'BCA-CASH-MAIN' }]
   });
   assert.strictEqual(saleRes.ok, true);
 
@@ -162,7 +162,7 @@ runTest('5. Partial sale posts AR; subsequent standalone receipt clears AR only 
     locationId: 'LOC-ST-01',
     customerId: 'CUS-002',
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
-    paymentBreakdown: [{ mode: 'Cash', amount: 1000 }]
+    paymentBreakdown: [{ mode: 'Cash', amount: 1000, bankCashAccountId: 'BCA-CASH-MAIN' }]
   });
   assert.strictEqual(saleRes.ok, true);
   assert.ok(saleRes.data.balanceDue > 0);
@@ -172,6 +172,7 @@ runTest('5. Partial sale posts AR; subsequent standalone receipt clears AR only 
     referenceNumber: saleRes.data.invoiceNumber,
     amount: saleRes.data.balanceDue,
     mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     locationId: 'LOC-ST-01',
     actorRoleId: 'BR-08'
   });
@@ -198,6 +199,7 @@ runTest('6. Complete GRN posts Dr Inventory Cr AP (Assumed A); Supplier Payment 
     supplierId: 'SUP-001',
     amount: 400,
     mode: 'Bank Transfer',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     date: '2026-12-06',
     actorRoleId: 'BR-08'
   });
@@ -222,6 +224,7 @@ runTest('7. Expense Unpaid then Paid recognises expense once and clears accrual 
 
   const paidRes = BOP.transactions.markExpensePaid(expRes.data.id, {
     mode: 'Bank Transfer',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     paymentDate: '2026-12-06',
     actorRoleId: 'BR-08'
   });
@@ -241,7 +244,7 @@ runTest('8. Return Available reverses COGS; Damaged does not reverse Available C
     locationId: 'LOC-ST-01',
     customerId: 'CUS-002',
     items: [{ sku: 'NK-1001', qty: 2, unitPrice: 1000 }],
-    paymentBreakdown: [{ mode: 'Cash', amount: 2060 }]
+    paymentBreakdown: [{ mode: 'Cash', amount: 2060, bankCashAccountId: 'BCA-CASH-MAIN' }]
   });
   assert.strictEqual(saleRes.ok, true);
 
@@ -252,6 +255,7 @@ runTest('8. Return Available reverses COGS; Damaged does not reverse Available C
     condition: 'Available',
     reason: 'Size issue',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -264,6 +268,7 @@ runTest('8. Return Available reverses COGS; Damaged does not reverse Available C
     condition: 'Damaged',
     reason: 'Broken clasp',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -373,6 +378,7 @@ runTest('11. Ops vs Accounting reconciliation produced; Management BS unreliable
     supplierId: 'SUP-001',
     amount: 500,
     mode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
     date: '2026-12-06',
     actorRoleId: 'BR-08'
   });
@@ -401,6 +407,8 @@ runTest('12. Export simulate records batch status without modifying Posted IAS; 
   BOP.accounting.createAndPostContra({
     fromAccountCode: '1000',
     toAccountCode: '1010',
+    fromBankCashAccountId: 'BCA-CASH-MAIN',
+    toBankCashAccountId: 'BCA-BANK-HDFC',
     amount: 2500,
     accountingDate: '2026-12-06'
   }, { actorRoleId: 'BR-08', actorUserId: 'USR-007' });
@@ -434,6 +442,140 @@ runTest('13. Stock count variance emits STOCK-COUNT and posts inventory write-of
   assert.strictEqual(cntJrn.status, 'Posted');
   assert.ok(cntJrn.lines.some(l => l.accountCode === '5100' && l.debit > 0));
   assert.ok(cntJrn.lines.some(l => l.accountCode === '1200' && l.credit > 0));
+});
+
+// 14. IAS-V permission matrix + hasPermission export (DR-06 UI gate support)
+runTest('14. IAS-V denies BR-05/06/07; allows BR-01/03/04/08/09; hasPermission exported', () => {
+  assert.strictEqual(typeof BOP.accounting.hasPermission, 'function');
+  assert.strictEqual(BOP.accounting.hasPermission('BR-07', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-05', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-06', 'IAS-V'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-01', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-03', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-04', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-08', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-09', 'IAS-V'), true);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-07', 'IAS-J'), false);
+  assert.strictEqual(BOP.accounting.hasPermission('BR-08', 'IAS-J'), true);
+
+  const denied = BOP.accounting.createManualJournal({
+    narration: 'Should fail for BR-07',
+    postNow: true,
+    lines: [
+      { accountCode: '6000', debit: 10, credit: 0 },
+      { accountCode: '1000', debit: 0, credit: 10 }
+    ]
+  }, { actorRoleId: 'BR-07', actorUserId: 'USR-006' });
+  assert.strictEqual(denied.ok, false);
+  assert(/Permission denied/i.test(denied.error || ''));
+});
+
+// 15. DEC-NEW-08a Option A: Per-master Cash/Bank Books, OB attribution, and pooled cutover safeguard (IAS-AC-11a-d)
+runTest('15. IAS-AC-11a-d: postings/OB reference CM-16 masters, Cash/Bank Books filter per master, control = sum of detail, pooled attribution', () => {
+  const finOpts = { actorRoleId: 'BR-08', actorUserId: 'USR-007' };
+  // Post OB for two different bank masters (HDFC & ICICI) and one cash master
+  const ob1 = BOP.accounting.createOpeningBalanceJournal({
+    accountingDate: '2026-12-01',
+    narration: 'OB HDFC + Cash',
+    requireMaster: true,
+    lines: [
+      { accountCode: '1010', debit: 50000, credit: 0, bankCashAccountId: 'BCA-BANK-HDFC' },
+      { accountCode: '1010', debit: 20000, credit: 0, bankCashAccountId: 'BCA-BANK-ICICI' },
+      { accountCode: '1000', debit: 15000, credit: 0, bankCashAccountId: 'BCA-CASH-MAIN' },
+      { accountCode: '3900', debit: 0, credit: 85000 }
+    ]
+  }, finOpts);
+  assert.strictEqual(ob1.ok, true, ob1.error);
+
+  // OB with requireMaster: true rejects missing master
+  const obMissing = BOP.accounting.createOpeningBalanceJournal({
+    accountingDate: '2026-12-01',
+    requireMaster: true,
+    lines: [
+      { accountCode: '1010', debit: 1000, credit: 0 },
+      { accountCode: '3900', debit: 0, credit: 1000 }
+    ]
+  }, finOpts);
+  assert.strictEqual(obMissing.ok, false, 'AE-020a: OB must reject missing master when required');
+
+  // Bank-to-bank contra between HDFC and ICICI
+  const contra = BOP.accounting.createAndPostContra({
+    fromAccountCode: '1010',
+    toAccountCode: '1010',
+    fromBankCashAccountId: 'BCA-BANK-HDFC',
+    toBankCashAccountId: 'BCA-BANK-ICICI',
+    amount: 10000,
+    narration: 'Transfer HDFC -> ICICI'
+  }, finOpts);
+  assert.strictEqual(contra.ok, true, contra.error);
+
+  // Filter Bank Book per master
+  const hdfcBook = BOP.accounting.getGeneralLedger({ accountCode: '1010', bankCashAccountId: 'BCA-BANK-HDFC' });
+  const iciciBook = BOP.accounting.getGeneralLedger({ accountCode: '1010', bankCashAccountId: 'BCA-BANK-ICICI' });
+  assert.strictEqual(hdfcBook.closingBalance, 40000);
+  assert.strictEqual(iciciBook.closingBalance, 30000);
+
+  // Control total = sum of master detail (IAS-AC-11c)
+  const bankSummary = BOP.accounting.getCashBankMasterSummary('1010');
+  assert.strictEqual(bankSummary.reconcilesToControl, true);
+  assert.strictEqual(bankSummary.controlTotal, 70000);
+  assert.strictEqual(bankSummary.detailTotal, 70000);
+
+  // Pooled historical balance attribution safeguard (AE-020b / IAS-AC-11d)
+  // Simulate a legacy pooled journal line on 1000 with null bankCashAccountId
+  BOP.updateState((draft) => {
+    draft.accounting.journals.unshift({
+      id: 'JV-LEGACY-POOL',
+      voucherNumber: 'JV-LEGACY-POOL',
+      voucherType: 'Opening Balance',
+      mode: 'OB',
+      status: 'Posted',
+      accountingDate: '2026-12-01',
+      storeOrHo: 'HEAD_OFFICE',
+      narration: 'Legacy pooled cash balance',
+      lines: [
+        { lineNo: 1, accountCode: '1000', accountName: 'Cash on Hand', accountType: 'Asset', debit: 5000, credit: 0, bankCashAccountId: null },
+        { lineNo: 2, accountCode: '3900', accountName: 'Opening Balance Equity', accountType: 'Equity', debit: 0, credit: 5000 }
+      ],
+      totalDebit: 5000,
+      totalCredit: 5000
+    });
+  });
+
+  const beforeAttr = BOP.accounting.getCashBankMasterSummary('1000');
+  assert.strictEqual(beforeAttr.unallocatedBalance, 5000);
+
+  const attrRes = BOP.accounting.attributePooledBalanceToMaster({
+    accountCode: '1000',
+    targetMasterId: 'BCA-CASH-MAIN'
+  }, finOpts);
+  assert.strictEqual(attrRes.ok, true, attrRes.error);
+
+  const afterAttr = BOP.accounting.getCashBankMasterSummary('1000');
+  assert.strictEqual(afterAttr.unallocatedBalance, 0, 'Pooled balance must be 0 after attribution');
+  assert.strictEqual(afterAttr.reconcilesToControl, true);
+  assert.strictEqual(afterAttr.controlTotal, 20000);
+  const mainCashRow = afterAttr.rows.find(r => r.masterId === 'BCA-CASH-MAIN');
+  assert.strictEqual(mainCashRow.netBalance, 20000, 'Designated master receives full pooled balance without silent split');
+
+  // FIX-03: Manual journal & Contra to 1000/1010 strictly require Active master
+  const mjMissing = BOP.accounting.createManualJournal({
+    reasonCode: 'ADJ-CASH',
+    narration: 'Missing cash master',
+    postNow: true,
+    lines: [
+      { accountCode: '6000', debit: 100, credit: 0 },
+      { accountCode: '1000', debit: 0, credit: 100 }
+    ]
+  }, finOpts);
+  assert.strictEqual(mjMissing.ok, false, 'Manual journal to 1000 must reject missing bankCashAccountId');
+
+  const cntMissing = BOP.accounting.createAndPostContra({
+    fromAccountCode: '1000',
+    toAccountCode: '1010',
+    amount: 500
+  }, finOpts);
+  assert.strictEqual(cntMissing.ok, false, 'Contra must reject missing bankCashAccountId');
 });
 
 console.log(`\nCompleted: ${passed} IAS test(s) passed.`);

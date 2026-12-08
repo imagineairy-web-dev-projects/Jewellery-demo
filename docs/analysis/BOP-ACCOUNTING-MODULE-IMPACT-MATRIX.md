@@ -56,7 +56,7 @@ Approval status values: `Approved ops law` · `Forbidden in current SPECs (amend
 | R-26 | Management Balance Sheet | **IAS** | CM-14 | Reliability gated on opening balances (**DEC-NEW-06a**, POL-13) | **Y** | Equity / cutover | Initial IAS | Strategic Direction — planning scope |
 | R-27 | Voucher / Journal registers | **IAS** | CM-14 | — | **Y** | — | Initial IAS | Strategic Direction — planning scope |
 | R-28 | Accounting periods + lock | **IAS** + CM-16 config | All posters | CM-16 | **Y** | CJ-C3 | Initial IAS | Strategic Direction — planning scope |
-| R-29 | Cash & bank **account master catalogue** | **CM-16** (or IAS admin under CM-16 perms) — **DEC-NEW-08a**; **balances = IAS only** | CM-12 modes/tenders only | CM-16 / new | **Y** | CFG-026 | Initial IAS | Remaining PO decision |
+| R-29 | Cash & bank **account master catalogue** | **CM-16** owns catalogue (**DEC-NEW-08a Option A Approved** 8 Dec 2026); **balances = IAS only**; modes remain CFG-026 (≠ masters); commercial multi-account; Scope A stays pooled 1000/1010 | CM-12 modes/tenders only (commercial settlement references masters) | CM-16 catalogue + IAS balances | **Y** | CFG-026; CFG-028 | Commercial (Scope B); not Scope A mandatory | **Settled** — Option A |
 | R-30 | Bank reconciliation | **IAS** | — | Forbidden today; **DEC-NEW-08** | Later if approved | R-23 | Undecided | Remaining PO decision |
 | R-31 | External accounting **export** (Hybrid) | **IAS** boundary | External system | CJ-C1 §14; CM-12/14; CJ-37 | Export section in IAS SPEC | **CJ-37** Open for system ID | Initial IAS (export only) | Strategic Direction — planning scope |
 | R-32 | Manufacturing / WIP accounting | — | — | Manufacturing Out | N | — | Deferred | Remain Out |

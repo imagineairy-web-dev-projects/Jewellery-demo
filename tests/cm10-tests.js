@@ -41,6 +41,7 @@ runTest('1. Scenario D Finalise Sale, Walk-in vs Active customer, PR-004, idempo
     customerId: null,
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
     paymentMode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -114,7 +115,7 @@ runTest('2. Discount SoD-03 self-approval block, no Old-Gold, underpayment allow
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
     discountInput: 500,
     discountMode: 'AMOUNT',
-    paymentBreakdown: [{ mode: 'Cash', amount: 500 }],
+    paymentBreakdown: [{ mode: 'Cash', amount: 500, bankCashAccountId: 'BCA-CASH-MAIN' }],
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006',
     approverRoleId: 'BR-04',
@@ -196,6 +197,7 @@ runTest('4. Estimate & Hold Sale / Release / Consume Reserved without double-ded
     locationId: 'LOC-ST-01',
     heldSaleId: hold2.data.id,
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07'
   });
   assert.strictEqual(finHold.ok, true);
@@ -210,6 +212,7 @@ runTest('5. Scenario F Returns: Open Draft cap (SR-027), Cash Refund only (SR-02
     locationId: 'LOC-ST-01',
     customerId: 'CUS-002',
     items: [{ sku: 'NK-1001', qty: 2, unitPrice: 3000 }],
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -276,6 +279,7 @@ runTest('5. Scenario F Returns: Open Draft cap (SR-027), Cash Refund only (SR-02
     reason: 'Size mismatch',
     condition: 'Available',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006',
     approverRoleId: 'BR-04',
@@ -339,6 +343,7 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
     allowDiscountOverride: true,
     taxRate: 3,
     paymentMode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -364,6 +369,7 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
     reason: 'Style change',
     condition: 'Available',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -387,6 +393,7 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
     allowDiscountOverride: true,
     taxRate: 12,
     paymentMode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -411,6 +418,7 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
     discountMode: 'AMOUNT',
     taxRate: 3,
     paymentMode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -463,6 +471,7 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
     allowDiscountOverride: true,
     taxRate: 3,
     paymentMode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -480,4 +489,86 @@ runTest('7. DEF-03 Partial & Full Return Proportional Invoice-Discount Proration
   });
   assert.strictEqual(retCombo.ok, true);
   assert.strictEqual(retCombo.data.netReturnAmount, 360);
+});
+
+runTest('8. DEC-NEW-08a Option A / S3-f 2a: CM-10 sale & return require Active Bank/Cash Account Master alongside mode', () => {
+  // 8a. Finalise Sale with split tender records Active bankCashAccountId alongside mode
+  const splitSale = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    customerId: 'CUS-001',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentBreakdown: [
+      { mode: 'Cash', amount: 500, bankCashAccountId: 'BCA-CASH-MAIN' },
+      { mode: 'UPI', amount: 1034.7, bankCashAccountId: 'BCA-BANK-ICICI' }
+    ],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(splitSale.ok, true, splitSale.error);
+  const salePayments = BOP.getState().payments.filter(p => p.referenceNumber === splitSale.data.invoiceNumber);
+  assert.strictEqual(salePayments.length, 2);
+  assert.ok(salePayments.some(p => p.mode === 'Cash' && p.bankCashAccountId === 'BCA-CASH-MAIN'));
+  assert.ok(salePayments.some(p => p.mode === 'UPI' && p.bankCashAccountId === 'BCA-BANK-ICICI'));
+
+  // 8b. Finalise Sale rejects missing master (Cash and non-cash)
+  const missingCash = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(missingCash.ok, false, 'Sale must reject missing Cash master');
+
+  const missingUpi = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentMode: 'UPI',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(missingUpi.ok, false, 'Sale must reject missing Bank master for UPI');
+
+  // 8c. Finalise Sale rejects wrong-kind master (Cash mode with bank master)
+  const wrongKind = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentBreakdown: [{ mode: 'Cash', amount: 1534.7, bankCashAccountId: 'BCA-BANK-HDFC' }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(wrongKind.ok, false, 'Sale must reject bank master for Cash tender');
+
+  // 8d. Finalise Sale rejects Inactive master
+  BOP.transactions.deactivateBankCashAccount('BCA-CASH-ST02', { actorRoleId: 'BR-02' });
+  const inactMaster = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentBreakdown: [{ mode: 'Cash', amount: 1534.7, bankCashAccountId: 'BCA-CASH-ST02' }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(inactMaster.ok, false, 'Sale must reject Inactive master');
+
+  // 8e. Old-gold mode still rejected (CFG-026)
+  const ogMode = BOP.transactions.completeSale({
+    locationId: 'LOC-ST-01',
+    items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
+    paymentBreakdown: [{ mode: 'Old Gold', amount: 1534.7, bankCashAccountId: 'BCA-CASH-MAIN' }],
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(ogMode.ok, false, 'Old-gold mode remains forbidden');
+
+  // 8f. Return refund rejects missing master and succeeds with Active master
+  const badRet = BOP.transactions.processSalesReturn({
+    invoiceNumber: splitSale.data.invoiceNumber,
+    items: [{ sku: 'NK-1001', qty: 1 }],
+    condition: 'Available',
+    reason: 'Test',
+    refundMode: 'Cash',
+    actorRoleId: 'BR-07',
+    actorUserId: 'USR-006'
+  });
+  assert.strictEqual(badRet.ok, false, 'Return refund must reject missing master');
 });

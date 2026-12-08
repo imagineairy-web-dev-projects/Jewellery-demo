@@ -180,15 +180,28 @@ Suggested order to unblock commercial clarity (prototype can continue on assumpt
 |------|--------|
 | 4 Dec 2026 | Initial register created from Blueprint §16 + PO-approved strategy amendments |
 | 4 Dec 2026 | Targeted revision: scope authority note; org-model items CJ-04a/04b; net sales/refund rule on CJ-36; wholesale item CJ-37a |
+| 8 Dec 2026 | Programme cross-ref: **DEC-NEW-08a** Answered Option A (CM-16) — no CJ-* row invented; DEC-NEW-08 remains Open |
 
 ---
 
-## 14. Status
+## 14. Related programme decisions (not CJ-* rows)
+
+Accounting programme decisions live in [`BOP-ACCOUNTING-PO-DECISIONS.md`](../../analysis/BOP-ACCOUNTING-PO-DECISIONS.md). They are **not** Clarification Register **CJ-*** IDs and must not be silently invented as Register closures.
+
+| Programme ID | Topic | Status | Notes |
+|--------------|-------|--------|-------|
+| **DEC-NEW-08a** | Cash/bank **account master catalogue** owner | **Answered — Option A (CM-16)** (8 Dec 2026); formalisation pack **PO Approved**; **AG Implementation Planned** | Balances/books/OB = **IAS**; payment modes remain separate; multi-account required; bank recon stays **DEC-NEW-08 Open**. Propagated to CJ-SPEC-CM-16, CJ-SPEC-IAS, CJ-C2, Scope Matrix. |
+| **DEC-NEW-08** | Bank reconciliation | **Open** | Not closed by DEC-NEW-08a |
+
+---
+
+## 15. Status
 
 | Item | Status |
 |------|--------|
 | Clarification Register | **Ready for Product Owner Approval** |
 | Locked documentation modified? | No |
+| DEC-NEW-08a cross-ref recorded? | **Yes** (8 Dec 2026) — programme decision; no new CJ-* invent |
 
 When an item is answered, update Status to **Answered**, add date/source, and propagate into the owning CJ document (CJ-C1 assumption, CJ-C2 configuration note, or later module spec) — do not leave answers only in chat history.
 

@@ -18,7 +18,18 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!TAB_TITLES[activeTab]) activeTab = 'overview';
 
   let selectedLedgerAccount = '1000';
+  let selectedMasterFilter = 'ALL';
   let selectedPartyType = 'Customer';
+
+  function getMastersForAccount(accountCode, activeOnly) {
+    if (!BOP.transactions || !BOP.transactions.getBankCashAccounts) return [];
+    const kind = accountCode === '1000' ? 'cash' : (accountCode === '1010' ? 'bank' : null);
+    if (!kind) return [];
+    return BOP.transactions.getBankCashAccounts({
+      kind: kind,
+      status: activeOnly ? 'Active' : undefined
+    });
+  }
 
   function toast(msg, type) {
     if (BOP.ui && typeof BOP.ui.showToast === 'function') {
@@ -249,7 +260,11 @@ document.addEventListener('DOMContentLoaded', () => {
               <select id="mj-dr-party" class="form-control">${partyOpts}</select>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+          <div id="mj-dr-master-wrap" style="display:none;margin-bottom:8px;">
+            <label style="font-size:11.5px;">Debit Bank/Cash Master (CM-16) *</label>
+            <select id="mj-dr-master" class="form-control"></select>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
               <label style="font-size:11.5px;">Credit Account</label>
               <select id="mj-cr-acct" class="form-control">${acctOpts}</select>
@@ -262,6 +277,10 @@ document.addEventListener('DOMContentLoaded', () => {
               <label style="font-size:11.5px;">Cr Party</label>
               <select id="mj-cr-party" class="form-control">${partyOpts}</select>
             </div>
+          </div>
+          <div id="mj-cr-master-wrap" style="display:none;margin-bottom:12px;">
+            <label style="font-size:11.5px;">Credit Bank/Cash Master (CM-16) *</label>
+            <select id="mj-cr-master" class="form-control"></select>
           </div>
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn btn-primary" id="btn-mj-post">Post Manual Journal</button>
@@ -286,6 +305,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <option value="1010">1010 — Bank Accounts</option>
                 <option value="1000">1000 — Cash on Hand</option>
               </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div>
+              <label style="font-size:12px;">From Master (CM-16)</label>
+              <select id="cnt-from-master" class="form-control"></select>
+            </div>
+            <div>
+              <label style="font-size:12px;">To Master (CM-16)</label>
+              <select id="cnt-to-master" class="form-control"></select>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
@@ -344,6 +373,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (drSel) drSel.value = '6000';
     if (crSel) crSel.value = '2500';
 
+    function syncManualMaster(acctSelId, wrapId, masterSelId) {
+      const acctCode = document.getElementById(acctSelId).value;
+      const wrap = document.getElementById(wrapId);
+      const sel = document.getElementById(masterSelId);
+      if (acctCode === '1000' || acctCode === '1010') {
+        const masters = getMastersForAccount(acctCode, true);
+        wrap.style.display = 'block';
+        sel.innerHTML = masters.length
+          ? masters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')
+          : '<option value="">-- No Active Master --</option>';
+      } else {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+      }
+    }
+    if (drSel) drSel.addEventListener('change', () => syncManualMaster('mj-dr-acct', 'mj-dr-master-wrap', 'mj-dr-master'));
+    if (crSel) crSel.addEventListener('change', () => syncManualMaster('mj-cr-acct', 'mj-cr-master-wrap', 'mj-cr-master'));
+    syncManualMaster('mj-dr-acct', 'mj-dr-master-wrap', 'mj-dr-master');
+    syncManualMaster('mj-cr-acct', 'mj-cr-master-wrap', 'mj-cr-master');
+
     function parseParty(val) {
       if (!val) return { partyType: null, partyId: null };
       const parts = val.split(':');
@@ -353,6 +402,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function submitManual(postNow) {
       const drP = parseParty(document.getElementById('mj-dr-party').value);
       const crP = parseParty(document.getElementById('mj-cr-party').value);
+      const drAcct = document.getElementById('mj-dr-acct').value;
+      const crAcct = document.getElementById('mj-cr-acct').value;
+      const drMaster = (drAcct === '1000' || drAcct === '1010') ? document.getElementById('mj-dr-master').value : null;
+      const crMaster = (crAcct === '1000' || crAcct === '1010') ? document.getElementById('mj-cr-master').value : null;
       const res = BOP.accounting.createManualJournal({
         accountingDate: document.getElementById('mj-date').value,
         reasonCode: document.getElementById('mj-reason').value,
@@ -360,16 +413,18 @@ document.addEventListener('DOMContentLoaded', () => {
         postNow: postNow,
         lines: [
           {
-            accountCode: document.getElementById('mj-dr-acct').value,
+            accountCode: drAcct,
             debit: Number(document.getElementById('mj-dr-amt').value || 0),
             credit: 0,
+            bankCashAccountId: drMaster,
             partyType: drP.partyType,
             partyId: drP.partyId
           },
           {
-            accountCode: document.getElementById('mj-cr-acct').value,
+            accountCode: crAcct,
             debit: 0,
             credit: Number(document.getElementById('mj-cr-amt').value || 0),
+            bankCashAccountId: crMaster,
             partyType: crP.partyType,
             partyId: crP.partyId
           }
@@ -386,10 +441,30 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-mj-post').addEventListener('click', () => submitManual(true));
     document.getElementById('btn-mj-draft').addEventListener('click', () => submitManual(false));
 
+    function syncContraMasters() {
+      const fromAcct = document.getElementById('cnt-from').value;
+      const toAcct = document.getElementById('cnt-to').value;
+      const fromMasters = getMastersForAccount(fromAcct, true);
+      const toMasters = getMastersForAccount(toAcct, true);
+      const fromSel = document.getElementById('cnt-from-master');
+      const toSel = document.getElementById('cnt-to-master');
+      if (fromSel) {
+        fromSel.innerHTML = fromMasters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('');
+      }
+      if (toSel) {
+        toSel.innerHTML = toMasters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('');
+      }
+    }
+    document.getElementById('cnt-from').addEventListener('change', syncContraMasters);
+    document.getElementById('cnt-to').addEventListener('change', syncContraMasters);
+    syncContraMasters();
+
     document.getElementById('btn-cnt-post').addEventListener('click', () => {
       const res = BOP.accounting.createAndPostContra({
         fromAccountCode: document.getElementById('cnt-from').value,
         toAccountCode: document.getElementById('cnt-to').value,
+        fromBankCashAccountId: document.getElementById('cnt-from-master') ? document.getElementById('cnt-from-master').value : null,
+        toBankCashAccountId: document.getElementById('cnt-to-master') ? document.getElementById('cnt-to-master').value : null,
         accountingDate: document.getElementById('cnt-date').value,
         amount: Number(document.getElementById('cnt-amt').value || 0),
         narration: document.getElementById('cnt-narration').value
@@ -517,7 +592,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderLedgers(container) {
     const coa = BOP.accounting.getCOA();
-    const gl = BOP.accounting.getGeneralLedger({ accountCode: selectedLedgerAccount || undefined });
+    const isCashOrBank = selectedLedgerAccount === '1000' || selectedLedgerAccount === '1010';
+    const mastersForBook = isCashOrBank ? getMastersForAccount(selectedLedgerAccount, false) : [];
+    const masterSummary = isCashOrBank && BOP.accounting.getCashBankMasterSummary
+      ? BOP.accounting.getCashBankMasterSummary(selectedLedgerAccount)
+      : null;
+    const gl = BOP.accounting.getGeneralLedger({
+      accountCode: selectedLedgerAccount || undefined,
+      bankCashAccountId: isCashOrBank ? selectedMasterFilter : undefined
+    });
     const partyList = BOP.accounting.getPartyOutstanding(selectedPartyType);
 
     container.innerHTML = `
@@ -525,24 +608,61 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="card-header-flex" style="gap:12px;flex-wrap:wrap;margin-bottom:14px;">
           <h2 class="card-title" style="margin:0;">General Ledger / Cash Book (1000) / Bank Book (1010)</h2>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <select id="gl-acct-filter" class="form-control" style="max-width:260px;">
+            <select id="gl-acct-filter" class="form-control" style="max-width:240px;">
               <option value="">All Accounts</option>
               ${coa.map(a => `<option value="${esc(a.code)}" ${selectedLedgerAccount === a.code ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
             </select>
+            ${isCashOrBank ? `
+              <select id="gl-master-filter" class="form-control" style="max-width:240px;">
+                <option value="ALL" ${selectedMasterFilter === 'ALL' ? 'selected' : ''}>All Masters (Control Total)</option>
+                ${mastersForBook.map(m => `<option value="${esc(m.id)}" ${selectedMasterFilter === m.id ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)} (${esc(m.status)})</option>`).join('')}
+                <option value="UNALLOCATED" ${selectedMasterFilter === 'UNALLOCATED' ? 'selected' : ''}>Pooled / Unallocated</option>
+              </select>
+            ` : ''}
             <button type="button" class="btn btn-outline btn-sm" id="btn-cash-book">Cash Book (1000)</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-bank-book">Bank Book (1010)</button>
           </div>
         </div>
+        ${masterSummary ? `
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:12px 14px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:13px;">${selectedLedgerAccount === '1000' ? 'Cash Book (1000)' : 'Bank Book (1010)'} — Per-Master Breakdown (IAS-AC-11c)</strong>
+              <span style="font-size:12.5px;">
+                Sum of Masters: <strong>${fmt(masterSummary.detailTotal)}</strong> ·
+                Control GL Total: <strong>${fmt(masterSummary.controlTotal)}</strong> ·
+                <span class="badge ${masterSummary.reconcilesToControl ? 'badge-success' : 'badge-danger'}">${masterSummary.reconcilesToControl ? 'Reconciled' : 'Variance'}</span>
+              </span>
+            </div>
+            <div class="table-scroll-container">
+              <table class="items-table inventory-table" style="font-size:12.5px;">
+                <thead><tr><th>Master Code</th><th>Display Name</th><th>Status</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th><th style="text-align:right;">Net Balance</th></tr></thead>
+                <tbody>
+                  ${masterSummary.rows.map(r => `
+                    <tr>
+                      <td><strong>${esc(r.code)}</strong></td>
+                      <td>${esc(r.name)} ${r.isDefault ? '<span class="badge badge-success" style="font-size:10px;">Default</span>' : ''}</td>
+                      <td>${esc(r.status)}</td>
+                      <td style="text-align:right;">${fmt(r.debit)}</td>
+                      <td style="text-align:right;">${fmt(r.credit)}</td>
+                      <td style="text-align:right;"><strong>${fmt(r.netBalance)}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ` : ''}
         ${gl.entries.length === 0
           ? '<p style="color:#64748B;font-size:13px;margin:0;">No posted ledger entries for this filter.</p>'
           : `<div class="table-scroll-container"><table class="items-table inventory-table">
-              <thead><tr><th>Date</th><th>Voucher</th><th>Account</th><th>Source</th><th>Narration</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th><th style="text-align:right;">Balance</th></tr></thead>
+              <thead><tr><th>Date</th><th>Voucher</th><th>Account</th><th>Master</th><th>Source</th><th>Narration</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th><th style="text-align:right;">Balance</th></tr></thead>
               <tbody>
                 ${gl.entries.map(e => `
                   <tr>
                     <td>${esc(e.accountingDate)}</td>
                     <td>${esc(e.voucherNumber)}</td>
                     <td>${esc(e.accountCode)} ${esc(e.accountName)}</td>
+                    <td style="font-size:12px;">${esc(e.bankCashAccountName || (e.accountCode === '1000' || e.accountCode === '1010' ? 'Pooled / Unallocated' : '—'))}</td>
                     <td style="font-size:12px;">${esc(e.sourceModule)} · ${esc(e.sourceDocumentId)}</td>
                     <td style="font-size:12px;">${esc(e.narration)}</td>
                     <td style="text-align:right;">${fmt(e.debit)}</td>
@@ -585,14 +705,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('gl-acct-filter').addEventListener('change', (e) => {
       selectedLedgerAccount = e.target.value;
+      selectedMasterFilter = 'ALL';
       render();
     });
+    const mfSel = document.getElementById('gl-master-filter');
+    if (mfSel) {
+      mfSel.addEventListener('change', (e) => {
+        selectedMasterFilter = e.target.value;
+        render();
+      });
+    }
     document.getElementById('btn-cash-book').addEventListener('click', () => {
       selectedLedgerAccount = '1000';
+      selectedMasterFilter = 'ALL';
       render();
     });
     document.getElementById('btn-bank-book').addEventListener('click', () => {
       selectedLedgerAccount = '1010';
+      selectedMasterFilter = 'ALL';
       render();
     });
     document.getElementById('gl-party-type').addEventListener('change', (e) => {
@@ -738,9 +868,9 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       </div>
 
-      <div class="card" style="padding:18px;">
+      <div class="card" style="padding:18px;margin-bottom:20px;">
         <h2 style="margin:0 0 10px 0;font-size:16px;">Post Balanced Opening Balance Journal (Quick Cutover Entry)</h2>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end;">
           <div>
             <label style="font-size:11.5px;">Asset / Liability Account (Debit)</label>
             <select id="ob-acct" class="form-control">
@@ -749,11 +879,48 @@ document.addEventListener('DOMContentLoaded', () => {
               <option value="1200">1200 — Inventory (OB Allowed)</option>
             </select>
           </div>
+          <div id="ob-master-wrap">
+            <label style="font-size:11.5px;">Bank/Cash Master (AE-020a)</label>
+            <select id="ob-master" class="form-control"></select>
+          </div>
           <div><label style="font-size:11.5px;">Amount (balanced vs 3900 OB Equity)</label><input type="number" id="ob-amt" class="form-control" min="0" step="0.01" value="100000"></div>
           <div><label style="font-size:11.5px;">Date</label><input type="date" id="ob-date" class="form-control" value="2026-12-01"></div>
           <button type="button" class="btn btn-primary" id="btn-ob-post">Post OB Journal</button>
         </div>
       </div>
+
+      ${(function () {
+        if (!BOP.accounting.getCashBankMasterSummary) return '';
+        const cashSum = BOP.accounting.getCashBankMasterSummary('1000');
+        const bankSum = BOP.accounting.getCashBankMasterSummary('1010');
+        if (Math.abs(cashSum.unallocatedBalance) < 0.01 && Math.abs(bankSum.unallocatedBalance) < 0.01) return '';
+        return `
+          <div class="card" style="padding:18px;border-left:4px solid #F59E0B;">
+            <h2 style="margin:0 0 8px 0;font-size:16px;">Pooled Balance Cutover Attribution (CFG-029 / AE-020b / IAS-AC-11d)</h2>
+            <p style="font-size:12.5px;color:#475569;margin:0 0 12px 0;">
+              Historical pooled Cash/Bank balances must be attributed to ONE designated Active master via balanced OB cutover journal (no silent split).
+            </p>
+            ${Math.abs(cashSum.unallocatedBalance) >= 0.01 ? `
+              <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+                <span>Pooled Cash (1000): <strong>${fmt(cashSum.unallocatedBalance)}</strong></span>
+                <select id="attr-cash-master" class="form-control" style="max-width:260px;">
+                  ${getMastersForAccount('1000', true).map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-attr-cash">Attribute Pooled Cash</button>
+              </div>
+            ` : ''}
+            ${Math.abs(bankSum.unallocatedBalance) >= 0.01 ? `
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <span>Pooled Bank (1010): <strong>${fmt(bankSum.unallocatedBalance)}</strong></span>
+                <select id="attr-bank-master" class="form-control" style="max-width:260px;">
+                  ${getMastersForAccount('1010', true).map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')}
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-attr-bank">Attribute Pooled Bank</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      })()}
     `;
 
     container.querySelectorAll('.ias-toggle-period').forEach(btn => {
@@ -796,14 +963,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    function syncObMasterSelect() {
+      const acctCode = document.getElementById('ob-acct').value;
+      const wrap = document.getElementById('ob-master-wrap');
+      const sel = document.getElementById('ob-master');
+      if (acctCode === '1000' || acctCode === '1010') {
+        const masters = getMastersForAccount(acctCode, true);
+        wrap.style.display = 'block';
+        sel.innerHTML = masters.length
+          ? masters.map(m => `<option value="${esc(m.id)}" ${m.isDefault ? 'selected' : ''}>${esc(m.code)} — ${esc(m.name)}</option>`).join('')
+          : '<option value="">-- No Active Master --</option>';
+      } else {
+        wrap.style.display = 'none';
+        sel.innerHTML = '';
+      }
+    }
+    document.getElementById('ob-acct').addEventListener('change', syncObMasterSelect);
+    syncObMasterSelect();
+
     document.getElementById('btn-ob-post').addEventListener('click', () => {
       const amt = Number(document.getElementById('ob-amt').value || 0);
       const acctCode = document.getElementById('ob-acct').value;
+      const masterId = (acctCode === '1000' || acctCode === '1010') ? document.getElementById('ob-master').value : null;
       const res = BOP.accounting.createOpeningBalanceJournal({
         accountingDate: document.getElementById('ob-date').value,
         narration: 'Opening Balance Cutover (' + acctCode + ')',
+        requireMaster: acctCode === '1000' || acctCode === '1010',
         lines: [
-          { accountCode: acctCode, debit: amt, credit: 0 },
+          { accountCode: acctCode, debit: amt, credit: 0, bankCashAccountId: masterId },
           { accountCode: '3900', debit: 0, credit: amt }
         ]
       });
@@ -814,6 +1001,37 @@ document.addEventListener('DOMContentLoaded', () => {
         toast(res.error, 'error');
       }
     });
+
+    const btnAttrCash = document.getElementById('btn-attr-cash');
+    if (btnAttrCash) {
+      btnAttrCash.addEventListener('click', () => {
+        const res = BOP.accounting.attributePooledBalanceToMaster({
+          accountCode: '1000',
+          targetMasterId: document.getElementById('attr-cash-master').value
+        });
+        if (res.ok) {
+          toast('Attributed pooled Cash via ' + res.journal.id, 'success');
+          render();
+        } else {
+          toast(res.error, 'error');
+        }
+      });
+    }
+    const btnAttrBank = document.getElementById('btn-attr-bank');
+    if (btnAttrBank) {
+      btnAttrBank.addEventListener('click', () => {
+        const res = BOP.accounting.attributePooledBalanceToMaster({
+          accountCode: '1010',
+          targetMasterId: document.getElementById('attr-bank-master').value
+        });
+        if (res.ok) {
+          toast('Attributed pooled Bank via ' + res.journal.id, 'success');
+          render();
+        } else {
+          toast(res.error, 'error');
+        }
+      });
+    }
   }
 
   function renderExport(container) {
@@ -863,10 +1081,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function currentActorRole() {
+    const state = BOP.getState();
+    const uid = state.session && state.session.activeUserId;
+    const actor = uid && (state.users || []).find(u => u.id === uid);
+    return (actor && actor.roleCode) || 'BR-01';
+  }
+
   function render() {
     renderHeaderState();
     const container = document.getElementById('ias-main-container');
     if (!container) return;
+
+    const tabs = document.getElementById('ias-tabs');
+    const roleCode = currentActorRole();
+    if (BOP.accounting.hasPermission && !BOP.accounting.hasPermission(roleCode, 'IAS-V')) {
+      if (tabs) tabs.style.display = 'none';
+      container.innerHTML = `<div class="empty-state" role="alert" style="padding:28px;border:1px solid #FECACA;background:#FEF2F2;border-radius:8px;">
+        <h2 style="margin:0 0 8px 0;color:#991B1B;">IAS view not permitted</h2>
+        <p style="margin:0;color:#7F1D1D;">Role <strong>${esc(roleCode)}</strong> does not have IAS-V access. Use Preview as / Settings to switch to an authorised persona (BR-01/02/03/04/08/09).</p>
+      </div>`;
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      return;
+    }
+    if (tabs) tabs.style.display = '';
 
     if (activeTab === 'overview') renderOverview(container);
     else if (activeTab === 'journals') renderJournals(container);

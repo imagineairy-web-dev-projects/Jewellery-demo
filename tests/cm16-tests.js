@@ -83,8 +83,6 @@ runTest('3. Privileged role grants require BR-01 Owner approval (SoD-05); Audito
   assert.strictEqual(BOP.transactions.assertAdminPermission('BR-05', 'VIEW').ok, false);
 });
 
-console.log('All 3 CM-16 Administration & Configuration tests passed!');
-
 // 4. DEF-05: Shared active session actor persists across simulated reload & drives permissions (BR-03, BR-04, BR-07, BR-09)
 (function testActorSync() {
   BOP.resetDemoData();
@@ -97,5 +95,75 @@ console.log('All 3 CM-16 Administration & Configuration tests passed!');
   assert.strictEqual(BOP.transactions.assertAdminPermission('BR-07', 'VIEW').ok, false);
   assert.strictEqual(BOP.transactions.canViewSales('BR-04'), true);
   assert.strictEqual(BOP.transactions.canViewSales('BR-09'), true);
-  console.log('  PASS: 4. DEF-05 Shared session actor persists across reload & enforces BR-03/04/07/09');
+  console.log('PASS: 4. DEF-05 Shared session actor persists across reload & enforces BR-03/04/07/09');
 })();
+
+// 5. DEC-NEW-08a Option A: Bank/Cash Account Master catalogue (CFG-028/029, WF-CM16-11, AC 20-23)
+runTest('5. Bank/Cash Account Master catalogue: multiple Active cash+bank, modes separate, deactivate-not-delete, cutover readiness (CFG-028/029)', () => {
+  const cashMasters = BOP.transactions.getBankCashAccounts({ kind: 'cash', status: 'Active' });
+  const bankMasters = BOP.transactions.getBankCashAccounts({ kind: 'bank', status: 'Active' });
+  assert.ok(cashMasters.length >= 2, 'Seed must support multiple Active cash accounts');
+  assert.ok(bankMasters.length >= 2, 'Seed must support multiple Active bank accounts');
+
+  // Readiness gate (CFG-029)
+  const ready0 = BOP.transactions.getBankCashMasterCutoverReadiness();
+  assert.strictEqual(ready0.ready, true, 'Seeded defaults satisfy CFG-029 readiness');
+
+  // Create additional Active bank master
+  const created = BOP.transactions.upsertBankCashAccount({
+    code: 'BANK-SBI',
+    name: 'SBI Reserve Account',
+    kind: 'bank',
+    bankLabel: 'SBI ••7712',
+    isDefault: false,
+    status: 'Active'
+  }, { actorRoleId: 'BR-02', actorName: 'Admin' });
+  assert.strictEqual(created.ok, true, created.error);
+  assert.strictEqual(BOP.transactions.getBankCashAccounts({ kind: 'bank', status: 'Active' }).length, bankMasters.length + 1);
+
+  // Reject inventing payment modes inside Bank/Cash Master catalogue
+  const modeInMaster = BOP.transactions.upsertBankCashAccount({
+    code: 'MODE-UPI',
+    name: 'UPI Mode',
+    kind: 'bank',
+    isPaymentMode: true
+  }, { actorRoleId: 'BR-02' });
+  assert.strictEqual(modeInMaster.ok, false, 'Must reject inventing payment modes in master catalogue');
+
+  // Reject storing IAS balances inside CM-16
+  const balInMaster = BOP.transactions.upsertBankCashAccount({
+    code: 'CASH-BAL',
+    name: 'Cash With Balance',
+    kind: 'cash',
+    balance: 10000
+  }, { actorRoleId: 'BR-02' });
+  assert.strictEqual(balInMaster.ok, false, 'Must reject storing IAS balances inside CM-16');
+
+  // Payment modes (CFG-026) remain separate & intact
+  assert.ok(BOP.getState().config.paymentModes.includes('Cash'));
+  assert.ok(BOP.getState().config.paymentModes.includes('UPI'));
+
+  // Unused master can be deleted; master with IAS/settlement history cannot be hard-deleted (AC 23)
+  const delUnused = BOP.transactions.deleteBankCashAccount(created.data.master.id, { actorRoleId: 'BR-02' });
+  assert.strictEqual(delUnused.ok, true, 'Unused master with no history may be deleted');
+
+  // Record a settlement referencing BCA-BANK-HDFC, then block hard-delete and allow deactivate
+  const rcpt = BOP.transactions.recordCustomerReceipt({
+    customerId: 'CUS-001',
+    amount: 500,
+    mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
+    strictMasterRequired: true,
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(rcpt.ok, true, rcpt.error);
+
+  const hardDelBlocked = BOP.transactions.deleteBankCashAccount('BCA-BANK-HDFC', { actorRoleId: 'BR-02' });
+  assert.strictEqual(hardDelBlocked.ok, false, 'Hard-delete must be blocked when IAS/settlement history exists (AC 23)');
+
+  const deact = BOP.transactions.deactivateBankCashAccount('BCA-BANK-HDFC', { actorRoleId: 'BR-02' });
+  assert.strictEqual(deact.ok, true, deact.error);
+  assert.strictEqual(deact.data.master.status, 'Inactive');
+});
+
+console.log('All 5 CM-16 Administration & Configuration tests passed!');

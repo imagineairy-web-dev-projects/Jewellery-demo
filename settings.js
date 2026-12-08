@@ -95,6 +95,7 @@
     }
 
     if (activeTab === 'org-business') renderOrgBusiness(container);
+    else if (activeTab === 'bank-cash-masters') renderBankCashMasters(container);
     else if (activeTab === 'tax-numbering') renderTaxNumbering(container);
     else if (activeTab === 'thresholds-policies') renderThresholdsPolicies(container);
     else if (activeTab === 'schema-hooks') renderSchemaHooks(container);
@@ -421,6 +422,202 @@
         </div>
       </section>
     `;
+  }
+
+  function renderBankCashMasters(container) {
+    const state = BOP.getState();
+    const masters = BOP.transactions.getBankCashAccounts ? BOP.transactions.getBankCashAccounts() : [];
+    const readiness = BOP.transactions.getBankCashMasterCutoverReadiness ? BOP.transactions.getBankCashMasterCutoverReadiness() : { ready: false, activeCashCount: 0, activeBankCount: 0, issues: [] };
+    const locations = (state.locations || []).filter(l => l.status === 'Active');
+    const editable = canEdit();
+    const actor = getActiveActor();
+
+    const locMap = {};
+    (state.locations || []).forEach(l => { locMap[l.id] = l.name; });
+
+    container.innerHTML = `
+      <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:12.5px;color:#1E3A8A;">
+        <strong>DEC-NEW-08a Option A (CFG-028 / WF-CM16-11):</strong> CM-16 owns the <strong>Bank/Cash Account Master catalogue</strong> only.
+        <strong>IAS</strong> owns all balances, postings, Cash Book, Bank Book, and Opening Balances.
+        Payment modes (<strong>CFG-026</strong>: Cash/Card/UPI/Bank Transfer/Other) remain separate.
+        Bank reconciliation is <strong>out of scope</strong> (DEC-NEW-08 Open).
+      </div>
+
+      <section class="card items-table-card" style="padding:16px 20px;margin-bottom:16px;border-left:4px solid ${readiness.ready ? '#10B981' : '#F59E0B'};">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>Cutover Readiness Gate (CFG-029 [Assumed]):</strong>
+            <span class="badge ${readiness.ready ? 'badge-success' : 'badge-warning'}" style="margin-left:8px;">${readiness.ready ? 'Ready' : 'Incomplete'}</span>
+            <span style="font-size:12.5px;color:#475569;margin-left:10px;">
+              Active Cash: <strong>${readiness.activeCashCount}</strong> (Default: ${esc(readiness.defaultCashMaster ? readiness.defaultCashMaster.code : 'None')}) ·
+              Active Bank: <strong>${readiness.activeBankCount}</strong> (Default: ${esc(readiness.defaultBankMaster ? readiness.defaultBankMaster.code : 'None')})
+            </span>
+          </div>
+        </div>
+        ${readiness.issues.length ? `<ul style="margin:8px 0 0 18px;font-size:12px;color:#B45309;">${readiness.issues.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
+      </section>
+
+      <section class="card items-table-card" style="margin-bottom:18px;">
+        <div style="padding:16px 20px;border-bottom:1px solid #E2E8F0;">
+          <h2 class="card-title" style="margin:0;">Bank &amp; Cash Account Masters (${masters.length})</h2>
+        </div>
+        <div class="table-scroll-container">
+          <table class="items-table inventory-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Display Name</th>
+                <th>Kind</th>
+                <th>Location / Bank Label</th>
+                <th>Default</th>
+                <th>Status</th>
+                ${editable ? '<th>Actions</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${masters.map(m => {
+                const hasHist = BOP.transactions.hasBankCashMasterHistory ? BOP.transactions.hasBankCashMasterHistory(m.id) : false;
+                const extra = m.kind === 'cash'
+                  ? (m.locationId ? `Location: ${esc(locMap[m.locationId] || m.locationId)}` : 'Org / Shared Cash')
+                  : (m.bankLabel ? esc(m.bankLabel) : '—');
+                return `
+                  <tr>
+                    <td><strong>${esc(m.code)}</strong></td>
+                    <td>${esc(m.name)}</td>
+                    <td><span class="badge ${m.kind === 'cash' ? 'badge-info' : 'badge-primary'}">${esc(m.kind.toUpperCase())}</span></td>
+                    <td style="font-size:12.5px;color:#475569;">${extra}</td>
+                    <td>${m.isDefault ? '<span class="badge badge-success">Default</span>' : '—'}</td>
+                    <td><span class="badge ${m.status === 'Active' ? 'badge-success' : 'badge-secondary'}">${esc(m.status)}</span></td>
+                    ${editable ? `
+                      <td style="white-space:nowrap;">
+                        ${m.status === 'Active' && !m.isDefault ? `<button type="button" class="btn btn-outline btn-sm btn-bca-default" data-id="${esc(m.id)}">Set Default</button>` : ''}
+                        ${m.status === 'Active'
+                          ? `<button type="button" class="btn btn-outline btn-sm btn-bca-deactivate" data-id="${esc(m.id)}">Deactivate</button>`
+                          : `<button type="button" class="btn btn-outline btn-sm btn-bca-reactivate" data-id="${esc(m.id)}">Reactivate</button>`}
+                        ${!hasHist ? `<button type="button" class="btn btn-outline btn-sm btn-bca-delete" data-id="${esc(m.id)}" style="color:#B91C1C;border-color:#FECACA;">Delete</button>` : `<span style="font-size:11px;color:#64748B;margin-left:4px;" title="IAS/settlement history exists — deactivate only (AC 23)">History locked</span>`}
+                      </td>
+                    ` : ''}
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      ${editable ? `
+        <section class="card items-table-card" style="padding:20px;">
+          <h2 class="card-title" style="margin-bottom:12px;">Add New Bank / Cash Account Master</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+            <div class="form-group">
+              <label>Unique Code *</label>
+              <input type="text" id="bca-code" class="form-control" placeholder="e.g., CASH-HO or BANK-SBI">
+            </div>
+            <div class="form-group">
+              <label>Display Name *</label>
+              <input type="text" id="bca-name" class="form-control" placeholder="e.g., SBI Merchant Account">
+            </div>
+            <div class="form-group">
+              <label>Kind *</label>
+              <select id="bca-kind" class="form-control">
+                <option value="cash">cash</option>
+                <option value="bank">bank</option>
+              </select>
+            </div>
+            <div class="form-group" id="bca-loc-group">
+              <label>Linked Location (Cash Till)</label>
+              <select id="bca-location" class="form-control">
+                <option value="">-- Org / Any Store --</option>
+                ${locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group" id="bca-bank-group" style="display:none;">
+              <label>Bank Label / Masked Ref</label>
+              <input type="text" id="bca-bank-label" class="form-control" placeholder="e.g., SBI ••1234">
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+              <input type="checkbox" id="bca-default"> Set as Default for this kind (CFG-029)
+            </label>
+            <button type="button" class="btn btn-primary" id="btn-bca-create">Create Master</button>
+          </div>
+        </section>
+      ` : ''}
+    `;
+
+    if (editable) {
+      const kindSel = document.getElementById('bca-kind');
+      const syncKindFields = () => {
+        const isCash = kindSel.value === 'cash';
+        document.getElementById('bca-loc-group').style.display = isCash ? 'block' : 'none';
+        document.getElementById('bca-bank-group').style.display = isCash ? 'none' : 'block';
+      };
+      kindSel.addEventListener('change', syncKindFields);
+      syncKindFields();
+
+      document.getElementById('btn-bca-create').addEventListener('click', () => {
+        const kind = document.getElementById('bca-kind').value;
+        const res = BOP.transactions.upsertBankCashAccount({
+          code: document.getElementById('bca-code').value,
+          name: document.getElementById('bca-name').value,
+          kind: kind,
+          locationId: kind === 'cash' ? (document.getElementById('bca-location').value || null) : null,
+          bankLabel: kind === 'bank' ? document.getElementById('bca-bank-label').value : '',
+          isDefault: document.getElementById('bca-default').checked,
+          status: 'Active'
+        }, { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` });
+        if (!res.ok) return BOP.ui.showToast(res.error, 'error');
+        BOP.ui.showToast(`Created ${res.data.master.kind} master ${res.data.master.code}`, 'success');
+        render();
+      });
+
+      container.querySelectorAll('.btn-bca-default').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = masters.find(x => x.id === btn.getAttribute('data-id'));
+          if (!m) return;
+          const res = BOP.transactions.upsertBankCashAccount(
+            Object.assign({}, m, { isDefault: true }),
+            { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` }
+          );
+          if (!res.ok) return BOP.ui.showToast(res.error, 'error');
+          BOP.ui.showToast(`Set ${m.code} as default ${m.kind} master`, 'success');
+          render();
+        });
+      });
+
+      container.querySelectorAll('.btn-bca-deactivate').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const res = BOP.transactions.deactivateBankCashAccount(btn.getAttribute('data-id'), { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` });
+          if (!res.ok) return BOP.ui.showToast(res.error, 'error');
+          BOP.ui.showToast(`Deactivated ${res.data.master.code}`, 'info');
+          render();
+        });
+      });
+
+      container.querySelectorAll('.btn-bca-reactivate').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = masters.find(x => x.id === btn.getAttribute('data-id'));
+          if (!m) return;
+          const res = BOP.transactions.upsertBankCashAccount(
+            Object.assign({}, m, { status: 'Active' }),
+            { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` }
+          );
+          if (!res.ok) return BOP.ui.showToast(res.error, 'error');
+          BOP.ui.showToast(`Reactivated ${m.code}`, 'success');
+          render();
+        });
+      });
+
+      container.querySelectorAll('.btn-bca-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const res = BOP.transactions.deleteBankCashAccount(btn.getAttribute('data-id'), { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` });
+          if (!res.ok) return BOP.ui.showToast(res.error, 'error');
+          BOP.ui.showToast('Deleted unused master', 'info');
+          render();
+        });
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
