@@ -3920,12 +3920,22 @@
       .filter(function (s) { return s.customerId === customerId && s.status === 'Completed'; })
       .reduce(function (sum, s) { return sum + Number(s.grandTotal || s.netSales || 0); }, 0);
     const paid = (state.payments || [])
-      .filter(function (p) { return p.partyId === customerId && (p.type === 'Sales Receipt' || p.type === 'Customer Receipt'); })
+      .filter(function (p) {
+        return p.partyId === customerId
+          && (p.type === 'Sales Receipt' || p.type === 'Customer Receipt')
+          && p.status !== 'Cancelled';
+      })
       .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
     const returned = (state.salesReturns || [])
       .filter(function (r) { return r.customerId === customerId && (!r.status || r.status === 'Completed'); })
       .reduce(function (sum, r) { return sum + Number(r.totalRefundAmount || r.netReturnAmount || 0); }, 0);
-    const bal = BOP.calculations.round2(billed - paid - returned);
+    // Cash refunds settle the return credit; omitting them falsely shows negative AR after a paid sale + refunded return.
+    const refunded = (state.payments || [])
+      .filter(function (p) {
+        return p.partyId === customerId && p.type === 'Sales Refund' && p.status !== 'Cancelled';
+      })
+      .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
+    const bal = BOP.calculations.round2(billed - paid - returned + refunded);
     return {
       available: true,
       balance: bal,
