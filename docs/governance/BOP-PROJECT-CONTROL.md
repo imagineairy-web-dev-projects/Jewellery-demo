@@ -182,6 +182,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | R-02 | CM-05 prototype files pre-date approved spec; impl must align to CJ-SPEC-CM-05 | Medium | AG | Closed — aligned to CJ-SPEC-CM-05 (12/12 CM-05 tests pass; browser UI check not performed) |
 | R-03 | QA suite files exist for CM-02–04 but pass/fail evidence not recorded in control doc | Medium | AG QA | **Closed** — recorded 5 Dec 2026 (6+10+15 pass); browser verification still optional/not claimed |
 | R-04 | Open clarifications may still constrain CM-02–05 behaviour | Medium | PO / Cursor | Living register |
+| R-05 | CM-05 Receive Goods UI: Add Manual Item / Add Item defects (DEF-CM05-01/02) | High | AG | **Closed** — FIX-01 (`BOP.ui.formatCurrency`); AG `cm05-tests.js` 12/12; Cursor browser re-QA pass 8 Dec 2026 (modal open/add/close, Inactive excluded, Add Item). Evidence: `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` |
 
 ---
 
@@ -286,6 +287,10 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-08 | AG applied DEC-NEW-08a FIX-01–FIX-05: unconditional Active master enforcement in `resolveSettlementBankCashAccount` and IAS `MANUAL`/`CONTRA` `1000`/`1010` validation; added Manual Journal master pickers in `accounting.js`; added CM-10 Test 8 (`tests/cm10-tests.js`). Automated: `cm16-tests.js` 5/5, `ias-tests.js` 15/15, `cm12-tests.js` 6/6, `cm10-tests.js` 8/8, `foundation-tests.js` 9/9, `_final-audit-chain.js` 0 findings. Browser QA not performed (Chrome DevTools unavailable). Completion report saved at `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md`. Status remains **Implementation Planned** (not PO Accepted). |
 | 2026-12-08 | Cursor re-review vs DEC-NEW-08a FIX-01–05: verdict **Compliant** (Pass with limitations). Prior Gaps closed: settlement master always required; CM-10 Test 8; Manual/Contra master enforcement; completion report present. Residual: live browser QA not executed (honestly disclosed). Reconfirmed automated cm10 8/8, cm12 6/6, cm16 5/5, ias 15/15, foundation 9/9, audit chain 0 findings. **Not PO Accepted** — PO may accept-with-limitation or require browser evidence first. |
 | 2026-12-08 | **Product Owner Accepted** DEC-NEW-08a Bank/Cash Account Master implementation (with live browser QA limitation noted in `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md`). DEC-NEW-08 (bank reconciliation) remains Open. |
+| 2026-12-08 | Browser QA on Receive Goods (`index.html`): **DEF-CM05-01** Add Manual Item unwired (no handler in `app.js`); **DEF-CM05-02** Add Item works only with typed Active SKU/barcode/name (empty → validation toast; `NK-1002` add verified). AG defect handover published; risk **R-05** Open. CM-05 PO Accepted **not** revoked. |
+| 2026-12-08 | Cursor independent review of AG DEF-CM05 fix draft: verdict **Gaps**. Intent OK (Active catalogue modal + datalist; `type="button"`; GR-004 framing). Blocking defect: `renderManualPickerRows` calls undefined `formatCurrency` → modal never gets `.open`. Browser: Manual click fails; Add Item `NK-1003` pass; datalist 29 Active options; `cm05-tests.js` 12/12 unchanged. **Fix-before-close R-05**; no Section C status change. |
+| 2026-12-08 | Cursor instructed AG **FIX-01** on handover (`BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md`): replace `formatCurrency` with `BOP.ui.formatCurrency` in `renderManualPickerRows`; mandatory browser re-QA + short `docs/qa/` completion note before R-05 close. |
+| 2026-12-08 | AG applied FIX-01; completion note `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` (browser pending on AG side). Cursor re-review **Compliant**: code OK; Cursor CDP browser re-QA passed mandatory steps; R-05 **Closed**. CM-05 PO Accepted unchanged (post-acceptance defect only). |
 
 ---
 
@@ -299,6 +304,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | [antigravity/README.md](./antigravity/README.md) | AG portable pack |
 | [antigravity/BOP-IAS-AG-HANDOVER.md](./antigravity/BOP-IAS-AG-HANDOVER.md) | IAS → AG handover |
 | [antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](./antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | IAS Scope A engineering plan |
+| [antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md](./antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md) | CM-05 Receive Items UI defects → AG (DEF-CM05-01/02) |
 | `AGENTS.md` (repo root) | Cursor entry index |
 | `.cursor/rules/` | Project rules |
 | `.cursor/agents/` | Cursor subagents |

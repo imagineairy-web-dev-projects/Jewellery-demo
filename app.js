@@ -493,10 +493,29 @@
     const searchInput = document.getElementById('item-search-input');
     const qtyInput = document.getElementById('qty-input');
     const addBtn = document.getElementById('add-item-btn');
+    const datalist = document.getElementById('grn-active-skus');
+    const manualBtn = document.getElementById('add-manual-item-btn');
+    const manualModal = document.getElementById('manual-item-modal');
+    const manualCloseBtn = document.getElementById('btn-close-manual-modal');
+    const manualSearchInput = document.getElementById('manual-picker-search');
+    const manualQtyInput = document.getElementById('manual-picker-qty');
+    const manualTbody = document.getElementById('manual-picker-tbody');
     if (!searchInput || !addBtn) return;
 
+    function refreshDatalist() {
+      if (!datalist) return;
+      const state = BOP.getState();
+      const activeProducts = (state.products || []).filter(p => p.status === 'Active');
+      datalist.innerHTML = activeProducts.map(p =>
+        `<option value="${p.sku}">${p.sku} — ${p.name} (${p.barcode || ''})</option>`
+      ).join('');
+    }
+    refreshDatalist();
+
     const handleAdd = () => {
-      const q = (searchInput.value || '').trim().toLowerCase();
+      const rawVal = (searchInput.value || '').trim();
+      const q = rawVal.toLowerCase();
+      const skuPrefix = rawVal.split('—')[0].trim().toLowerCase();
       const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
       if (!q) {
         showToast('Enter a SKU, barcode, or product name to add.', 'info');
@@ -507,7 +526,8 @@
       const match = state.products.find(p =>
         p.status === 'Active' && (
           p.sku.toLowerCase() === q ||
-          p.barcode.toLowerCase() === q ||
+          p.sku.toLowerCase() === skuPrefix ||
+          (p.barcode && p.barcode.toLowerCase() === q) ||
           p.name.toLowerCase().includes(q)
         )
       );
@@ -528,6 +548,69 @@
         handleAdd();
       }
     });
+
+    function renderManualPickerRows(filterText) {
+      if (!manualTbody) return;
+      const state = BOP.getState();
+      const q = (filterText || '').trim().toLowerCase();
+      const activeProducts = (state.products || []).filter(p => {
+        if (p.status !== 'Active') return false;
+        if (!q) return true;
+        return p.sku.toLowerCase().includes(q)
+          || p.name.toLowerCase().includes(q)
+          || (p.barcode && p.barcode.toLowerCase().includes(q))
+          || (p.category && p.category.toLowerCase().includes(q));
+      });
+      if (activeProducts.length === 0) {
+        manualTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748B;padding:16px;">No active catalogue items match your search.</td></tr>';
+        return;
+      }
+      manualTbody.innerHTML = activeProducts.map(p => `
+        <tr>
+          <td><strong>${p.sku}</strong></td>
+          <td>${p.name}</td>
+          <td>${p.category || '—'}</td>
+          <td style="text-align:right;">${BOP.ui.formatCurrency(p.purchaseCost)}</td>
+          <td style="text-align:right;">
+            <button type="button" class="btn btn-primary btn-sm btn-pick-manual-sku" data-pid="${p.id}">Add</button>
+          </td>
+        </tr>
+      `).join('');
+
+      manualTbody.querySelectorAll('.btn-pick-manual-sku').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.getAttribute('data-pid');
+          const prod = (BOP.getState().products || []).find(x => x.id === pid);
+          const qty = Math.max(1, parseInt((manualQtyInput && manualQtyInput.value) || '1', 10));
+          if (prod) {
+            addProductToGrn(prod, qty);
+            if (manualModal) manualModal.classList.remove('open');
+          }
+        });
+      });
+    }
+
+    if (manualBtn && manualModal) {
+      manualBtn.addEventListener('click', () => {
+        refreshDatalist();
+        if (manualSearchInput) manualSearchInput.value = '';
+        if (manualQtyInput) manualQtyInput.value = '1';
+        renderManualPickerRows('');
+        manualModal.classList.add('open');
+        if (manualSearchInput) manualSearchInput.focus();
+      });
+    }
+    if (manualCloseBtn && manualModal) {
+      manualCloseBtn.addEventListener('click', () => manualModal.classList.remove('open'));
+    }
+    if (manualModal) {
+      manualModal.addEventListener('click', (e) => {
+        if (e.target === manualModal) manualModal.classList.remove('open');
+      });
+    }
+    if (manualSearchInput) {
+      manualSearchInput.addEventListener('input', (e) => renderManualPickerRows(e.target.value));
+    }
   }
 
   function buildPayload() {

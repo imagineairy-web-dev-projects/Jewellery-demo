@@ -340,7 +340,8 @@
                 <div class="search-item-group">
                   <div class="scanner-input-wrapper">
                     <i data-lucide="scan" class="scan-icon"></i>
-                    <input type="text" id="item-search-input" class="form-control" placeholder="Scan barcode / Search item (F3)">
+                    <input type="text" id="item-search-input" class="form-control" list="grn-active-skus" placeholder="Scan barcode / Type SKU or name (F3)">
+                    <datalist id="grn-active-skus"></datalist>
                   </div>
                 </div>
                 <div class="qty-group">
@@ -389,7 +390,7 @@
               </div>
 
               <!-- Add Manual Item Link -->
-              <button class="btn-link" id="add-manual-item-btn">
+              <button type="button" class="btn-link" id="add-manual-item-btn" style="scroll-margin-bottom:96px;">
                 <i data-lucide="plus-circle"></i>
                 <span>Add Manual Item</span>
               </button>
@@ -540,6 +541,45 @@
 
     </main>
 
+  </div>
+
+  <!-- Active Catalogue Item Picker Modal (DEF-CM05-01 / GR-004 / PR-004) -->
+  <div class="modal-overlay" id="manual-item-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:720px;max-height:88vh;display:flex;flex-direction:column;">
+      <div class="modal-header">
+        <h2>Select Active Catalogue Item</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-manual-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:20px;overflow-y:auto;">
+        <p style="font-size:12.5px;color:#64748B;margin:0 0 12px 0;">
+          Direct GRN lines accept <strong>Active catalogue SKUs only</strong> (GR-004 / PR-004). Inactive SKUs are excluded.
+        </p>
+        <div style="display:grid;grid-template-columns:1fr 110px;gap:10px;margin-bottom:14px;">
+          <div>
+            <label for="manual-picker-search" style="font-size:12px;">Filter by SKU, Barcode, or Product Name</label>
+            <input type="text" id="manual-picker-search" class="form-control" placeholder="Type SKU, barcode, or name...">
+          </div>
+          <div>
+            <label for="manual-picker-qty" style="font-size:12px;">Qty *</label>
+            <input type="number" id="manual-picker-qty" class="form-control" value="1" min="1" step="1">
+          </div>
+        </div>
+        <div class="table-scroll-container" style="max-height:360px;overflow-y:auto;">
+          <table class="items-table inventory-table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th style="text-align:right;">Purchase Cost (₹)</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="manual-picker-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification System (Simulation) -->
