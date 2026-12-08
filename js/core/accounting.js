@@ -144,15 +144,52 @@
     return { ok: true, periodId: period.id, periodName: period.name };
   }
 
+  function resolveIasBankCashMaster(accountCode, requestedMasterId, state, options) {
+    const s = state || BOP.getState();
+    const opts = options || {};
+    const requiredKind = accountCode === '1000' ? 'cash' : 'bank';
+    const masters = (s.config && Array.isArray(s.config.bankCashAccounts)) ? s.config.bankCashAccounts : [];
+
+    if (requestedMasterId) {
+      const found = masters.find(function (a) { return a.id === requestedMasterId || a.code === requestedMasterId; });
+      if (!found) {
+        return fail('Bank/Cash Account Master not found: ' + requestedMasterId + ' (IAS-AC-11c).');
+      }
+      if (found.status !== 'Active') {
+        return fail('Bank/Cash Account Master "' + found.name + '" is Inactive (IAS-AC-11c).');
+      }
+      if (found.kind !== requiredKind) {
+        return fail('GL account ' + accountCode + ' requires a ' + requiredKind + ' account master, but "' + found.name + '" is ' + found.kind + ' (IAS-AC-11c).');
+      }
+      return ok({ id: found.id, name: found.name, code: found.code, kind: found.kind });
+    }
+
+    if (opts.requireMaster) {
+      return fail('GL account ' + accountCode + ' requires an Active CM-16 Bank/Cash Account Master (AE-020a / IAS-AC-11c).');
+    }
+
+    if (masters.length > 0) {
+      const candidate = masters.find(function (a) { return a.kind === requiredKind && a.status === 'Active' && a.isDefault; })
+        || masters.find(function (a) { return a.kind === requiredKind && a.status === 'Active'; });
+      if (!candidate) {
+        return fail('No Active ' + requiredKind + ' account master configured in CM-16 (IAS-AC-11c).');
+      }
+      return ok({ id: candidate.id, name: candidate.name, code: candidate.code, kind: candidate.kind });
+    }
+
+    return ok(null);
+  }
+
   /**
    * Validate journal lines against AE-001, AE-012, and Event Contracts §7.
    * mode: 'AUTO' | 'MANUAL' | 'CONTRA' | 'OB' | 'REVERSAL'
    */
-  function validateLines(lines, coa, mode, reasonCode) {
+  function validateLines(lines, coa, mode, reasonCode, state, options) {
     if (!Array.isArray(lines) || lines.length < 2) {
       return fail('Journal must contain at least 2 lines.');
     }
 
+    const s = state || BOP.getState();
     let totalDr = 0;
     let totalCr = 0;
     const normalized = [];
@@ -206,6 +243,16 @@
         }
       }
 
+      let resolvedMaster = null;
+      if ((acct.cashClass || acct.bankClass) && !raw.skipMasterResolveForPooledReclass) {
+        const effOpts = (mode === 'MANUAL' || mode === 'CONTRA')
+          ? Object.assign({}, options || {}, { requireMaster: true })
+          : options;
+        const mRes = resolveIasBankCashMaster(acct.code, raw.bankCashAccountId || null, s, effOpts);
+        if (!mRes.ok) return mRes;
+        resolvedMaster = mRes.id ? mRes : null;
+      }
+
       totalDr = round2(totalDr + dr);
       totalCr = round2(totalCr + cr);
 
@@ -218,9 +265,19 @@
         credit: cr,
         partyType: raw.partyType || acct.requiresParty || null,
         partyId: raw.partyId || null,
+        bankCashAccountId: resolvedMaster ? resolvedMaster.id : (raw.bankCashAccountId || null),
+        bankCashAccountName: resolvedMaster ? resolvedMaster.name : (raw.bankCashAccountName || null),
         locationId: raw.locationId || null,
         narration: raw.narration || ''
       });
+    }
+
+    if (mode === 'CONTRA' && normalized.length >= 2) {
+      const m0 = normalized[0].bankCashAccountId;
+      const m1 = normalized[1].bankCashAccountId;
+      if (m0 && m1 && m0 === m1) {
+        return fail('Contra transfer requires different source and destination Bank/Cash Account Masters.');
+      }
     }
 
     if (totalDr <= 0 || totalCr <= 0 || totalDr !== totalCr) {
@@ -356,6 +413,8 @@
             accountCode: modeToCashOrBankAccount(tl.mode),
             debit: amt,
             credit: 0,
+            bankCashAccountId: tl.bankCashAccountId || null,
+            bankCashAccountName: tl.bankCashAccountName || null,
             locationId: locId,
             narration: 'Sale tender (' + tl.mode + ')'
           });
@@ -425,7 +484,15 @@
         lines.push({ accountCode: '1100', debit: 0, credit: arAdj, partyType: 'Customer', partyId: p.customerId, locationId: locId, narration: 'AR reduction on return' });
       }
       if (refundAmt > 0) {
-        lines.push({ accountCode: modeToCashOrBankAccount(p.refundMode || 'Cash'), debit: 0, credit: refundAmt, locationId: locId, narration: 'Cash refund on return (no second revenue cut)' });
+        lines.push({
+          accountCode: modeToCashOrBankAccount(p.refundMode || 'Cash'),
+          debit: 0,
+          credit: refundAmt,
+          bankCashAccountId: p.refundBankCashAccountId || p.bankCashAccountId || null,
+          bankCashAccountName: p.refundBankCashAccountName || p.bankCashAccountName || null,
+          locationId: locId,
+          narration: 'Cash refund on return (no second revenue cut)'
+        });
       }
       if (availCogs > 0) {
         lines.push({ accountCode: '1200', debit: availCogs, credit: 0, locationId: locId, narration: 'Available stock restock (PL-030)' });
@@ -464,7 +531,7 @@
         voucherType: 'Receipt',
         narration: 'Auto Receipt Voucher for ' + event.sourceDocumentId,
         lines: [
-          { accountCode: modeToCashOrBankAccount(p.mode || 'Cash'), debit: amt, credit: 0, locationId: locId, narration: 'Customer receipt (' + (p.mode || 'Cash') + ')' },
+          { accountCode: modeToCashOrBankAccount(p.mode || 'Cash'), debit: amt, credit: 0, bankCashAccountId: p.bankCashAccountId || null, bankCashAccountName: p.bankCashAccountName || null, locationId: locId, narration: 'Customer receipt (' + (p.mode || 'Cash') + ')' },
           { accountCode: '1100', debit: 0, credit: amt, partyType: 'Customer', partyId: p.customerId, locationId: locId, narration: 'Clear Customer AR (SR-04)' }
         ]
       });
@@ -479,7 +546,7 @@
         narration: 'Auto Supplier Payment Voucher for ' + event.sourceDocumentId,
         lines: [
           { accountCode: '2000', debit: amt, credit: 0, partyType: 'Supplier', partyId: p.supplierId, locationId: locId, narration: 'Supplier payable settlement' },
-          { accountCode: modeToCashOrBankAccount(p.mode || 'Bank Transfer'), debit: 0, credit: amt, locationId: locId, narration: 'Payment outflow (' + (p.mode || 'Bank Transfer') + ')' }
+          { accountCode: modeToCashOrBankAccount(p.mode || 'Bank Transfer'), debit: 0, credit: amt, bankCashAccountId: p.bankCashAccountId || null, bankCashAccountName: p.bankCashAccountName || null, locationId: locId, narration: 'Payment outflow (' + (p.mode || 'Bank Transfer') + ')' }
         ]
       });
     }
@@ -495,7 +562,7 @@
         narration: 'Auto Expense Recognition (' + (isPaid ? 'Paid' : 'Unpaid') + ') for ' + event.sourceDocumentId,
         lines: [
           { accountCode: expAcct, debit: amt, credit: 0, locationId: locId, narration: p.category || 'Operating expense' },
-          { accountCode: crAcct, debit: 0, credit: amt, locationId: locId, narration: isPaid ? 'Immediate cash/bank settlement' : 'Unpaid expense accrual (OF-023)' }
+          { accountCode: crAcct, debit: 0, credit: amt, bankCashAccountId: isPaid ? (p.bankCashAccountId || null) : null, bankCashAccountName: isPaid ? (p.bankCashAccountName || null) : null, locationId: locId, narration: isPaid ? 'Immediate cash/bank settlement' : 'Unpaid expense accrual (OF-023)' }
         ]
       });
     }
@@ -511,7 +578,7 @@
         narration: 'Auto Expense Settlement (clears accrual) for ' + event.sourceDocumentId,
         lines: [
           { accountCode: '2500', debit: amt, credit: 0, locationId: locId, narration: 'Clear unpaid expense accrual (OF-023)' },
-          { accountCode: modeToCashOrBankAccount(p.mode || 'Cash'), debit: 0, credit: amt, locationId: locId, narration: 'Cash/bank outflow on expense Paid' }
+          { accountCode: modeToCashOrBankAccount(p.mode || 'Cash'), debit: 0, credit: amt, bankCashAccountId: p.bankCashAccountId || null, bankCashAccountName: p.bankCashAccountName || null, locationId: locId, narration: 'Cash/bank outflow on expense Paid' }
         ]
       });
     }
@@ -602,7 +669,7 @@
       return ok({ status: 'Skipped', eventId: evt.id, note: built.reason });
     }
 
-    const val = validateLines(built.lines, acct.coa, 'AUTO');
+    const val = validateLines(built.lines, acct.coa, 'AUTO', null, draft);
     if (!val.ok) {
       evt.status = 'Failed';
       evt.lastError = val.error;
@@ -685,7 +752,7 @@
     if (!perm.allowed) return fail(perm.error);
 
     const acctRead = state.accounting || {};
-    const val = validateLines(input.lines, acctRead.coa || [], 'MANUAL', input.reasonCode);
+    const val = validateLines(input.lines, acctRead.coa || [], 'MANUAL', input.reasonCode, state, { requireMaster: true });
     if (!val.ok) return val;
 
     const accountingDate = (input.accountingDate || todayISO()).slice(0, 10);
@@ -778,11 +845,25 @@
     const amt = round2(input.amount || 0);
     if (amt <= 0) return fail('Contra amount must be > 0.');
     const lines = [
-      { accountCode: input.toAccountCode, debit: amt, credit: 0, locationId: input.storeOrHo || 'HEAD_OFFICE', narration: input.narration || 'Contra deposit/transfer' },
-      { accountCode: input.fromAccountCode, debit: 0, credit: amt, locationId: input.storeOrHo || 'HEAD_OFFICE', narration: input.narration || 'Contra withdrawal/transfer' }
+      {
+        accountCode: input.toAccountCode,
+        debit: amt,
+        credit: 0,
+        bankCashAccountId: input.toBankCashAccountId || null,
+        locationId: input.storeOrHo || 'HEAD_OFFICE',
+        narration: input.narration || 'Contra deposit/transfer'
+      },
+      {
+        accountCode: input.fromAccountCode,
+        debit: 0,
+        credit: amt,
+        bankCashAccountId: input.fromBankCashAccountId || null,
+        locationId: input.storeOrHo || 'HEAD_OFFICE',
+        narration: input.narration || 'Contra withdrawal/transfer'
+      }
     ];
     const acctRead = state.accounting || {};
-    const val = validateLines(lines, acctRead.coa || [], 'CONTRA');
+    const val = validateLines(lines, acctRead.coa || [], 'CONTRA', null, state, { requireMaster: true });
     if (!val.ok) return val;
 
     const accountingDate = (input.accountingDate || todayISO()).slice(0, 10);
@@ -855,6 +936,8 @@
           credit: l.debit,
           partyType: l.partyType || null,
           partyId: l.partyId || null,
+          bankCashAccountId: l.bankCashAccountId || null,
+          bankCashAccountName: l.bankCashAccountName || null,
           locationId: l.locationId || null,
           narration: 'Reversal of ' + target.id + ': ' + (l.narration || '')
         };
@@ -900,7 +983,7 @@
     if (!perm.allowed) return fail(perm.error);
 
     const acctRead = state.accounting || {};
-    const val = validateLines(input.lines, acctRead.coa || [], 'OB');
+    const val = validateLines(input.lines, acctRead.coa || [], 'OB', null, state, { requireMaster: Boolean(input.requireMaster) });
     if (!val.ok) return val;
 
     const accountingDate = (input.accountingDate || todayISO()).slice(0, 10);
@@ -1044,6 +1127,13 @@
         if (f.accountCode && l.accountCode !== f.accountCode) return;
         if (f.partyType && l.partyType !== f.partyType) return;
         if (f.partyId && l.partyId !== f.partyId) return;
+        if (f.bankCashAccountId && f.bankCashAccountId !== 'ALL') {
+          if (f.bankCashAccountId === 'UNALLOCATED') {
+            if (l.bankCashAccountId) return;
+          } else if (l.bankCashAccountId !== f.bankCashAccountId) {
+            return;
+          }
+        }
         running = round2(running + (l.debit || 0) - (l.credit || 0));
         entries.push({
           journalId: j.id,
@@ -1056,6 +1146,8 @@
           accountName: l.accountName,
           partyType: l.partyType,
           partyId: l.partyId,
+          bankCashAccountId: l.bankCashAccountId || null,
+          bankCashAccountName: l.bankCashAccountName || null,
           debit: l.debit,
           credit: l.credit,
           runningBalance: running,
@@ -1065,6 +1157,146 @@
     });
 
     return { entries: entries, closingBalance: running };
+  }
+
+  /**
+   * IAS-AC-11c / DEC-NEW-08a Option A:
+   * Per-master Cash Book (1000) / Bank Book (1010) summary whose sum equals the control GL total.
+   */
+  function getCashBankMasterSummary(accountCode, filters) {
+    const code = accountCode === '1010' ? '1010' : '1000';
+    const kind = code === '1000' ? 'cash' : 'bank';
+    const state = BOP.getState();
+    const masters = ((state.config && state.config.bankCashAccounts) || []).filter(function (a) {
+      return a.kind === kind;
+    });
+    const f = Object.assign({}, filters || {}, { accountCode: code, bankCashAccountId: 'ALL' });
+    const gl = getGeneralLedger(f);
+
+    const byMaster = {};
+    masters.forEach(function (m) {
+      byMaster[m.id] = {
+        masterId: m.id,
+        code: m.code,
+        name: m.name,
+        kind: m.kind,
+        status: m.status,
+        isDefault: Boolean(m.isDefault),
+        debit: 0,
+        credit: 0,
+        netBalance: 0,
+        entryCount: 0
+      };
+    });
+
+    const unallocated = {
+      masterId: 'UNALLOCATED',
+      code: 'POOLED',
+      name: 'Pooled / Unallocated (Pre-Cutover)',
+      kind: kind,
+      status: 'Pooled',
+      isDefault: false,
+      debit: 0,
+      credit: 0,
+      netBalance: 0,
+      entryCount: 0
+    };
+
+    gl.entries.forEach(function (e) {
+      const bucket = (e.bankCashAccountId && byMaster[e.bankCashAccountId]) ? byMaster[e.bankCashAccountId] : unallocated;
+      bucket.debit = round2(bucket.debit + (e.debit || 0));
+      bucket.credit = round2(bucket.credit + (e.credit || 0));
+      bucket.netBalance = round2(bucket.debit - bucket.credit);
+      bucket.entryCount += 1;
+    });
+
+    const rows = Object.keys(byMaster).map(function (k) { return byMaster[k]; });
+    if (unallocated.entryCount > 0 || unallocated.netBalance !== 0) {
+      rows.push(unallocated);
+    }
+
+    const detailTotal = round2(rows.reduce(function (s, r) { return s + r.netBalance; }, 0));
+    const controlTotal = round2(gl.closingBalance);
+
+    return {
+      accountCode: code,
+      kind: kind,
+      rows: rows,
+      unallocatedBalance: unallocated.netBalance,
+      detailTotal: detailTotal,
+      controlTotal: controlTotal,
+      reconcilesToControl: detailTotal === controlTotal
+    };
+  }
+
+  /**
+   * CFG-029 / AE-020b / IAS-AC-11d:
+   * Attribute historical pooled (unallocated) Cash/Bank control balance to ONE designated Active master
+   * via a balanced Opening Balance cutover reclassification journal (no silent split across invented masters).
+   */
+  function attributePooledBalanceToMaster(input, options) {
+    const state = BOP.getState();
+    const perm = assertPermission(state, options, 'IAS-OB', 'attribute pooled cash/bank balance to master');
+    if (!perm.allowed) return fail(perm.error);
+
+    const accountCode = (input && input.accountCode === '1010') ? '1010' : '1000';
+    const summary = getCashBankMasterSummary(accountCode);
+    const pooled = round2(summary.unallocatedBalance);
+    if (Math.abs(pooled) < 0.01) {
+      return fail('No pooled/unallocated balance exists on control account ' + accountCode + ' to attribute.');
+    }
+
+    const masterRes = resolveIasBankCashMaster(accountCode, input && input.targetMasterId, state, { requireMaster: true });
+    if (!masterRes.ok) return masterRes;
+    const targetMaster = masterRes;
+
+    const absAmt = Math.abs(pooled);
+    const rawLines = pooled > 0
+      ? [
+          { accountCode: accountCode, debit: absAmt, credit: 0, bankCashAccountId: targetMaster.id, narration: 'Cutover attribution to ' + targetMaster.name + ' (CFG-029 / AE-020b)' },
+          { accountCode: accountCode, debit: 0, credit: absAmt, skipMasterResolveForPooledReclass: true, bankCashAccountId: null, bankCashAccountName: 'Pooled / Unallocated', narration: 'Clear pooled ' + accountCode + ' balance (no silent split)' }
+        ]
+      : [
+          { accountCode: accountCode, debit: absAmt, credit: 0, skipMasterResolveForPooledReclass: true, bankCashAccountId: null, bankCashAccountName: 'Pooled / Unallocated', narration: 'Clear pooled ' + accountCode + ' balance (no silent split)' },
+          { accountCode: accountCode, debit: 0, credit: absAmt, bankCashAccountId: targetMaster.id, narration: 'Cutover attribution to ' + targetMaster.name + ' (CFG-029 / AE-020b)' }
+        ];
+
+    const acctRead = state.accounting || {};
+    const val = validateLines(rawLines, acctRead.coa || [], 'OB', null, state);
+    if (!val.ok) return val;
+
+    const accountingDate = ((input && input.accountingDate) || todayISO()).slice(0, 10);
+    const periodCheck = checkPeriodOpen(acctRead, accountingDate, true);
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const acct = ensureAccounting(draft);
+      const obNum = nextSeriesNumber(draft, 'OB', 'OB-2026-');
+      const journal = {
+        id: obNum,
+        voucherNumber: obNum,
+        voucherType: 'Opening Balance',
+        mode: 'OB',
+        status: 'Posted',
+        accountingDate: accountingDate,
+        periodId: periodCheck.periodId,
+        storeOrHo: 'HEAD_OFFICE',
+        narration: (input && input.narration) || ('Pooled ' + accountCode + ' cutover attribution to ' + targetMaster.code + ' (AE-020b)'),
+        lines: val.lines,
+        totalDebit: val.totalDebit,
+        totalCredit: val.totalCredit,
+        createdByUserId: perm.actor.userId,
+        createdBy: perm.actor.name,
+        postedBy: perm.actor.name,
+        createdAt: new Date().toISOString(),
+        postedAt: new Date().toISOString()
+      };
+      acct.journals.unshift(journal);
+      addAudit(acct, 'OB_POOLED_ATTRIBUTION', 'Journal', journal.id, perm.actor, 'Attributed pooled ' + accountCode + ' (' + pooled + ') to ' + targetMaster.code);
+      created = BOP.deepClone(journal);
+    });
+
+    return ok({ journal: created, attributedAmount: pooled, targetMaster: targetMaster });
   }
 
   function getAccountingPnL(filters) {
@@ -1317,6 +1549,8 @@
     updateOpeningBalanceCutover: updateOpeningBalanceCutover,
     getTrialBalance: getTrialBalance,
     getGeneralLedger: getGeneralLedger,
+    getCashBankMasterSummary: getCashBankMasterSummary,
+    attributePooledBalanceToMaster: attributePooledBalanceToMaster,
     getAccountingPnL: getAccountingPnL,
     getManagementBalanceSheet: getManagementBalanceSheet,
     getPartyOutstanding: getPartyOutstanding,

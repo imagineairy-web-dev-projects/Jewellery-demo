@@ -455,6 +455,21 @@
           }
         }
 
+        const cashMasters = BOP.transactions.getBankCashAccounts ? BOP.transactions.getBankCashAccounts({ kind: 'cash', status: 'Active' }) : [];
+        const bankMasters = BOP.transactions.getBankCashAccounts ? BOP.transactions.getBankCashAccounts({ kind: 'bank', status: 'Active' }) : [];
+        const cashSel = document.getElementById('pay-cash-master');
+        const bankSel = document.getElementById('pay-bank-master');
+        if (cashSel) {
+          cashSel.innerHTML = cashMasters.length
+            ? cashMasters.map(m => `<option value="${m.id}" ${m.isDefault ? 'selected' : ''}>${m.code} — ${m.name}</option>`).join('')
+            : '<option value="">-- No Active Cash Master --</option>';
+        }
+        if (bankSel) {
+          bankSel.innerHTML = bankMasters.length
+            ? bankMasters.map(m => `<option value="${m.id}" ${m.isDefault ? 'selected' : ''}>${m.code} — ${m.name}</option>`).join('')
+            : '<option value="">-- No Active Bank Master --</option>';
+        }
+
         payCash.value = '0';
         payUpi.value = String(totals.grandTotal);
         payCard.value = '0';
@@ -478,11 +493,16 @@
         finalizeBtn.dataset.submitting = '1';
         finalizeBtn.disabled = true;
 
+        const cashMasterSel = document.getElementById('pay-cash-master');
+        const bankMasterSel = document.getElementById('pay-bank-master');
+        const cashMasterId = cashMasterSel ? cashMasterSel.value : '';
+        const bankMasterId = bankMasterSel ? bankMasterSel.value : '';
+
         const breakdown = [];
-        if (Number(payCash.value) > 0) breakdown.push({ mode: 'Cash', amount: Number(payCash.value) });
-        if (Number(payUpi.value) > 0) breakdown.push({ mode: 'UPI', amount: Number(payUpi.value) });
-        if (Number(payCard.value) > 0) breakdown.push({ mode: 'Card', amount: Number(payCard.value) });
-        if (Number(payVoucher.value) > 0) breakdown.push({ mode: 'Bank / Voucher', amount: Number(payVoucher.value) });
+        if (Number(payCash.value) > 0) breakdown.push({ mode: 'Cash', amount: Number(payCash.value), bankCashAccountId: cashMasterId });
+        if (Number(payUpi.value) > 0) breakdown.push({ mode: 'UPI', amount: Number(payUpi.value), bankCashAccountId: bankMasterId });
+        if (Number(payCard.value) > 0) breakdown.push({ mode: 'Card', amount: Number(payCard.value), bankCashAccountId: bankMasterId });
+        if (Number(payVoucher.value) > 0) breakdown.push({ mode: 'Bank / Voucher', amount: Number(payVoucher.value), bankCashAccountId: bankMasterId });
 
         const apprVal = document.getElementById('checkout-approver-select')
           ? document.getElementById('checkout-approver-select').value
@@ -497,6 +517,7 @@
           discountMode: 'AMOUNT',
           items: cartItems,
           paymentBreakdown: breakdown,
+          strictMasterRequired: true,
           heldSaleId: activeHeldSaleId,
           estimateId: activeEstimateId,
           approverUserId: approverUserId,

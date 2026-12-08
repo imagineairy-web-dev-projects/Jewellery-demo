@@ -93,7 +93,7 @@ Avoid two agents editing the same file without Lead assignment.
 | ID | Demo constraint |
 |----|-----------------|
 | DEC-NEW-10 | Implement **Assumed A** (Cr AP at GRN); do not build invoice→GRNI path unless PO closes B |
-| DEC-NEW-08 / 08a | No bank recon; cash/bank masters minimal — balances from postings; catalogue owner flexible |
+| DEC-NEW-08 / 08a | No bank recon (**08 Open**); **08a Option A** = CM-16 owns catalogue commercially; **Scope A** keeps pooled 1000/1010 (no multi-master catalogue build unless separately authorised); balances from postings |
 | CJ-24 | Tax lines from CM-16 config; provisional |
 | CJ-27 | No Credit Note; CREDIT_OPEN only if ops already allows outstanding |
 | CJ-21 | Hold/Damaged: no Available COGS reverse; further GL minimal/Open |

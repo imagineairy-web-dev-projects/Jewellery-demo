@@ -165,7 +165,7 @@ test('6. Completed Sale reduces store stock, computes FIFO COGS, and rejects ove
     discountInput: 100,
     discountMode: 'AMOUNT',
     items: [{ sku: 'NK-1001', qty: 2, unitPrice: 1490 }],
-    paymentBreakdown: [{ mode: 'UPI', amount: 2966.4 }]
+    paymentBreakdown: [{ mode: 'UPI', amount: 2966.4, bankCashAccountId: 'BCA-BANK-HDFC' }]
   });
   assert.strictEqual(okSale.ok, true);
   assert.strictEqual(okSale.data.netSales, 2880); // 2980 - 100, excludes tax!
@@ -180,7 +180,8 @@ test('7. Sales Return routes Damaged/Hold items away from Available and records 
   BOP.resetDemoData();
   const saleRes = BOP.transactions.completeSale({
     locationId: 'LOC-ST-02',
-    items: [{ sku: 'NK-1004', qty: 2, unitPrice: 750 }]
+    items: [{ sku: 'NK-1004', qty: 2, unitPrice: 750 }],
+    bankCashAccountId: 'BCA-CASH-MAIN'
   });
   assert.strictEqual(saleRes.ok, true);
 
@@ -192,6 +193,7 @@ test('7. Sales Return routes Damaged/Hold items away from Available and records 
     condition: 'Damaged',
     reason: 'Broken clasp',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     items: [{ sku: 'NK-1004', qty: 1 }]
   });
   assert.strictEqual(retRes.ok, true);
@@ -228,7 +230,8 @@ test('9. Persistence across simulated reload and Reset restores original seed', 
     locationId: 'LOC-ST-01',
     category: 'Packaging',
     description: 'Extra boxes',
-    amount: 500
+    amount: 500,
+    bankCashAccountId: 'BCA-CASH-MAIN'
   });
   const expCountAfter = BOP.getState().expenses.length;
 

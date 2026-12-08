@@ -5,9 +5,9 @@
 **Module:** CM-16 — Administration & Configuration Management  
 **Audience:** Product Owner, UX, Engineering (Antigravity), QA  
 **Role:** Product Strategist  
-**Date:** 7 December 2026  
-**Status:** Product Owner Approved (7 December 2026)  
-**Revision note:** Initial draft after **CJ-SPEC-CM-15 Product Owner Approved** (7 December 2026). Targeted patches after Spec Reviewer findings (M1 discount-exception link-only / non-discount gates; M2 payment-mode Assumed set; Minors m1–m6). Spec Reviewer re-review **Pass with notes**. **Product Owner Approved 7 December 2026** (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes). CM-16 implementation authorised (Implementation Planned). **Approved CM-01–CM-15 bodies and CJ-C\* governors were not amended.** No Open/Assumed clarifications closed. No application code. No technical design. Business-rule IDs renamed **CFG-\*** (was colliding `AC-*`) for QA traceability.
+**Date:** 7 December 2026 (amended 8 December 2026)  
+**Status:** Product Owner Approved (7 December 2026) — **amendment under DEC-NEW-08a** (8 December 2026)  
+**Revision note:** Initial draft after **CJ-SPEC-CM-15 Product Owner Approved** (7 December 2026). Targeted patches after Spec Reviewer findings (M1 discount-exception link-only / non-discount gates; M2 payment-mode Assumed set; Minors m1–m6). Spec Reviewer re-review **Pass with notes**. **Product Owner Approved 7 December 2026** (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes). CM-16 implementation authorised (Implementation Planned). **8 December 2026 amendment (PO-authorised DEC-NEW-08a Option A):** add commercial **Bank/Cash Account Master** catalogue ownership to CM-16 (**Scope B**); keep payment modes (**CFG-026**) separate; **do not** add catalogue to Scope A (prototype retains pooled Cash/Bank GL posture). No Clarification Register CJ-* closures. No application code. No technical design.
 
 **Purpose:** Define implementation-ready **business** requirements for the **configuration and governance foundation** that makes BOP reusable across imitation-jewellery customers — tax, numbering, reason codes, **non-discount** approval-threshold *setting storage*, users/roles **container**, business settings (incl. Assumed **payment-mode** catalogue), audit policy for significant config/access events, product-attribute schema hooks, barcode-format metadata (with CM-06), pricing/discount **hooks** (editable %/₹ stay CM-11), return policies, and location-model settings (masters stay CM-01; Blueprint M16 Store/Warehouse screens remapped to **CM-01**) — without inventing an IdP/SSO/IAM suite, precious-metal settings, or treating Blueprint **demo reset** as a commercial ERP feature.
 
@@ -31,6 +31,8 @@
 | [CJ-SPEC-CM-10](./CJ-SPEC-CM-10-SALES-AND-BILLING.md) | **Approved** — consumes tax / return-policy / threshold hooks from CM-16 |
 | [CJ-SPEC-CM-11](./CJ-SPEC-CM-11-PRICING-AND-DISCOUNTS.md) | **Approved** — owns editable discount-limit **values**; CM-16 holds **hooks/links only** (PRC-020) |
 | [CJ-SPEC-CM-12](./CJ-SPEC-CM-12-OPERATIONAL-FINANCE.md) / [CJ-SPEC-CM-15](./CJ-SPEC-CM-15-NOTIFICATIONS-AND-ALERTS.md) | **Approved** — consume threshold / config hooks; CM-15 owns alert **presentation**, not threshold *setting store* |
+| [CJ-SPEC-IAS](./CJ-SPEC-IAS-INTEGRATED-ACCOUNTING-SUBSYSTEM.md) | **Approved** — IAS owns cash/bank **balances**, postings, Cash/Bank Books, opening-balance journals; consumes Bank/Cash Account Master catalogue from CM-16 (**DEC-NEW-08a Option A**) |
+| [PO Decision Register](../../../analysis/BOP-ACCOUNTING-PO-DECISIONS.md) | **DEC-NEW-08a** Approved Option A (8 Dec 2026); **DEC-NEW-08** bank recon remains Open |
 | CJ-C3 appendix **CJ-41–CJ-48** | Programme Open / Assumed items — store hooks Assumed; **do not invent closures** |
 
 | Marker | Meaning |
@@ -47,7 +49,7 @@
 
 CM-16 is the **administration and configuration** authority. It owns the **durable setting store** and **governance container** for policies that other modules consume — so BOP fits another imitation-jewellery business without baking one organisation into the product.
 
-It answers: *Where do tax rates, document series, reason codes, **non-discount** approval-threshold settings, Assumed payment-mode catalogue, return-policy options, attribute-schema hooks, barcode-format metadata, business switches, significant config/access audit policy, and user/role assignments live — and where do discount-exception **hooks** point (values in CM-11) — without owning day-to-day location/Store/WH masters, product values, price/discount numerics, stock ledgers, sales documents, or redefining CJ-C3 permission law?*
+It answers: *Where do tax rates, document series, reason codes, **non-discount** approval-threshold settings, Assumed payment-mode catalogue, commercial **Bank/Cash Account Master** catalogue, return-policy options, attribute-schema hooks, barcode-format metadata, business switches, significant config/access audit policy, and user/role assignments live — and where do discount-exception **hooks** point (values in CM-11) — without owning day-to-day location/Store/WH masters, product values, price/discount numerics, stock ledgers, sales documents, IAS balances/books, or redefining CJ-C3 permission law?*
 
 **Operational problems it solves**
 
@@ -72,8 +74,9 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 6. Preserve **CM-11 PRC-020**: discount-limit / discount-exception **numerics** editable in CM-11; CM-16 **hooks/links only** — no second conflicting editable %/₹ UI in Scope A (**[Confirmed]** CJ-SPEC-CM-11). CJ-C2 catalogue row “Discount limits” is satisfied by this **link-only** posture (values stay CM-11).  
 7. Soft-handle Open tax / threshold / SoD / retention / staffing / count-variance clarifications with labelled demo settings — **do not invent** final CJ law.  
 8. Provide Scope A soft/Assumed **payment-mode** settings (cash / card / UPI / bank / other; **forbid** old-gold exchange) for CM-10/CM-12 consumption (**[Assumed]**; aligns CM-12 **OF-014**).  
-9. Label **demo reset** honestly as Scope A / Blueprint only — **not** a commercial ERP capability (**[Confirmed]** CJ-C2).  
-10. Exclude IdP/SSO productisation, full IAM suite, SIEM platform, payroll/HR, full GL, and precious-metal settings.
+9. Provide commercial (**Scope B**) **Bank/Cash Account Master** catalogue ownership — multiple Active cash accounts and bank accounts; **modes ≠ account masters**; IAS owns balances (**[Confirmed]** **DEC-NEW-08a Option A**).  
+10. Label **demo reset** honestly as Scope A / Blueprint only — **not** a commercial ERP capability (**[Confirmed]** CJ-C2).  
+11. Exclude IdP/SSO productisation, full IAM suite, SIEM platform, payroll/HR, full GL / bank-reconciliation suite, and precious-metal settings (**bank recon remains DEC-NEW-08 Open**).
 
 ---
 
@@ -109,7 +112,8 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 - Confirmed audit retention after **CJ-40**  
 - Confirmed role staffing mapping after **CJ-38** (and related CJ-43+)  
 - Deeper attribute-schema and barcode-format governance packs  
-- Privileged role-grant workflows with Owner approval (**CJ-47 Assumed Yes** — not closed)
+- Privileged role-grant workflows with Owner approval (**CJ-47 Assumed Yes** — not closed)  
+- **Bank/Cash Account Master catalogue** — maintain multiple Active **cash** accounts and **bank** accounts for commercial multi-account cash/bank books; catalogue handed to IAS (balances) and to CM-10/CM-12 commercial settlement selection (**[Confirmed]** **DEC-NEW-08a Option A**). **Payment-mode catalogue remains separate (CFG-026).**
 
 ### 3.3 Exclusions **[Confirmed]**
 
@@ -128,7 +132,9 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 | **IdP / SSO / MFA product** or full **IAM suite** | **Forbidden** as invented Scope A/B product claim here |
 | **SIEM** / security-operations platform | **Forbidden** |
 | Precious-metal / HUID / purity / hallmark / metal-rate settings | **Forbidden** |
-| Payroll / HR / full GL / bank-rec suite | **Out** |
+| Payroll / HR / full GL / bank-rec suite | **Out** (bank reconciliation remains **DEC-NEW-08 Open** — not part of Bank/Cash Account Master) |
+| **Bank/Cash Account Master catalogue as a Scope A mandatory capability** | **Out of Scope A** — Scope A / prototype continues **pooled** Cash on Hand / Bank Accounts GL posture; catalogue is **Scope B** commercial (**DEC-NEW-08a**) |
+| Cash/bank **balances**, Cash Book, Bank Book, opening-balance **journals**, GL postings | **IAS** (CM-16 owns catalogue identity only) |
 | Closing Open Register / CJ-C3 appendix items by invention | **Forbidden** |
 
 ---
@@ -144,7 +150,8 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 | **Numbering series** | Document series conventions consumed by document-producing modules |
 | **Reason code lists** | Controlled catalogues (esp. stock adjustment reasons) — durable ownership; CM-08 executes |
 | **Approval threshold settings (non-discount)** | Stored labelled demo gates for **PO, adjustment, return/refund, expense** (and related non-discount objects) — numeric law often **Open**. **Discount-exception numerics are not a second editable CM-16 master** |
-| **Payment-mode catalogue** | Scope A Assumed allowed modes: **cash, card, UPI, bank, other**; **old-gold / scrap exchange forbidden** — consumed by CM-10 / CM-12 (**OF-014**); do not invent modes beyond this Assumed set |
+| **Payment-mode catalogue** | Scope A Assumed allowed modes: **cash, card, UPI, bank, other**; **old-gold / scrap exchange forbidden** — consumed by CM-10 / CM-12 (**OF-014**); do not invent modes beyond this Assumed set. **Modes are not Bank/Cash Account Masters** |
+| **Bank/Cash Account Master catalogue** | **[Scope B] [Confirmed] DEC-NEW-08a Option A** — durable catalogue of organisation **cash accounts** and **bank accounts** (multiple Active of each kind). Required business identity fields: unique master identity, display name, kind (cash \| bank), Active/Inactive. Optional fields **[Assumed]** commercial hygiene: default-per-kind flag, linked location for cash tills, customer-facing bank label / masked reference. **Does not store IAS balances.** Consumed by IAS (posting / books / OB) and by CM-10/CM-12 commercial settlement when a specific cash/bank account must be identified |
 | **Return policy records** | Eligibility / outcome option configuration consumed by CM-10 / CM-07 |
 | **Pricing / discount policy hooks** | Links to CM-11 policies / discount-limit values; **not** a second editable %/₹ limit master (**PRC-020**; CJ-C2 “Discount limits” = link-only here) |
 | **Product attribute schema hooks** | Which fields exist / required flags for imitation catalogue (values in CM-02) |
@@ -165,7 +172,8 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 | Alert rule **presentation** catalogue | **CM-15** |
 | Print / issuance execution | **CM-06** |
 | Adjustment / transfer / count execution | **CM-08** |
-| Tender / payment / expense **execution** using allowed modes | **CM-10** / **CM-12** (consume CM-16 payment-mode catalogue) |
+| Tender / payment / expense **execution** using allowed modes | **CM-10** / **CM-12** (consume CM-16 payment-mode catalogue; commercial settlement also consumes Bank/Cash Account Master when identifying a specific cash/bank account) |
+| Cash/bank **balances**, Cash Book / Bank Book, opening-balance journals, GL postings | **IAS** |
 
 ### 4.3 Posts / exposes (outcomes others consume)
 
@@ -177,6 +185,7 @@ It answers: *Where do tax rates, document series, reason codes, **non-discount**
 | Non-discount approval threshold settings | CM-04, CM-08, CM-10, CM-12, CM-15 (storage vs presentation) |
 | Discount-exception / discount-limit **hooks/links** (values in CM-11) | CM-11 (edit); CM-10 / CM-15 consume |
 | Payment-mode catalogue (Assumed set; no old-gold) | CM-10, CM-12 (**OF-014**) |
+| Bank/Cash Account Master catalogue (Scope B; modes ≠ masters) | **IAS** (balances / books / OB); CM-10 / CM-12 (commercial settlement account selection) |
 | Return policy options | CM-10 / CM-07 |
 | Attribute schema hooks | CM-02 (+ downstream catalogue consumers) |
 | Barcode format metadata | CM-06 |
@@ -196,7 +205,8 @@ CM-16 does **not** post stock, sales, payments, P&L, or approve operational docu
 | Reason **catalogue** | **Owns** | Adjustment document (CM-08) |
 | Non-discount threshold **setting storage** | **Owns** | Alert presentation (CM-15); discount-exception **numeric** edit UI (CM-11) |
 | Discount-exception **hooks/links** | **Owns** links only | Second editable %/₹ master (forbidden — **PRC-020**) |
-| Payment-mode **catalogue** | **Owns** Assumed set | Tender/payment execution (CM-10/CM-12); inventing modes beyond Assumed set |
+| Payment-mode **catalogue** | **Owns** Assumed set | Tender/payment execution (CM-10/CM-12); inventing modes beyond Assumed set; **Bank/Cash Account Masters** (separate catalogue) |
+| Bank/Cash Account Master **catalogue** | **Owns** (Scope B; **DEC-NEW-08a A**) | IAS balances/books/OB; payment **modes** (CFG-026); bank reconciliation (**DEC-NEW-08**); Scope A pooled Cash/Bank GL requirement |
 | Return **policy** options | **Owns** (hooks) | Return document (CM-10) |
 | Attribute **schema** | **Owns** hooks | Attribute **values** (CM-02) |
 | Barcode **format metadata** | **Co-owns** with CM-06 | Print batch / stock create (forbidden) |
@@ -227,6 +237,7 @@ CM-16 does **not** post stock, sales, payments, P&L, or approve operational docu
 | **Tax Configuration** | Required (essential) | Maintain labelled demo tax setup; consume-ready for sales/purchase paths; **CJ-24 Open** |
 | **Document Numbering** | Required (essential) | Maintain demo series for key documents |
 | **Business Settings** | Required (essential) | Org switches (e.g. GRN without PO allowed); costing-method **label** Assumed FIFO (**CJ-31**); soft **CJ-22** count variance / frequency hooks (labelled only); Assumed **payment-mode** catalogue (cash/card/UPI/bank/other; forbid old-gold) for CM-10/CM-12 |
+| **Bank/Cash Account Masters** | **Out of Scope A** / **Required Scope B** | Maintain multiple Active cash and bank account masters (**DEC-NEW-08a Option A**); modes remain separate; balances remain IAS; bank recon out while DEC-NEW-08 Open |
 | **Reason Codes** | Required (essential) | Controlled demo adjustment reasons (**CJ-19 Open**) |
 | **Approval Threshold Settings** | Soft / simulate | Store labelled **non-discount** demo gates (PO, adjustment, return/refund, expense); **no** editable discount-exception %/₹ here (**CJ-14/20/41 Open**; discount → CM-11 links) |
 | **Return Policy Settings** | Soft / Assumed | Eligibility/outcome hooks (**CJ-28 Open**) |
@@ -255,6 +266,7 @@ Authorised configurator (BR-02 G; sensitive changes may require BR-01 A per CJ-C
 → View / edit org-level switches needed for demo or customer config
 → Maintain Assumed payment-mode catalogue: cash, card, UPI, bank, other
 → Forbid / reject old-gold or scrap-exchange modes (do not invent modes beyond Assumed set)
+→ Do NOT treat payment modes as Bank/Cash Account Masters (separate catalogue — WF-CM16-11; Scope B)
 → Soft-home CJ-22 count frequency / variance tolerance as labelled hooks only (Open — no invented law)
 → Do NOT edit day-to-day Store / Warehouse / location masters here (Blueprint M16 Store/WH → CM-01)
 → Record attributable audit for material config changes
@@ -262,6 +274,24 @@ Authorised configurator (BR-02 G; sensitive changes may require BR-01 A per CJ-C
 ```
 
 Maps to Blueprint **M16** Organisation Settings / Business Settings (Store/Warehouse Management remapped to **CM-01**).
+
+### WF-CM16-11 Maintain Bank/Cash Account Master catalogue **[Scope B]**
+
+```
+Authorised configurator (BR-02 G; sensitive create/deactivate may require BR-01 A per CJ-C3)
+→ Open Bank/Cash Account Masters (commercial configuration surface — not Scope A mandatory)
+→ Create / update cash account or bank account master:
+     unique identity · display name · kind (cash | bank) · Active/Inactive
+     optional default-per-kind · optional linked location (cash tills) · optional bank label / masked reference
+→ Enforce cutover readiness gate **[Assumed]** under **CFG-029**: at least one Active cash master and one Active bank master before commercial multi-account cutover is claimed complete (IAS owns OB checklist / reliability labelling)
+→ Deactivate (do not hard-delete) masters that have commercial IAS posting / OB history
+→ Reject inventing payment modes inside this catalogue; modes remain CFG-026
+→ Do NOT enter or edit IAS balances, Cash Book, Bank Book, or OB journals here (IAS)
+→ Do NOT claim bank reconciliation (DEC-NEW-08 Open)
+→ Record attributable audit for material catalogue changes
+```
+
+Maps to commercial multi-account cash/bank books (**DEC-NEW-08a Option A**). Scope A prototype continues without this workflow.
 
 ### WF-CM16-02 Configure tax
 
@@ -389,8 +419,10 @@ Maps to Blueprint Scenario G — **excluded** from commercial CM-16 acceptance.
 | **CFG-023** | Low-stock / reorder numeric thresholds may be stored as config hooks when present; law remains **Open (CJ-09)** — soft/labelled only. | **[Open]** |
 | **CFG-024** | Cross-store transfer approval thresholds remain **Open (CJ-45)** — store hooks Assumed; do not invent closure. | **[Open]** |
 | **CFG-025** | Organisation Administrator default stock/finance Execute rights remain **Assumed No (CJ-48)** — not closed by invention. | **[Assumed]** |
-| **CFG-026** | **Payment-mode settings** (Business Settings / named payment-mode config area): Scope A Assumed allowed set = **cash, card, UPI, bank, other**. **Old-gold / scrap exchange** modes are **forbidden**. Do **not** invent modes beyond this Assumed set. Catalogue is handed to **CM-10** / **CM-12** (satisfies CM-12 **OF-014** Assumed hook); CM-16 does not execute tenders/payments. | **[Assumed]** |
+| **CFG-026** | **Payment-mode settings** (Business Settings / named payment-mode config area): Scope A Assumed allowed set = **cash, card, UPI, bank, other**. **Old-gold / scrap exchange** modes are **forbidden**. Do **not** invent modes beyond this Assumed set. Catalogue is handed to **CM-10** / **CM-12** (satisfies CM-12 **OF-014** Assumed hook); CM-16 does not execute tenders/payments. **Payment modes are not Bank/Cash Account Masters** (see **CFG-028**). | **[Assumed]** |
 | **CFG-027** | **CJ-22** count frequency / variance tolerance has a **soft home** under Business Settings and/or non-discount threshold hooks — labelled demo only; **do not invent** final tolerance/frequency law (**CJ-22 Open**). | **[Open]** |
+| **CFG-028** | **Bank/Cash Account Master catalogue** (**Scope B**; **DEC-NEW-08a Option A**): CM-16 owns the durable catalogue of organisation **cash accounts** and **bank accounts**. Commercial product must support **multiple** Active cash accounts and **multiple** Active bank accounts. Catalogue identity fields are business-level (unique identity, display name, kind cash\|bank, Active/Inactive, optional default-per-kind, optional location link for cash, optional bank label / masked reference). **IAS** owns balances, postings, Cash Book, Bank Book, and opening-balance journals that **reference** these masters. CM-10/CM-12 commercial settlement that moves cash/bank money must identify the applicable Active master (in addition to payment **mode**). Masters must not be hard-deleted when commercial IAS history exists — deactivate instead. **Scope A** does **not** require this catalogue; prototype may continue **pooled** Cash / Bank GL posture. Bank reconciliation remains **out** while **DEC-NEW-08 Open**. How control GL accounts relate to masters is an **engineering** question — not specified here. | **[Confirmed]** / **[Scope B]** |
+| **CFG-029** | **Migration / cutover safeguard (commercial):** When moving from pooled Cash/Bank GL to multi-master commercial books, historical pooled bank (and cash) control balances must be attributed to a **designated** Active master (or an explicit Unallocated/cutover master **[Assumed]** pattern) via IAS opening-balance / cutover process — **no silent split** across invented masters. CM-16 must expose the designated default masters for that cutover and satisfy the Assumed readiness gate (at least one Active cash and one Active bank master) before multi-account cutover is claimed complete; IAS owns the balanced OB journals and reliability gating. Does **not** close **DEC-NEW-29** cutover method detail. | **[Confirmed]** / **[Scope B]** |
 
 ---
 
@@ -428,6 +460,7 @@ CM-16 **does not redefine** CJ-C3. Hooks below summarise consumption of the appr
 | Sensitive tax / numbering / SoD policy change | CM-16 | BR-01 |
 | Operational approvals (PO, adjust, refund, expense — **non-discount**) | Threshold **settings** stored in CM-16 | Approvers per CJ-C3 §7 — **not** executed inside CM-16 |
 | Discount-exception approvals | **Hooks/links** to CM-11 numerics only (**CFG-009** / **PRC-020**) | Approvers per CJ-C3 §7 — values edited in CM-11 |
+| Bank/Cash Account Master create / deactivate (Scope B) | CM-16 catalogue | BR-02 G; BR-01 for sensitive deactivate/default changes as policy |
 
 Non-discount numeric thresholds remain **Open** (§7.3 CJ-C3 / Register). Discount-exception numerics stay in CM-11 (**CJ-25** Open).
 
@@ -447,9 +480,10 @@ Non-discount numeric thresholds remain **Open** (§7.3 CJ-C3 / Register). Discou
 2. **CM-11 exception:** Discount-limit / discount-exception **numerics** are edited in CM-11; CM-16 stores **hooks/links** only (**CFG-009** / **PRC-020**); CJ-C2 “Discount limits” = link-only here.  
 3. **CM-15 exception:** Alert **rules presentation** in CM-15; non-discount numeric/policy threshold **storage** in CM-16 (**CFG-010**).  
 4. **CM-01 exception:** Location **masters** (incl. Blueprint Store/WH) in CM-01; model **settings** in CM-16.  
-5. **Payment modes:** Assumed catalogue owned in CM-16 Business Settings (**CFG-026**); tender/payment execution in CM-10/CM-12.  
-6. **Demo vs commercial:** Seeded demo tax, reasons, non-discount thresholds, payment modes, personas are **[Provisional]** / **[Assumed]** demonstration configuration — not verified CJ production policy.  
-7. **No technical persistence design** in this SPEC — ownership is business-level only.
+5. **Payment modes:** Assumed catalogue owned in CM-16 Business Settings (**CFG-026**); tender/payment execution in CM-10/CM-12. Modes ≠ Bank/Cash Account Masters.  
+6. **Bank/Cash Account Masters (Scope B):** Catalogue owned in CM-16 (**CFG-028** / **DEC-NEW-08a A**); balances and books in IAS; commercial settlement selection in CM-10/CM-12; migration safeguards **CFG-029**. Not a Scope A mandatory surface.  
+7. **Demo vs commercial:** Seeded demo tax, reasons, non-discount thresholds, payment modes, personas are **[Provisional]** / **[Assumed]** demonstration configuration — not verified CJ production policy.  
+8. **No technical persistence design** in this SPEC — ownership is business-level only; control-account vs master linkage mechanism is engineering.
 
 ---
 
@@ -461,6 +495,7 @@ Non-discount numeric thresholds remain **Open** (§7.3 CJ-C3 / Register). Discou
 | Tax Configuration | Required | Demo tax |
 | Document Numbering | Required | Series maintenance |
 | Business Settings | Required | Org switches / costing label / Assumed payment modes / soft CJ-22 hooks |
+| Bank/Cash Account Masters | **Scope B Required** / Out of Scope A | Commercial multi-account catalogue (**CFG-028**); not bank recon |
 | Reason Codes | Required | Controlled lists |
 | Approval Threshold Settings | Soft | Labelled **non-discount** demo gates + CM-11 discount **hooks/links only** |
 | Return Policy Settings | Soft | Assumed demo |
@@ -485,9 +520,10 @@ CM-16 is not a management-reporting engine (that remains CM-14 / CM-13).
 | **CM-16 ↔ CM-06** | Barcode / label format metadata; CM-06 prints |
 | **CM-16 → CM-04 / CM-05** | Tax display/application rules; numbering; **PO** approval threshold settings |
 | **CM-16 → CM-08** | Reason codes; adjustment/count **non-discount** threshold settings; soft CJ-22 variance hooks; SoD mode setting |
-| **CM-16 → CM-10** | Tax rates; return-policy options; return/refund threshold settings; **payment-mode catalogue**; discount Appr via **CM-11 link** (not CM-16 %/₹ edit) |
+| **CM-16 → CM-10** | Tax rates; return-policy options; return/refund threshold settings; **payment-mode catalogue**; **Scope B Bank/Cash Account Master** for commercial tender settlement account selection; discount Appr via **CM-11 link** (not CM-16 %/₹ edit) |
 | **CM-16 ↔ CM-11** | Pricing/discount **hooks/links only**; discount-exception numerics editable in CM-11 only (**PRC-020**) |
-| **CM-16 → CM-12** | Tax/numbering/**non-discount** threshold/SoD hooks; **payment-mode catalogue** (**OF-014**) for expenses/refunds/receipts |
+| **CM-16 → CM-12** | Tax/numbering/**non-discount** threshold/SoD hooks; **payment-mode catalogue** (**OF-014**) for expenses/refunds/receipts; **Scope B Bank/Cash Account Master** for commercial cash/bank settlement account selection |
+| **CM-16 → IAS** | **Bank/Cash Account Master catalogue** (Scope B); IAS owns balances / Cash Book / Bank Book / OB journals referencing masters; period/numbering hooks per IAS deltas |
 | **CM-16 → CM-13 / CM-14** | Tax labelling / config honesty; costing-method label Assumed |
 | **CM-16 → CM-15** | Non-discount threshold *setting storage* (+ discount hooks); CM-15 presents rules/instances |
 | **CM-16 ↔ CJ-C3** | Role assignment container vs permission semantics; audit classes §10 |
@@ -532,14 +568,19 @@ Operational business documents remain owned by other modules.
 11. **Demo reset**, if visible, is labelled as prototype utility and is **not** claimed as commercial CM-16 Scope B (**CFG-020**).  
 12. No IdP/SSO/IAM suite, SIEM, or precious-metal settings invented (**CFG-021**).  
 13. Assumed **payment-mode** catalogue (cash/card/UPI/bank/other; forbid old-gold) is maintainable under Business Settings and consumable by CM-10/CM-12 (**CFG-026** / **OF-014**).  
-14. Open clarifications remain Open — Assumed/Provisional labels only (**§16**); soft CJ-22 home does not close **CJ-22** (**CFG-027**).
+14. Open clarifications remain Open — Assumed/Provisional labels only (**§16**); soft CJ-22 home does not close **CJ-22** (**CFG-027**).  
+15. **Bank/Cash Account Master catalogue is not required for Scope A acceptance** — prototype may retain pooled Cash/Bank GL posture (**CFG-028** Scope A exclusion).
 
 ### Scope B
 
-15. Full configuration management across the CJ-C2 catalogue for multi-customer readiness.  
-16. RBAC container with real user/role assignment against CJ-C3 (auth solution design still out of this business SPEC).  
-17. Confirmed closures consumed after **CJ-19 / CJ-24 / CJ-28 / CJ-14 / CJ-20 / CJ-22 / CJ-25 / CJ-41 / CJ-39 / CJ-42 / CJ-40 / CJ-38** (and related) without inventing them here.  
-18. Deeper schema / format / threshold / payment-mode packs as customer config.
+16. Full configuration management across the CJ-C2 catalogue for multi-customer readiness.  
+17. RBAC container with real user/role assignment against CJ-C3 (auth solution design still out of this business SPEC).  
+18. Confirmed closures consumed after **CJ-19 / CJ-24 / CJ-28 / CJ-14 / CJ-20 / CJ-22 / CJ-25 / CJ-41 / CJ-39 / CJ-42 / CJ-40 / CJ-38** (and related) without inventing them here.  
+19. Deeper schema / format / threshold / payment-mode packs as customer config.  
+20. **Bank/Cash Account Master catalogue** is maintainable with **multiple** Active cash accounts and **multiple** Active bank accounts; modes remain separate; balances are not stored in CM-16 (**CFG-028** / **DEC-NEW-08a A**).  
+21. Commercial cutover from pooled Cash/Bank uses designated default masters and IAS OB — no silent multi-master split (**CFG-029**).  
+22. Bank reconciliation is **not** accepted as part of this catalogue capability while **DEC-NEW-08** remains Open.  
+23. Masters with commercial IAS posting / OB history are **deactivated**, not hard-deleted (**CFG-028** / WF-CM16-11).
 
 **Testing note:** This specification does **not** claim any workflow was tested. Acceptance evidence belongs to a later Antigravity QA pass only after Product Owner Approval and Implementation Planned.
 
@@ -554,7 +595,9 @@ Operational business documents remain owned by other modules.
 | **CM-02** | Consumes attribute schema hooks; owns values |
 | **CM-06** | Consumes format metadata; owns print execution |
 | **CM-08 / CM-10 / CM-11 / CM-12 / CM-15** | Consume settings / hooks; must not fork config ledgers |
+| **IAS** | Consumes Bank/Cash Account Master catalogue (Scope B); owns balances / books / OB |
 | **Clarification Register / CJ-C3 appendix** | Constrains numeric/policy depth while Open |
+| **DEC-NEW-08** | Bank reconciliation stance remains Open — not closed by CFG-028 |
 
 CM-16 is foundational for all modules (CJ-C2 dependency map).
 
@@ -572,6 +615,10 @@ CM-16 is foundational for all modules (CJ-C2 dependency map).
 - Owning CM-15 notification centre  
 - Day-to-day CM-01 location / Store / Warehouse CRUD as CM-16 primary job  
 - Inventing payment modes beyond Assumed set or allowing old-gold exchange  
+- Treating payment modes as Bank/Cash Account Masters  
+- Owning cash/bank **balances**, Cash Book, Bank Book, or OB journals (IAS)  
+- Bank reconciliation suite while **DEC-NEW-08 Open**  
+- Requiring Bank/Cash Account Master catalogue for **Scope A** acceptance  
 - Closing Open clarifications
 
 ---
@@ -625,8 +672,18 @@ Do **not** treat Assumed rows as Open, and do **not** close any Register / appen
 | Audit viewer depth | Significant config/access events (CJ-C3 §10) Assumed; not SIEM |
 | Location model depth | Soft hooks; CM-01 seed structure remains authority for masters (Blueprint Store/WH → CM-01) |
 | Payment-mode set | cash, card, UPI, bank, other only; old-gold forbidden (**CFG-026**) |
+| Bank/Cash Account Masters vs modes | Separate catalogues; CFG-028 ≠ CFG-026 |
+| Bank/Cash optional master fields | default-per-kind / location link / masked bank label = **[Assumed]** commercial hygiene (not closed DEC-NEW-29) |
+| Cutover Unallocated/cutover master pattern | **[Assumed]** under CFG-029; does not close DEC-NEW-29 |
 
-None of the above clarifications are closed by this specification.
+### 16.3 Programme decisions (not Clarification Register CJ-*)
+
+| ID | Question | Status | Safe behaviour / propagation |
+|----|----------|--------|------------------------------|
+| **DEC-NEW-08a** | Who owns cash/bank **account master** catalogue? | **Resolved — Option A (CM-16)** (8 Dec 2026) | CM-16 owns catalogue (**CFG-028**); IAS owns balances; modes ≠ masters; Scope B multi-account; Scope A pooled; bank recon stays **DEC-NEW-08 Open** |
+| **DEC-NEW-08** | Bank reconciliation in initial IAS? | **Open** | Not part of Bank/Cash Account Master; out of claim while Open |
+
+No CJ-* Register rows are closed by this amendment.
 
 ---
 
@@ -643,6 +700,7 @@ None of the above clarifications are closed by this specification.
 | Attribute / barcode format lists | **[Assumed]** CJ-06 / CJ-10 |
 | CM-11 owns discount-exception numerics; CM-16 hooks/links only (CJ-C2 “Discount limits” = link-only) | **[Confirmed]** PRC-020 |
 | Payment modes Assumed set for CM-10/CM-12 (OF-014); no old-gold | **[Assumed]** CFG-026 |
+| Bank/Cash Account Master catalogue owned by CM-16 (Scope B); balances IAS; modes ≠ masters; Scope A pooled | **[Confirmed]** DEC-NEW-08a Option A / CFG-028 |
 | Audit viewer = significant config/access (CJ-C3 §10), not SIEM | **[Confirmed]** |
 | Blueprint M16 Store/WH remapped to CM-01 | **[Confirmed]** CJ-C2 / CM-01 |
 | No IdP/SSO/IAM/SIEM/precious-metal product claims | **[Confirmed]** |
@@ -652,15 +710,17 @@ None of the above clarifications are closed by this specification.
 
 ## 18. Engineering Coordination (non-directive)
 
-- Persist CM-16 **configuration settings**, tax setup, numbering series, reason lists, **non-discount** threshold settings, discount **hooks/links**, Assumed payment-mode catalogue, return-policy options, schema/format hooks, role-assignment records, and audit policy — never a second stock, sales, price-value, discount-numeric, or P&L ledger.  
+- Persist CM-16 **configuration settings**, tax setup, numbering series, reason lists, **non-discount** threshold settings, discount **hooks/links**, Assumed payment-mode catalogue, **Scope B Bank/Cash Account Master catalogue** (when commercial multi-account is in scope), return-policy options, schema/format hooks, role-assignment records, and audit policy — never a second stock, sales, price-value, discount-numeric, cash/bank **balance**, or P&L ledger.  
 - Honour **PRC-020** / **CFG-009**: no second editable discount-exception %/₹ master.  
-- Honour **CFG-026**: Assumed payment modes only; forbid old-gold; hand off to CM-10/CM-12.  
+- Honour **CFG-026**: Assumed payment modes only; forbid old-gold; hand off to CM-10/CM-12; **do not conflate with CFG-028**.  
+- Honour **CFG-028** / **CFG-029** for commercial Bank/Cash Account Masters; **do not** require masters for Scope A acceptance; do not invent bank reconciliation.  
 - Honour **CM-15** split: non-discount storage (+ discount links) here, presentation there.  
 - Simulate roles in Scope A; do not claim production auth.  
 - Label Assumed/Open demo tax, reasons, non-discount thresholds, payment modes, and SoD mode honestly.  
 - If demo reset appears, label as prototype utility — exclude from commercial CM-16 acceptance.  
 - Surface Opens (§16.1) and Assumeds (§16.2) — do not hard-code final CJ tax/threshold/SoD/retention/variance law.  
-- CM-16 is **Product Owner Approved**; Antigravity may plan/implement against this specification (**Implementation Planned**; not module Accepted).
+- Technical design of how masters link to control GL accounts remains an **engineering** question.  
+- CM-16 is **Product Owner Approved** (amended 8 Dec 2026 under DEC-NEW-08a); Antigravity may plan/implement against this specification (**Implementation Planned**; not module Accepted). **Do not** implement Bank/Cash Account Master catalogue in Scope A unless separately authorised.
 
 ---
 
@@ -668,14 +728,16 @@ None of the above clarifications are closed by this specification.
 
 | Item | Status |
 |------|--------|
-| CJ-SPEC-CM-16 | **Product Owner Approved** (7 December 2026) |
-| Spec Reviewer review | **Pass with notes** (re-review after Majors M1–M2 + Minors m1–m6 patches) |
-| Ready for Product Owner Review? | **Yes** (gate passed) |
-| Product Owner Approved? | **Yes** — 7 December 2026 |
-| CJ-C1/C2/C3 / Blueprint / Clarification Register modified? | No |
-| CJ-SPEC-CM-01–CM-15 bodies modified? | No |
+| CJ-SPEC-CM-16 | **Product Owner Approved** (7 December 2026); **DEC-NEW-08a amendment** 8 December 2026 |
+| Spec Reviewer review | Amendment review cycle — see formalisation pack reports |
+| Ready for Product Owner Review? | Amendment under approved DEC-NEW-08a direction |
+| Product Owner Approved? | **Yes** — base 7 December 2026; **DEC-NEW-08a Option A** 8 December 2026 |
+| CJ-C1/C2/C3 / Blueprint / Clarification Register modified? | CJ-C2 config catalogue row aligned for Bank/Cash Account Masters (08a); no CJ-* Open closures |
+| CJ-SPEC-CM-01–CM-15 bodies modified? | No — **follow-on:** CM-10/CM-12 commercial settlement consumer deltas tracked in S3 (not invented in this amendment) |
+| IAS SPEC amended for 08a? | **Yes** (parallel) |
 | Application code modified? | No |
-| CM-16 implementation authorised? | **Yes** — Product Owner Approved; Scope A **Implementation Planned** |
+| Bank/Cash Account Master (DEC-NEW-08a) | Formalisation pack **PO Approved** 8 Dec 2026; **AG Implementation Planned** |
+| CM-16 implementation authorised? | **Yes** — Product Owner Approved; Scope A **Implementation Planned**; 08a catalogue now **AG Implementation Planned** |
 
 ---
 
@@ -683,22 +745,22 @@ None of the above clarifications are closed by this specification.
 
 | Field | Value |
 |-------|-------|
-| Specification name / version | CJ-SPEC-CM-16 — Administration & Configuration; 7 December 2026 (Product Owner Approved) |
+| Specification name / version | CJ-SPEC-CM-16 — Administration & Configuration; 7 December 2026 (PO Approved) + **8 December 2026 DEC-NEW-08a amendment** |
 | Modules covered | CM-16 |
-| Documents referenced | Blueprint M16 / Scenario G demo reset (Store/WH → CM-01); CJ-C1 §3 / §6 / §8 / §9 / §10–11; CJ-C2 CM-16 + §3.2 config catalogue (Discount limits = link-only vs PRC-020); CJ-C3 CM-16 matrix + BR-01/02 + §7–10 + CJ-41–48; Scope Matrix CM-16 Partial/Simulate; Clarification Register Open CJ-09/14/19/20/22/24/25/28/38/39/40 (+ appendix CJ-41/42/45/43/44/46) + Assumed CJ-06/10/12/31/47/48; CM-12 OF-014 payment-mode Assumed hook; approved handoff SPECs CM-01/06/08/10/11/12/15 (boundaries only — bodies not amended) |
-| Self-review result | Spec Reviewer re-review **Pass with notes** (after targeted patches for **M1–M2** + Minors m1–m6); Product Owner Approved 7 December 2026 |
-| Dependencies | CJ-C3 permission semantics; CM-01 location masters; CM-02 attribute values; CM-06 print execution; CM-08/10/11/12/15 consumers of settings/hooks (incl. payment modes → CM-10/12; discount numerics → CM-11); Register/appendix Opens constraining numeric/policy depth |
-| Unresolved decisions | **Open:** CJ-09, CJ-14, CJ-19, CJ-20, CJ-22, CJ-24, CJ-25, CJ-28, CJ-38, CJ-39, CJ-40, **CJ-41**, **CJ-42**, **CJ-45** (+ related CJ-43/44/46) · **Assumed:** CJ-06, CJ-10, CJ-12, CJ-31, CJ-47, CJ-48, PRC-020 hooks split, CM-15 storage split, OF-014 payment-mode catalogue, demo persona simulate, demo-reset non-commercial (safe Scope A behaviours stated; **none closed**; no invented IdP/SSO/IAM, SIEM, precious-metal settings, final tax/threshold/SoD/retention/variance law, alternate discount %/₹ ledger, or modes beyond Assumed set) |
-| Acceptance criteria | §13 — essential Organisation Settings + config surfaces; simulate roles; labelled non-discount Open thresholds; CM-11 discount hooks-only; Assumed payment modes; configurable non-precious tax; controlled reasons; CM-01 masters/Store-WH boundary; schema/format hooks; significant config/access audit (not SIEM); Owner intent on privileged grants; demo reset honesty; no IAM/SIEM/precious creep; Opens remain Open |
-| Readiness status | **Product Owner Approved** (7 December 2026); Antigravity may plan/implement CM-16 (**Implementation Planned**; not Accepted) |
+| Documents referenced | Blueprint M16; CJ-C1/C2/C3; Scope Matrix; Clarification Register; CM-01/06/08/10/11/12/15; **CJ-SPEC-IAS**; **BOP-ACCOUNTING-PO-DECISIONS** (DEC-NEW-08a Option A; DEC-NEW-08 Open) |
+| Self-review result | Base SPEC: Pass with notes (7 Dec). **08a amendment:** Initial Pass with notes → remediate → final **Pass** (see `BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md`) |
+| Dependencies | CJ-C3; CM-01/02/06; CM-08/10/11/12/15; **IAS** (balances); DEC-NEW-08 Open for bank recon |
+| Unresolved decisions | **Open:** CJ-09, CJ-14, CJ-19, CJ-20, CJ-22, CJ-24, CJ-25, CJ-28, CJ-38, CJ-39, CJ-40, **CJ-41**, **CJ-42**, **CJ-45** (+ CJ-43/44/46); **DEC-NEW-08** bank recon · **Assumed:** as §16.2 · **Resolved:** **DEC-NEW-08a Option A** (CM-16 catalogue; IAS balances; Scope B multi-account; Scope A pooled) |
+| Acceptance criteria | §13 — Scope A criteria 1–15 (incl. catalogue exclusion); Scope B criteria 16–23 incl. **CFG-028** / **CFG-029** / deactivate-not-delete |
+| Readiness status | **Product Owner Approved** (base 7 Dec 2026); **DEC-NEW-08a amendment pack PO Approved** 8 Dec 2026; Bank/Cash Account Master **AG Implementation Planned** |
 
 ### Notes
-- Product Owner Approved 7 December 2026 (explicit chat “Approved” after Ready for Product Owner Review / Spec Reviewer Pass with notes).  
-- CM-16 implementation authorised — Scope A **Implementation Planned** (not Accepted).  
-- **CM-01–CM-16 catalogue SPECs** are now Product Owner Approved.  
-- Approved CM-01–CM-15 bodies and CJ-C\* governors were **not** amended; no Open/Assumed clarifications closed.  
-- No application code.
+- Product Owner Approved 7 December 2026 (base).  
+- **8 December 2026:** PO Approved **DEC-NEW-08a Option A** — formalised Bank/Cash Account Master catalogue ownership in this SPEC (**CFG-028**, **CFG-029**, WF-CM16-11, Scope B AC).  
+- Scope A must **not** silently gain multi-bank catalogue implementation; pooled Cash/Bank GL posture retained for prototype.  
+- Payment modes (**CFG-026**) remain separate from Bank/Cash Account Masters.  
+- No application code. No technical design of GL-subledger linkage.
 
 ---
 
-*End of CJ-SPEC-CM-16 — Administration & Configuration (Product Owner Approved — Implementation Planned; not Accepted).*
+*End of CJ-SPEC-CM-16 — Administration & Configuration (Product Owner Approved — DEC-NEW-08a amendment 8 Dec 2026; Implementation Planned; not Accepted).*

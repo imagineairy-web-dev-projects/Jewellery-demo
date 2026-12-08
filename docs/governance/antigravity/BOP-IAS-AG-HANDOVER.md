@@ -44,7 +44,7 @@
 
 ## Open items that constrain code
 
-DEC-NEW-08, 08a, 10 (use Assumed A), 29 · CJ-21, 24, 27, 31, 32, 34, 35, 37, 39, 41, 42 · POL list  
+DEC-NEW-08, 10 (use Assumed A), 29 · **DEC-NEW-08a Option A PO Approved + AG Implementation Planned** (CM-16 catalogue; IAS balances; modes ≠ masters; **no bank recon**) · CJ-21, 24, 27, 31, 32, 34, 35, 37, 39, 41, 42 · POL list  
 
 Do **not** close in implementation.
 

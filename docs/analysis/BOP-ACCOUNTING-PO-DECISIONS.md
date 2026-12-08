@@ -103,7 +103,7 @@ Only items **not** settled by the strategic direction.
 |----|-------------------|---------|------------------------|-------------|-----------------|
 | **DEC-NEW-02** | Catalogue form for IAS | **A)** Future separately numbered commercial module (number TBD later) · **B)** Named subsystem without number (interim OK) · **C)** Fold into CM-12 (**rejected** by direction) | Prefer **A** long-term; use **B** during SPEC drafting; **do not invent CM number** | _Pending_ | |
 | **DEC-NEW-08** | Bank reconciliation in initial IAS release? | Yes / Phase 2 / Never in BOP | **Phase 2** unless accountant requires earlier | _Pending_ — **do not silently include or exclude as approved** | |
-| **DEC-NEW-08a** | Cash/bank account **master catalogue** owner | **A)** CM-16 · **B)** IAS admin under CM-16 permissions | **A or B**; balances always IAS; modes ≠ bank masters | _Pending_ | |
+| **DEC-NEW-08a** | Cash/bank account **master catalogue** owner | **A)** CM-16 · **B)** IAS admin under CM-16 permissions | **A or B**; balances always IAS; modes ≠ bank masters | **Approved — Option A (CM-16)** (8 Dec 2026). Formalisation pack **PO Approved** 8 Dec 2026; **AG Implementation Planned**. Balances / postings / Cash Book / Bank Book / OB remain **IAS**. Payment modes remain **CFG-026** (≠ masters). Multiple cash and bank accounts required. Bank recon remains **DEC-NEW-08 Open**. | PO formalise 8 Dec 2026; PO “Approved” + AG implement 8 Dec 2026 |
 | **DEC-NEW-10** | Purchase accounting recognition point | **A)** Complete GRN · **B)** New supplier invoice doc · **C)** Payment only | **A** | _Pending_ (accountant POL-02) | |
 | **DEC-NEW-15…22** | Accountant policies | See [Policy Clarification List](./BOP-IAS-ACCOUNTING-POLICY-CLARIFICATION-LIST.md) | Validate defaults | _Pending finance_ | |
 | **DEC-NEW-24** | Extend CJ-C3 for IAS roles/permissions (detail) | Approve permission skeleton in S1 draft | **Yes** — draft for PO with SPEC | _Pending detailed matrix_ | |
@@ -144,7 +144,7 @@ Only items **not** settled by the strategic direction.
 1. [x] **DEC-NEW-27** — Authorise SPEC drafting — **Done**  
 2. [ ] **DEC-NEW-02** — Affirm named subsystem for now (drafting used interim B; no CM number)  
 3. [ ] **DEC-NEW-08** — Bank reconciliation stance  
-4. [ ] **DEC-NEW-08a** — Cash/bank master owner  
+4. [x] **DEC-NEW-08a** — Cash/bank master owner — **Option A (CM-16)** Approved 8 Dec 2026  
 5. [ ] **DEC-NEW-10** — GRN vs invoice recognition (or defer to accountant workshop)  
 6. [ ] Accountant workshop on POL-01…20 outcomes  
 7. [ ] **DEC-NEW-30** — Approve SPEC package artefacts (governors, CJ-SPEC-IAS, deltas)  

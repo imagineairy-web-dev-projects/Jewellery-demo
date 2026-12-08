@@ -5,9 +5,9 @@
 **Subsystem:** IAS — Integrated Accounting Subsystem  
 **Audience:** Product Owner, UX, Engineering (Antigravity), QA, CJ finance  
 **Role:** Product Strategist  
-**Date:** 7 December 2026  
-**Status:** **Product Owner Approved** (7 December 2026)  
-**Revision note:** Initial draft under **DEC-NEW-27** / **DEC-PO-06**. Pre-approval correction pass (Findings 1–6). Spec Reviewer Pass with notes. **Product Owner Approved 7 December 2026** (explicit chat “Approved”); Antigravity may **plan and implement** Scope A IAS against this SPEC + PO-Approved amendment pack. Live CM-01–CM-16 bodies / governors remain as-is until Cursor applies approved S1/S3 texts; **for IAS implementation, this SPEC and the approved amendment pack prevail** where they amend Forbidden GL language. No Clarification Register closures by this approval. Implementation Planned — **not** PO Accepted.
+**Date:** 7 December 2026 (amended 8 December 2026)  
+**Status:** **Product Owner Approved** (7 December 2026) — **amendment under DEC-NEW-08a** (8 December 2026)  
+**Revision note:** Initial draft under **DEC-NEW-27** / **DEC-PO-06**. Pre-approval correction pass (Findings 1–6). Spec Reviewer Pass with notes. **Product Owner Approved 7 December 2026** (explicit chat “Approved”); Antigravity may **plan and implement** Scope A IAS against this SPEC + PO-Approved amendment pack. **8 December 2026 amendment (PO-authorised DEC-NEW-08a Option A):** Cash/bank **account master catalogue** owner confirmed as **CM-16**; IAS retains balances, postings, Cash Book, Bank Book, and opening balances; commercial product requires multiple cash and bank accounts; **Scope A prototype retains pooled Cash (1000) / Bank (1010)** — catalogue not mandatory for Scope A; bank reconciliation remains **DEC-NEW-08 Open**. No Clarification Register CJ-* closures. No application code. No technical design of master↔control-account linkage.
 
 **Purpose:** Define implementation-ready **business** requirements for a focused double-entry accounting subsystem that records the accounting consequences of BOP operational transactions — without becoming a Tally-style suite, replacing CM-12/CM-13, or inventing unresolved CJ finance policy.
 
@@ -99,7 +99,8 @@ It answers: *Given completed retail operations in BOP, what balanced accounting 
 | Inventory quantity / cost **SoT** | **CM-07** (IAS posts value from events) |
 | Operational P&L **formulas** | **CM-13** |
 | Report presentation ownership / alternate calc | **CM-14** must not recalculate |
-| Tax rate master / org / numbering ownership | **CM-16** (IAS consumes; may maintain COA/cash-bank catalogue per DEC-NEW-08a) |
+| Tax rate master / org / numbering ownership | **CM-16** (IAS consumes) |
+| Bank/Cash Account Master **catalogue** | **CM-16** (**DEC-NEW-08a Option A Confirmed**) — IAS does **not** own the catalogue |
 | Full Tally-style suite, Day Book statutory grids, TDS/GST-ISD products | Out (GAP-10 aligned) |
 | Bank reconciliation | **Out of this draft release claim** — **DEC-NEW-08 Open** (PO must decide Yes / Phase 2 / Never; not Confirmed deferred) |
 | Credit Note / Debit Note products | **Deferred** |
@@ -122,8 +123,10 @@ It answers: *Given completed retail operations in BOP, what balanced accounting 
 | Party masters | **CM-09** / **CM-03** |
 | Inventory qty & cost figures | **CM-07** |
 | Cash/bank **balances** | **IAS** (from postings) |
-| Cash/bank **account master catalogue** | **[Open] DEC-NEW-08a** — CM-16 or IAS admin under CM-16 perms |
-| Payment **modes** (cash/card/UPI/bank/other) | **CM-16 / CM-12** (not bank masters) |
+| Cash/bank **account master catalogue** | **CM-16** — **[Confirmed] DEC-NEW-08a Option A** (8 Dec 2026) |
+| Payment **modes** (cash/card/UPI/bank/other) | **CM-16** owns Assumed catalogue (**CFG-026**); **CM-10 / CM-12** consume — **not** bank/cash account masters |
+| Commercial multi-account Cash/Bank Books & OB by master | **IAS** (references CM-16 masters) — **[Scope B]** |
+| Scope A pooled Cash (1000) / Bank (1010) | **Allowed** — catalogue **not** mandatory for Scope A acceptance |
 
 ---
 
@@ -137,8 +140,8 @@ Assets · Liabilities · Equity · Income · Expenses · Cost of Goods Sold
 
 | Code (ex.) | Name | Type | Notes |
 |------------|------|------|-------|
-| 1000 | Cash on Hand | Asset | Multiple cash accounts allowed |
-| 1010 | Bank Accounts | Asset | Control; sub-accounts per bank master |
+| 1000 | Cash on Hand | Asset | Control for cash; commercial detail per CM-16 cash masters (**Scope B**). **Scope A** may use pooled **1000** only |
+| 1010 | Bank Accounts | Asset | Control for bank; commercial detail per CM-16 bank masters (**Scope B**). **Scope A** retains **pooled 1010** (no mandatory master split) |
 | 1100 | Customer Receivables | Asset | Control → customer sub-ledger |
 | 1200 | Inventory | Asset | Value posts from CM-05/07/08/10 events |
 | 1300 | Supplier Advances | Asset | **Out of initial release** while **CJ-34 Open** |
@@ -165,7 +168,7 @@ COA maintain = restricted permission (**IAS-COA**). Do not over-engineer cost ce
 |---------|---------------------|
 | Customer Receivables | Customer ledger (party = CM-09) |
 | Supplier Payables | Supplier ledger (party = CM-03) |
-| Bank / Cash | Per account master |
+| Bank / Cash | **Scope B:** per CM-16 Bank/Cash Account Master. **Scope A:** pooled control accounts **1000** / **1010** without mandatory per-master split |
 | Inventory | Accounting value only — **not** a second stock ledger |
 
 ---
@@ -206,6 +209,9 @@ Auto vouchers: reach **Posted** on successful processing (may pass through Pendi
 | ID | Rule |
 |----|------|
 | **AE-020** | IAS must support Opening Balance journals (balanced) into Asset/Liability/Equity accounts including AR/AP control with party sub-ledger where required |
+| **AE-020a** | **[Scope B]** Opening cash/bank balances must reference the applicable **CM-16 Bank/Cash Account Master**; control Cash/Bank totals must equal the sum of master opening amounts |
+| **AE-020b** | **[Scope B] Migration safeguard:** When leaving a pooled Cash/Bank control posture, attribute the historical pooled control balance to a **designated** Active master (or explicit Unallocated/cutover master **[Assumed]** pattern) via balanced OB/cutover journals — **no silent split** across invented masters (**aligns CM-16 CFG-029**; does not close **DEC-NEW-29**) |
+| **AE-020c** | **[Scope A]** Opening cash/bank may continue against pooled **1000** / **1010** without requiring Bank/Cash Account Master selection |
 | **AE-021** | Management Balance Sheet must be labelled **unreliable / incomplete** until cutover checklist complete (opening cash/bank, AR, AP, inventory value, equity) |
 | **AE-022** | Cutover checklist is a business acceptance artefact; IAS exposes status of OB completeness **[Provisional]** UX |
 | **AE-023** | Opening Balance Equity (or equivalent) used as balancing account for cutover **[Provisional]** POL-14 |
@@ -303,12 +309,12 @@ General Ledger · Cash Ledger · Bank Ledger · Customer Ledger · Supplier Ledg
 | Accounting P&L | From Income / COGS / Expense accounts |
 | Management Balance Sheet | From A/L/E; **AE-021** reliability gate |
 | GL Report | Account drill of Posted lines |
-| Cash Book / Bank Book | Cash/bank accounts |
+| Cash Book / Bank Book | **Scope A:** pooled Cash (**1000**) / Bank (**1010**) books. **Scope B:** filterable by CM-16 Bank/Cash Account Master; control totals must equal sum of master detail |
 | Voucher / Journal Register | Accounting documents |
 | Customer / Supplier Outstanding (accounting) | Sub-ledger; must be reconcilable to CM-12 ops outstanding |
 | Ops↔Accounting P&L Reconciliation | **IAS produces**; side-by-side Net Sales, COGS, OpEx, GP, OP + variance notes |
 
-Bank reconciliation screens: **not in scope** while DEC-NEW-08 Open.
+Bank reconciliation screens: **not in scope** while DEC-NEW-08 Open. Bank/Cash Account Masters ≠ bank reconciliation.
 
 ### 9.3 Dual P&L **[Confirmed]**
 
@@ -345,7 +351,7 @@ Differences must be explainable via documented policy, timing or classification 
 | Accounting periods | Definable FY / periods; lock/unlock | **[Assumed]** monthly — POL-15 |
 | Numbering | Distinct series for Journal, Contra, OB, Export batch | Via CM-16 delta |
 | COA maintain | IAS-COA | Proposed C3 |
-| Cash/bank masters | Catalogue owner **DEC-NEW-08a Open** | Balances always IAS |
+| Cash/bank masters | Catalogue owner **CM-16** (**DEC-NEW-08a Option A Confirmed**) | Balances always IAS; Scope B multi-account; Scope A pooled 1000/1010 allowed |
 | Journal approval threshold | Demo only until CJ-41 | **[Open]** |
 
 ---
@@ -379,6 +385,10 @@ BR-08 retains CM-12 FinOps primary; gains IAS View / limited Journal — not aut
 | **IAS-AC-09** | Management BS displays reliability warning until OB cutover complete |
 | **IAS-AC-10** | Credit/Debit Note capabilities absent |
 | **IAS-AC-11** | While DEC-NEW-08 remains Open, this package does not require bank reconciliation |
+| **IAS-AC-11a** | Bank/Cash Account Master **catalogue** is owned by **CM-16**; IAS does not become a second master ledger (**DEC-NEW-08a Option A**) |
+| **IAS-AC-11b** | **Scope A:** Cash Book / Bank Book / OB may operate on pooled **1000** / **1010** without requiring master selection |
+| **IAS-AC-11c** | **Scope B:** Cash/bank postings and OB that move control Cash/Bank money reference Active CM-16 masters; Cash/Bank Books are filterable per master; control account totals equal sum of master detail |
+| **IAS-AC-11d** | **Scope B migration:** Pooled historical Cash/Bank control balances are attributed via designated-master OB/cutover — no silent multi-master split (**AE-020b**) |
 | **IAS-AC-12** | Export batch records status; cannot silently rewrite Posted IAS entries |
 | **IAS-AC-13** | Transfers do not post revenue/COGS P&L |
 | **IAS-AC-14** | Refund cash path does not second-cut revenue vs CM-13 / CJ-36 |
@@ -392,7 +402,7 @@ BR-08 retains CM-12 FinOps primary; gains IAS View / limited Journal — not aut
 | ID | Item | Status |
 |----|------|--------|
 | DEC-NEW-08 | Bank reconciliation | **Open** |
-| DEC-NEW-08a | Cash/bank master catalogue owner | **Open** |
+| DEC-NEW-08a | Cash/bank master catalogue owner | **Resolved — Option A (CM-16)** (8 Dec 2026); balances remain IAS; Scope B multi-account; Scope A pooled; modes ≠ masters |
 | DEC-NEW-10 | Purchase recognition: direct AP vs GRNI vs invoice | **Open** (draft Assumed Option A; Option B documented) |
 | Hold/Damaged return GL beyond PL-030 | Further inventory/expense path | **Open** (CJ-21 / accountant) |
 | DEC-NEW-29 | Cutover method detail | **Open** |
@@ -425,18 +435,20 @@ BR-08 retains CM-12 FinOps primary; gains IAS View / limited Journal — not aut
 
 | Field | Value |
 |-------|-------|
-| Specification name / version | CJ-SPEC-IAS — Integrated Accounting Subsystem; 7 Dec 2026 Draft |
+| Specification name / version | CJ-SPEC-IAS — Integrated Accounting Subsystem; 7 Dec 2026 (PO Approved) + **8 Dec 2026 DEC-NEW-08a amendment** |
 | Modules covered | IAS (named subsystem, unnumbered) |
-| Documents referenced | Strategic Record; Decision Register; Architecture; Policy List; S1/S3 amendments; Event contracts; Governors; CM-05…16 |
-| Self-review result | Correction-pass Reviewer **Pass with notes** ([daf72a3b-0248-4fa5-b2de-36016cbd8c99](daf72a3b-0248-4fa5-b2de-36016cbd8c99)); Minor S1 bank-recon Open labelling aligned |
-| Dependencies | S1 governor proposals; S3 deltas; accountant POL workshop; DEC-NEW-08/08a/10/29 |
-| Unresolved decisions | See §14 |
-| Acceptance criteria | §13 |
-| Readiness status | **Product Owner Approved** (7 December 2026); Scope A **Implementation Planned** (not Accepted) |
+| Documents referenced | Strategic Record; Decision Register (**DEC-NEW-08a Option A**); Architecture; Policy List; S1/S3 amendments; Event contracts; Governors; CM-05…16 (CM-16 CFG-028/029) |
+| Self-review result | Base: Pass with notes (7 Dec). **08a amendment:** Initial Pass with notes → remediate → final **Pass** (see `BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md`) |
+| Dependencies | S1/S3; CM-16 Bank/Cash Account Master catalogue (Scope B); accountant POL workshop; **DEC-NEW-08**/10/29 |
+| Unresolved decisions | See §14 — **DEC-NEW-08a resolved**; DEC-NEW-08 / 10 / 29 and listed CJ-*/POL remain Open/Assumed |
+| Acceptance criteria | §13 incl. **IAS-AC-11a–d** |
+| Readiness status | **Product Owner Approved** (7 Dec 2026); **DEC-NEW-08a amendment pack PO Approved** 8 Dec 2026; Bank/Cash Account Master **AG Implementation Planned** (no bank recon while DEC-NEW-08 Open) |
 
 ### Notes
 
 - Hybrid IAS Strategic Direction applied.  
-- PO Approved; AG authorised to plan/implement per engineering plan.  
-- No Clarification Register closures.  
-- Live CM-* Forbidden GL wording superseded for IAS scope by this SPEC + approved amendment pack until Cursor applies S1/S3 into live bodies.  
+- PO Approved; AG authorised to plan/implement Scope A IAS per engineering plan.  
+- **DEC-NEW-08a Option A** formalised: CM-16 owns catalogue; IAS owns balances/books/OB; do **not** change Scope A pooled **1010** architecture in code under this amendment.  
+- No Clarification Register CJ-* closures.  
+- Technical design of master↔control-account linkage remains engineering.  
+

@@ -144,6 +144,7 @@ const sale = BOP.transactions.completeSale({
   discountAmount: 50,
   taxRate: 3,
   items: [{ productId, sku, name: productName, qty: 2, unitPrice: 900 }],
+  bankCashAccountId: 'BCA-CASH-MAIN',
   payments: [{ mode: 'UPI', amount: 1802.5 }]
 });
 ok('Complete sale', sale.ok, sale.error || sale.message);
@@ -185,6 +186,7 @@ if (sale.ok) {
       reason: 'Audit size mismatch',
       condition: 'Available',
       refundMode: 'Cash',
+      refundBankCashAccountId: 'BCA-CASH-MAIN',
       actorRoleId: sales.roleCode,
       actorUserId: sales.id,
       approverRoleId: manager.roleCode,
@@ -215,6 +217,7 @@ const exp = BOP.transactions.recordExpense({
   date: '2026-12-08',
   paymentStatus: 'Paid',
   mode: 'Cash',
+  bankCashAccountId: 'BCA-CASH-MAIN',
   paymentDate: '2026-12-08',
   description: 'Audit utility',
   actorRoleId: manager.roleCode

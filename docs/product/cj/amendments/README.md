@@ -12,6 +12,7 @@
 | Module delta proposals | [BOP-IAS-MODULE-DELTA-AMENDMENT-PROPOSALS.md](./BOP-IAS-MODULE-DELTA-AMENDMENT-PROPOSALS.md) | S3 |
 | Event contracts | [BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md](./BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md) | S3/S5 |
 | Correction resolution | [BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md](./BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md) | Pre-approve |
+| **DEC-NEW-08a formalisation** (Option A CM-16 catalogue) | [BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md](./BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md) | 8 Dec 2026 — Spec Reviewer **Pass**; **PO Approved**; **AG Implementation Planned** |
 | AG handover | [../../governance/antigravity/BOP-IAS-AG-HANDOVER.md](../../governance/antigravity/BOP-IAS-AG-HANDOVER.md) | Impl |
 | AG implementation plan | [../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | Impl |
 

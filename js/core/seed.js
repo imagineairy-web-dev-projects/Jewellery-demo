@@ -688,6 +688,56 @@
         refundApprovalThreshold: 5000,
         supplierPaymentApprovalThreshold: 25000,
         paymentModes: ['Cash', 'Card', 'UPI', 'Bank Transfer', 'Other'],
+        bankCashAccounts: [
+          {
+            id: 'BCA-CASH-MAIN',
+            code: 'CASH-MAIN',
+            name: 'Park Street Main Cash Till',
+            kind: 'cash',
+            status: 'Active',
+            isDefault: true,
+            locationId: 'LOC-ST-01',
+            bankLabel: '',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z'
+          },
+          {
+            id: 'BCA-CASH-ST02',
+            code: 'CASH-ST02',
+            name: 'Gariahat Store Cash Till',
+            kind: 'cash',
+            status: 'Active',
+            isDefault: false,
+            locationId: 'LOC-ST-02',
+            bankLabel: '',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z'
+          },
+          {
+            id: 'BCA-BANK-HDFC',
+            code: 'BANK-HDFC',
+            name: 'HDFC Current Account',
+            kind: 'bank',
+            status: 'Active',
+            isDefault: true,
+            locationId: null,
+            bankLabel: 'HDFC Bank ••4821',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z'
+          },
+          {
+            id: 'BCA-BANK-ICICI',
+            code: 'BANK-ICICI',
+            name: 'ICICI Card/UPI Settlement A/C',
+            kind: 'bank',
+            status: 'Active',
+            isDefault: false,
+            locationId: null,
+            bankLabel: 'ICICI Bank ••9104',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z'
+          }
+        ],
         numberingSeries: { PO: 'PO-2026-', GRN: 'GRN-2026-', TRF: 'TRF-2026-', INV: 'INV-2026-', RET: 'RET-2026-', PAY: 'PAY-2026-', EXP: 'EXP-2026-', JV: 'JV-2026-', CNT: 'CNT-2026-', OB: 'OB-2026-', EXB: 'EXB-2026-' },
         adjustmentReasons: ['Damaged / Broken', 'Count Variance', 'Display Wear', 'Lost / Shrinkage', 'Found / Reconciled'],
         returnPolicy: { returnWindowDays: 14, allowedConditions: ['Available', 'Hold', 'Damaged'], requireReason: true },
@@ -732,7 +782,8 @@
         'CNT-2026': 0,
         'OB-2026': 0,
         'EXB-2026': 0,
-        'IASEVT': 0
+        'IASEVT': 0,
+        'BCA': 4
       },
       locations: locations,
       users: users,

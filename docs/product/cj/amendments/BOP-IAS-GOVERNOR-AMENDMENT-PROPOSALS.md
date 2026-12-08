@@ -125,7 +125,7 @@ Rule 3 reminder: focused IAS enters only via this PO-directed programme — not 
 | **IAS-J** | Create / post manual Journal & Contra within **restricted account-class policy** (Event Contracts §7 / CJ-SPEC-IAS §6.5); not unrestricted GL |
 | **IAS-Appr** | Approve manual journals above threshold |
 | **IAS-Period** | Lock / unlock accounting periods |
-| **IAS-COA** | Maintain Chart of Accounts. Cash/bank **account master catalogue** maintain is **not assigned here** — **DEC-NEW-08a Open** (CM-16 **or** IAS admin under CM-16 perms); balances remain IAS regardless |
+| **IAS-COA** | Maintain Chart of Accounts. Cash/bank **account master catalogue** maintain is **CM-16** (**DEC-NEW-08a Option A Confirmed** 8 Dec 2026) — **not** IAS-COA; balances remain IAS regardless |
 | **IAS-Export** | Run / approve controlled accounting exports |
 | **IAS-OB** | Enter / approve opening balances & cutover journals |
 
@@ -151,7 +151,7 @@ Rule 3 reminder: focused IAS enters only via this PO-directed programme — not 
 ### Open
 
 Permission threshold amounts remain **CJ-41 Open**. Preferred SoD mode **CJ-42 Open**.  
-Cash/bank account master catalogue owner remains **DEC-NEW-08a Open** — do not treat IAS-COA as closing 08a.
+Cash/bank account master catalogue owner is **CM-16** (**DEC-NEW-08a Option A**) — do not treat IAS-COA as catalogue owner.
 
 **Role-table footnotes:** `*` = elevated / Owner-gated as policy; `†` = subject to SoD (executor ≠ independent approver for same manual journal when threshold applies).
 
@@ -178,5 +178,5 @@ Cash/bank account master catalogue owner remains **DEC-NEW-08a Open** — do not
 | Documents referenced | Strategic Decision Record; CJ-SPEC-IAS draft; Clarification Register |
 | Self-review result | Independent Reviewer **Pass with notes**; Majors on IAS-COA / bank recon Open labelling addressed |
 | Dependencies | DEC-NEW-27; DEC-PO-06 |
-| Unresolved decisions | DEC-NEW-08, 08a, 10; CJ-37; CJ-41/42 |
+| Unresolved decisions | DEC-NEW-08, 10; CJ-37; CJ-41/42 · **Resolved:** DEC-NEW-08a Option A (CM-16) |
 | Readiness status | **Ready for Product Owner Review** (proposal — not applied to live governors) |

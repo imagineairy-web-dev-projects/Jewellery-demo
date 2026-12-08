@@ -31,8 +31,8 @@ runTest('1. Scenario D split payment, underpayment AR (CM-09 SSoT), customer rec
     customerId: 'CUS-002',
     items: [{ sku: 'NK-1001', qty: 1, unitPrice: 1490 }],
     paymentBreakdown: [
-      { mode: 'Cash', amount: 600 },
-      { mode: 'UPI', amount: 400 }
+      { mode: 'Cash', amount: 600, bankCashAccountId: 'BCA-CASH-MAIN' },
+      { mode: 'UPI', amount: 400, bankCashAccountId: 'BCA-BANK-HDFC' }
     ],
     coordinationAttemptId: 'ATTEMPT-CM12-001',
     actorRoleId: 'BR-07',
@@ -73,6 +73,7 @@ runTest('1. Scenario D split payment, underpayment AR (CM-09 SSoT), customer rec
     customerId: 'CUS-002',
     amount: saleRes.data.balanceDue,
     mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     referenceNumber: saleRes.data.invoiceNumber,
     actorRoleId: 'BR-08'
   });
@@ -88,6 +89,7 @@ runTest('2. Scenario F cash refund (no second revenue cut), no credit-note while
     customerId: 'CUS-001',
     items: [{ sku: 'NK-1001', qty: 4, unitPrice: 1490 }],
     paymentMode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006'
   });
@@ -126,6 +128,7 @@ runTest('2. Scenario F cash refund (no second revenue cut), no credit-note while
     reason: 'Bulk return',
     condition: 'Available',
     refundMode: 'Cash',
+    refundBankCashAccountId: 'BCA-CASH-MAIN',
     actorRoleId: 'BR-07',
     actorUserId: 'USR-006',
     approverRoleId: 'BR-04',
@@ -174,6 +177,7 @@ runTest('3. GRN payable uses per-unit cost * (Accepted+Damaged+Hold), is idempot
     supplierId: 'SUP-003',
     amount: 400,
     mode: 'Bank Transfer',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     referenceNumber: grnRes.data.grnNumber,
     actorRoleId: 'BR-08'
   });
@@ -219,6 +223,7 @@ runTest('4. Unpaid expense excluded from Ops Cash-Flow; Unpaid->Paid posts cash-
   // Unpaid -> Paid transitions same record, posts cash-out once, no double expense recognition
   const markRes = BOP.transactions.markExpensePaid(unpaidRes.data.id, {
     mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
     paymentDate: '2026-12-05',
     actorRoleId: 'BR-08',
     actorName: 'Nandini Sen (BR-08)'
@@ -265,4 +270,56 @@ runTest('5. CJ-C3 permissions, silent-overwrite block (OFV-011), cost-edit block
   assert.ok(reloaded.expenses.some(e => e.id === exp.data.id), 'CM-12 expense must persist across reload');
 });
 
-console.log('All 5 CM-12 Operational Finance tests passed!');
+// 6. S3-f 2a: Settlement requires Active Bank/Cash Account Master alongside payment mode
+runTest('6. S3-f 2a: CM-12 settlements record Active master alongside mode & reject missing/inactive/wrong-kind master', () => {
+  // Valid receipt with explicit non-default bank master (ICICI)
+  const rcptOk = BOP.transactions.recordCustomerReceipt({
+    customerId: 'CUS-001',
+    amount: 1200,
+    mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-ICICI',
+    strictMasterRequired: true,
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(rcptOk.ok, true, rcptOk.error);
+  assert.strictEqual(rcptOk.data.bankCashAccountId, 'BCA-BANK-ICICI');
+
+  // Strict mode rejects missing master
+  const rcptMissing = BOP.transactions.recordCustomerReceipt({
+    customerId: 'CUS-001',
+    amount: 500,
+    mode: 'Cash',
+    strictMasterRequired: true,
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(rcptMissing.ok, false, 'Must reject omitted master when strictMasterRequired is true');
+
+  // Wrong kind rejected (Cash mode with bank master)
+  const supWrongKind = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-001',
+    amount: 500,
+    mode: 'Cash',
+    bankCashAccountId: 'BCA-BANK-HDFC',
+    strictMasterRequired: true,
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(supWrongKind.ok, false, 'Must reject bank master for Cash payment mode');
+
+  // Inactive master rejected
+  BOP.transactions.deactivateBankCashAccount('BCA-CASH-ST02', { actorRoleId: 'BR-02' });
+  const expInactive = BOP.transactions.recordExpense({
+    category: 'Packaging',
+    locationId: 'LOC-ST-02',
+    amount: 300,
+    date: '2026-12-06',
+    paymentStatus: 'Paid',
+    mode: 'Cash',
+    paymentDate: '2026-12-06',
+    bankCashAccountId: 'BCA-CASH-ST02',
+    strictMasterRequired: true,
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(expInactive.ok, false, 'Must reject Inactive master for settlement');
+});
+
+console.log('All 6 CM-12 Operational Finance tests passed!');

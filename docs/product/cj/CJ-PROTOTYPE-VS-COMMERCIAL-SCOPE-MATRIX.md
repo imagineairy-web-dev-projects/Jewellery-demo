@@ -62,7 +62,7 @@ This matrix **separates** the scopes; it does not override either governor. The 
 | CM-13 | Store Performance & P&L | **Required** — owns store + consolidated P&L calculations (net sales excl. tax; returns reduce revenue; refunds ≠ second revenue cut) | **Required** — fuller period/comparison analytics |
 | CM-14 | Reporting & Insights | **Required** — dashboards + cross-module reports (presents CM-13 outputs; does not own P&L formulas) | **Required** — broader report set |
 | CM-15 | Notifications & Alerts | **Partial** — centre for pending/low-stock/transfer alerts | **Required** — configurable alert rules |
-| CM-16 | Admin & Configuration | **Partial / Simulate** — essential config + demo roles | **Required** — full configuration management & RBAC container |
+| CM-16 | Admin & Configuration | **Partial / Simulate** — essential config + demo roles; **Bank/Cash Account Master catalogue not mandatory** (pooled Cash/Bank GL allowed) | **Required** — full configuration management & RBAC container **incl. Bank/Cash Account Master catalogue** (**DEC-NEW-08a Option A**); modes ≠ masters; balances in IAS |
 
 ---
 
@@ -78,7 +78,10 @@ This matrix **separates** the scopes; it does not override either governor. The 
 | Multi-user concurrency / security | **Out** / **Simulate** only | **Required** |
 | External device & accounting integrations | **Simulate** | **Later** / sequenced |
 | Precious-metal rates, HUID, old-gold | **Out** | **Out** |
-| Manufacturing, HR, e-commerce, full GL | **Out** | **Out** |
+| Manufacturing, HR, e-commerce, full Tally-style GL suite | **Out** | **Out** |
+| Focused IAS (posted books from ops) | **In** where CJ-SPEC-IAS Scope A authorised | **In** (commercial depth per CJ-SPEC-IAS) |
+| Bank/Cash Account Masters (multi-account) | **Out** of Scope A mandatory (pooled 1000/1010 OK) | **Required** — catalogue **CM-16**; balances **IAS** (**DEC-NEW-08a A**) |
+| Bank reconciliation | **Out** while **DEC-NEW-08 Open** | **Out** until DEC-NEW-08 Approves |
 | Designed only around CJ org chart | **Out** — demo config only | **Out** — configurable model |
 
 ---

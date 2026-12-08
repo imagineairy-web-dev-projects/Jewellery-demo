@@ -1839,6 +1839,7 @@
           : [{ mode: input.paymentMode || 'Cash', amount: totals.grandTotal }];
 
         let amountPaid = 0;
+        const resolvedBreakdown = [];
         for (let p = 0; p < paymentsInput.length; p++) {
           const payAmt = BOP.calculations.round2(paymentsInput[p].amount || 0);
           const payMode = paymentsInput[p].mode || 'Cash';
@@ -1847,7 +1848,23 @@
             if (!modeCheck.ok) {
               throw new Error(modeCheck.error);
             }
+            const masterCheck = resolveSettlementBankCashAccount(
+              modeCheck.data,
+              paymentsInput[p].bankCashAccountId || input.bankCashAccountId || null,
+              draft,
+              { strictMasterRequired: Boolean(input.strictMasterRequired) }
+            );
+            if (!masterCheck.ok) {
+              throw new Error(masterCheck.error);
+            }
+            const master = masterCheck.data;
             amountPaid = BOP.calculations.round2(amountPaid + payAmt);
+            resolvedBreakdown.push({
+              mode: modeCheck.data,
+              amount: payAmt,
+              bankCashAccountId: master.id,
+              bankCashAccountName: master.name
+            });
             draft.payments.unshift({
               id: nextDraftRef(draft, 'PAY-2026', 'PAY-2026', 4),
               paymentNumber: nextDraftRef(draft, 'PAY-R', 'PAY-R', 4),
@@ -1859,6 +1876,8 @@
               referenceNumber: invoiceNumber,
               locationId: input.locationId,
               mode: modeCheck.data,
+              bankCashAccountId: master.id,
+              bankCashAccountName: master.name,
               amount: payAmt,
               status: 'Posted',
               sourceModule: 'CM-10',
@@ -1894,7 +1913,7 @@
           amountPaid: amountPaid,
           balanceDue: BOP.calculations.round2(Math.max(0, totals.grandTotal - amountPaid)),
           cogsTotal: cogsTotal,
-          paymentBreakdown: paymentsInput
+          paymentBreakdown: resolvedBreakdown.length > 0 ? resolvedBreakdown : paymentsInput
         };
 
         draft.sales.unshift(createdSale);
@@ -1924,7 +1943,14 @@
         payload: {
           customerId: createdSale.customerId,
           settlementClass: sClass,
-          tenderLines: (createdSale.paymentBreakdown || []).map(function (p) { return { mode: p.mode, amount: p.amount }; }),
+          tenderLines: (createdSale.paymentBreakdown || []).map(function (p) {
+            return {
+              mode: p.mode,
+              amount: p.amount,
+              bankCashAccountId: p.bankCashAccountId || null,
+              bankCashAccountName: p.bankCashAccountName || null
+            };
+          }),
           subtotal: createdSale.grossSales,
           discountAmount: createdSale.discountAmount,
           taxAmount: createdSale.taxAmount,
@@ -2527,6 +2553,16 @@
           if (!modeCheck.ok) {
             throw new Error(modeCheck.error);
           }
+          const refundMasterCheck = resolveSettlementBankCashAccount(
+            modeCheck.data,
+            (options && (options.refundBankCashAccountId || options.bankCashAccountId)) || target.refundBankCashAccountId || null,
+            draft,
+            { strictMasterRequired: Boolean(options && options.strictMasterRequired) }
+          );
+          if (!refundMasterCheck.ok) {
+            throw new Error(refundMasterCheck.error);
+          }
+          const refundMaster = refundMasterCheck.data;
           if (!target.invoiceNumber || !target.returnNumber) {
             throw new Error('Missing §13.1 minimum payload fields (return + original sale link) for Cash Refund (OFV-001).');
           }
@@ -2552,6 +2588,8 @@
             originalInvoiceNumber: target.invoiceNumber,
             locationId: target.locationId,
             mode: modeCheck.data,
+            bankCashAccountId: refundMaster.id,
+            bankCashAccountName: refundMaster.name,
             amount: Number(target.totalRefundAmount),
             status: 'Posted',
             sourceModule: 'CM-12',
@@ -2564,6 +2602,8 @@
             },
             recordedBy: actor.name + ' (' + actor.roleCode + ')'
           });
+          target.refundBankCashAccountId = refundMaster.id;
+          target.refundBankCashAccountName = refundMaster.name;
         }
 
         target.status = 'Completed';
@@ -2613,6 +2653,8 @@
           taxReversed: Number(completed.taxRefundAmount || 0),
           refundAmount: Number(completed.totalRefundAmount || 0),
           refundMode: completed.refundMode || 'Cash',
+          refundBankCashAccountId: completed.refundBankCashAccountId || null,
+          refundBankCashAccountName: completed.refundBankCashAccountName || null,
           arAdjustment: 0,
           availableCogsReversed: availCogs
         }
@@ -2694,6 +2736,7 @@
     const paymentStatus = explicitStatus || 'Paid';
 
     let validatedMode = null;
+    let validatedMaster = null;
     let paymentDate = null;
     if (paymentStatus === 'Paid') {
       const modeInput = explicitStatus === undefined ? (input.mode || 'Cash') : input.mode;
@@ -2703,7 +2746,15 @@
       }
       const modeCheck = validateFinancePaymentMode(modeInput, state);
       if (!modeCheck.ok) return modeCheck;
+      const masterCheck = resolveSettlementBankCashAccount(
+        modeCheck.data,
+        input.bankCashAccountId || null,
+        state,
+        { strictMasterRequired: Boolean(input.strictMasterRequired) }
+      );
+      if (!masterCheck.ok) return masterCheck;
       validatedMode = modeCheck.data;
+      validatedMaster = masterCheck.data;
       paymentDate = pDateInput;
     }
 
@@ -2735,6 +2786,8 @@
         status: 'Posted',
         paymentStatus: paymentStatus,
         mode: validatedMode,
+        bankCashAccountId: validatedMaster ? validatedMaster.id : null,
+        bankCashAccountName: validatedMaster ? validatedMaster.name : null,
         paymentDate: paymentDate,
         recordedBy: actorLabel,
         approverRoleId: input.approverRoleId || null,
@@ -2775,7 +2828,9 @@
           category: created.category,
           amount: created.amount,
           status: created.paymentStatus,
-          mode: created.mode
+          mode: created.mode,
+          bankCashAccountId: created.bankCashAccountId || null,
+          bankCashAccountName: created.bankCashAccountName || null
         }
       }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
     }
@@ -5235,6 +5290,14 @@
     }
     const modeCheck = validateFinancePaymentMode(opts.mode, state);
     if (!modeCheck.ok) return modeCheck;
+    const masterCheck = resolveSettlementBankCashAccount(
+      modeCheck.data,
+      opts.bankCashAccountId || null,
+      state,
+      { strictMasterRequired: Boolean(opts.strictMasterRequired) }
+    );
+    if (!masterCheck.ok) return masterCheck;
+    const master = masterCheck.data;
 
     const actorLabel = opts.actorName || opts.recordedBy || 'Nandini Sen (BR-08)';
     let updated = null;
@@ -5245,6 +5308,8 @@
       }
       exp.paymentStatus = 'Paid';
       exp.mode = modeCheck.data;
+      exp.bankCashAccountId = master.id;
+      exp.bankCashAccountName = master.name;
       exp.paymentDate = opts.paymentDate;
       exp.paidBy = actorLabel;
       exp.paidAt = new Date().toISOString();
@@ -5280,7 +5345,9 @@
         payload: {
           wasPaidAtCreate: false,
           amount: updated.amount,
-          mode: updated.mode
+          mode: updated.mode,
+          bankCashAccountId: updated.bankCashAccountId || null,
+          bankCashAccountName: updated.bankCashAccountName || null
         }
       }, { actorUserId: opts.actorUserId, actorRoleId: opts.actorRoleId });
     }
@@ -5307,6 +5374,14 @@
 
     const modeCheck = validateFinancePaymentMode(input.mode, state);
     if (!modeCheck.ok) return modeCheck;
+    const masterCheck = resolveSettlementBankCashAccount(
+      modeCheck.data,
+      input.bankCashAccountId || null,
+      state,
+      { strictMasterRequired: Boolean(input.strictMasterRequired) }
+    );
+    if (!masterCheck.ok) return masterCheck;
+    const supMaster = masterCheck.data;
 
     const thresh = Number((state.config && state.config.supplierPaymentApprovalThreshold) || 25000);
     if (amount > thresh && input.requireThresholdApproval) {
@@ -5330,6 +5405,8 @@
         referenceNumber: input.referenceNumber || '',
         locationId: locId,
         mode: modeCheck.data,
+        bankCashAccountId: supMaster.id,
+        bankCashAccountName: supMaster.name,
         amount: amount,
         status: 'Posted',
         sourceModule: 'CM-12',
@@ -5359,7 +5436,9 @@
         payload: {
           supplierId: created.partyId,
           amount: created.amount,
-          mode: created.mode
+          mode: created.mode,
+          bankCashAccountId: created.bankCashAccountId || null,
+          bankCashAccountName: created.bankCashAccountName || null
         }
       }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
     }
@@ -5388,6 +5467,14 @@
     }
     const modeCheck = validateFinancePaymentMode(input.mode, state);
     if (!modeCheck.ok) return modeCheck;
+    const masterCheck = resolveSettlementBankCashAccount(
+      modeCheck.data,
+      input.bankCashAccountId || null,
+      state,
+      { strictMasterRequired: Boolean(input.strictMasterRequired) }
+    );
+    if (!masterCheck.ok) return masterCheck;
+    const rcptMaster = masterCheck.data;
 
     let created = null;
     BOP.updateState(function (draft) {
@@ -5404,6 +5491,8 @@
         referenceNumber: input.referenceNumber || '',
         locationId: locId,
         mode: modeCheck.data,
+        bankCashAccountId: rcptMaster.id,
+        bankCashAccountName: rcptMaster.name,
         amount: amount,
         status: 'Posted',
         sourceModule: 'CM-12',
@@ -5441,6 +5530,8 @@
           customerId: created.partyId,
           amount: created.amount,
           mode: created.mode,
+          bankCashAccountId: created.bankCashAccountId || null,
+          bankCashAccountName: created.bankCashAccountName || null,
           embeddedInSaleId: input.embeddedInSaleId || null
         }
       }, { actorUserId: input.actorUserId, actorRoleId: input.actorRoleId });
@@ -6931,6 +7022,238 @@
     return ok(state.configAuditLog || []);
   }
 
+  // =========================================================================
+  // CM-16: BANK/CASH ACCOUNT MASTER CATALOGUE (DEC-NEW-08a Option A, CFG-028/029, WF-CM16-11)
+  // =========================================================================
+
+  function modeToMasterKind(mode) {
+    const m = String(mode || 'Cash').trim().toLowerCase();
+    if (m === 'cash') return 'cash';
+    if (m === 'other') return 'any';
+    return 'bank';
+  }
+
+  function getBankCashAccounts(filters) {
+    const state = BOP.getState();
+    const list = (state.config && Array.isArray(state.config.bankCashAccounts))
+      ? state.config.bankCashAccounts
+      : [];
+    const f = filters || {};
+    return BOP.deepClone(list.filter(function (a) {
+      if (f.kind && a.kind !== f.kind) return false;
+      if (f.status && a.status !== f.status) return false;
+      return true;
+    }));
+  }
+
+  function hasBankCashMasterHistory(masterId, stateOverride) {
+    const state = stateOverride || BOP.getState();
+    if (!masterId) return false;
+    const payments = state.payments || [];
+    if (payments.some(function (p) { return p.bankCashAccountId === masterId; })) return true;
+    const expenses = state.expenses || [];
+    if (expenses.some(function (e) { return e.bankCashAccountId === masterId; })) return true;
+    const acct = state.accounting || {};
+    const journals = acct.journals || [];
+    for (let i = 0; i < journals.length; i++) {
+      const lines = journals[i].lines || [];
+      if (lines.some(function (l) { return l.bankCashAccountId === masterId; })) return true;
+    }
+    const events = acct.events || [];
+    for (let j = 0; j < events.length; j++) {
+      const p = events[j].payload || {};
+      if (p.bankCashAccountId === masterId || p.refundBankCashAccountId === masterId) return true;
+      if (Array.isArray(p.tenderLines) && p.tenderLines.some(function (tl) { return tl.bankCashAccountId === masterId; })) return true;
+    }
+    return false;
+  }
+
+  function getBankCashMasterCutoverReadiness(stateOverride) {
+    const state = stateOverride || BOP.getState();
+    const list = (state.config && Array.isArray(state.config.bankCashAccounts))
+      ? state.config.bankCashAccounts
+      : [];
+    const activeCash = list.filter(function (a) { return a.kind === 'cash' && a.status === 'Active'; });
+    const activeBank = list.filter(function (a) { return a.kind === 'bank' && a.status === 'Active'; });
+    const defaultCash = activeCash.find(function (a) { return a.isDefault; }) || null;
+    const defaultBank = activeBank.find(function (a) { return a.isDefault; }) || null;
+    const issues = [];
+    if (activeCash.length === 0) issues.push('At least one Active cash account master is required (CFG-029).');
+    if (activeBank.length === 0) issues.push('At least one Active bank account master is required (CFG-029).');
+    if (activeCash.length > 0 && !defaultCash) issues.push('Designate a default Active cash master for cutover readiness (CFG-029).');
+    if (activeBank.length > 0 && !defaultBank) issues.push('Designate a default Active bank master for cutover readiness (CFG-029).');
+    return {
+      ready: activeCash.length > 0 && activeBank.length > 0 && Boolean(defaultCash) && Boolean(defaultBank),
+      activeCashCount: activeCash.length,
+      activeBankCount: activeBank.length,
+      defaultCashMaster: defaultCash ? BOP.deepClone(defaultCash) : null,
+      defaultBankMaster: defaultBank ? BOP.deepClone(defaultBank) : null,
+      issues: issues
+    };
+  }
+
+  function resolveSettlementBankCashAccount(mode, requestedMasterId, stateOverride) {
+    const state = stateOverride || BOP.getState();
+    const requiredKind = modeToMasterKind(mode);
+    const list = (state.config && Array.isArray(state.config.bankCashAccounts))
+      ? state.config.bankCashAccounts
+      : [];
+
+    if (!requestedMasterId) {
+      return fail('Active Bank/Cash Account Master is required for "' + mode + '" settlement in addition to payment mode (CFG-028 / S3-f 2a).');
+    }
+
+    const found = list.find(function (a) { return a.id === requestedMasterId || a.code === requestedMasterId; });
+    if (!found) {
+      return fail('Bank/Cash Account Master not found: ' + requestedMasterId + ' (CFG-028 / S3-f 2a).');
+    }
+    if (found.status !== 'Active') {
+      return fail('Bank/Cash Account Master "' + found.name + '" is Inactive. Select an Active master (CFG-028 / S3-f 2a).');
+    }
+    if (requiredKind !== 'any' && found.kind !== requiredKind) {
+      return fail('Payment mode "' + mode + '" requires a ' + requiredKind + ' account master, but "' + found.name + '" is ' + found.kind + ' (CFG-028 / S3-f 2a).');
+    }
+    return ok(BOP.deepClone(found));
+  }
+
+  function upsertBankCashAccount(input, options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'CONFIGURE');
+    if (!perm.ok) return perm;
+    if (!input || typeof input !== 'object') return fail('Bank/Cash Account Master details are required.');
+
+    // Hard boundaries per CFG-028 / WF-CM16-11
+    if (input.isPaymentMode || input.paymentMode !== undefined || /mode/i.test(String(input.catalogueType || ''))) {
+      return fail('Payment modes (CFG-026) cannot be invented inside the Bank/Cash Account Master catalogue (CFG-028 / WF-CM16-11).');
+    }
+    if (input.balance !== undefined || input.openingBalance !== undefined || input.currentBalance !== undefined) {
+      return fail('IAS owns all cash/bank balances and opening balances; CM-16 stores catalogue metadata only (DEC-NEW-08a Option A).');
+    }
+
+    const name = String(input.name || '').trim();
+    const kind = String(input.kind || '').trim().toLowerCase();
+    const code = String(input.code || '').trim().toUpperCase();
+    const status = input.status === 'Inactive' ? 'Inactive' : 'Active';
+
+    if (!name) return fail('Display name is required for Bank/Cash Account Master (CFG-028).');
+    if (kind !== 'cash' && kind !== 'bank') {
+      return fail('Account kind must be "cash" or "bank" (CFG-028).');
+    }
+    if (!code) return fail('Unique account code/identity is required (CFG-028).');
+
+    const state = BOP.getState();
+    const existingList = (state.config && Array.isArray(state.config.bankCashAccounts)) ? state.config.bankCashAccounts : [];
+    const existing = input.id ? existingList.find(function (a) { return a.id === input.id; }) : null;
+
+    if (existing && existing.kind !== kind && hasBankCashMasterHistory(existing.id, state)) {
+      return fail('Cannot change kind of master "' + existing.name + '" after IAS or settlement history exists (CFG-028).');
+    }
+    const dupCode = existingList.find(function (a) {
+      return a.code.toUpperCase() === code && (!existing || a.id !== existing.id);
+    });
+    if (dupCode) {
+      return fail('Duplicate Bank/Cash Account Master code: ' + code + ' (CFG-028).');
+    }
+
+    if (input.locationId) {
+      const loc = (state.locations || []).find(function (l) { return l.id === input.locationId; });
+      if (!loc) return fail('Linked location not found: ' + input.locationId);
+    }
+
+    let saved = null;
+    BOP.updateState(function (draft) {
+      draft.config = draft.config || {};
+      draft.config.bankCashAccounts = Array.isArray(draft.config.bankCashAccounts) ? draft.config.bankCashAccounts : [];
+      const list = draft.config.bankCashAccounts;
+      const now = new Date().toISOString();
+      const setDefault = Boolean(input.isDefault) && status === 'Active';
+
+      if (setDefault) {
+        list.forEach(function (a) {
+          if (a.kind === kind) a.isDefault = false;
+        });
+      }
+
+      if (existing) {
+        const target = list.find(function (a) { return a.id === existing.id; });
+        target.code = code;
+        target.name = name;
+        target.kind = kind;
+        target.status = status;
+        target.isDefault = status === 'Inactive' ? false : (input.isDefault !== undefined ? setDefault : target.isDefault);
+        target.locationId = kind === 'cash' ? (input.locationId || null) : null;
+        target.bankLabel = kind === 'bank' ? String(input.bankLabel || '').trim() : '';
+        target.updatedAt = now;
+        saved = BOP.deepClone(target);
+        appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', 'BANK_CASH_MASTER', 'Updated ' + target.kind + ' master ' + target.code + ' (' + target.name + ', ' + target.status + ')');
+      } else {
+        const id = input.id ? String(input.id).trim() : nextDraftRef(draft, 'BCA', 'BCA', 4);
+        const created = {
+          id: id,
+          code: code,
+          name: name,
+          kind: kind,
+          status: status,
+          isDefault: setDefault,
+          locationId: kind === 'cash' ? (input.locationId || null) : null,
+          bankLabel: kind === 'bank' ? String(input.bankLabel || '').trim() : '',
+          createdAt: now,
+          updatedAt: now
+        };
+        list.push(created);
+        saved = BOP.deepClone(created);
+        appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', 'BANK_CASH_MASTER', 'Created ' + created.kind + ' master ' + created.code + ' (' + created.name + ')');
+      }
+    });
+
+    return ok({ master: saved });
+  }
+
+  function deactivateBankCashAccount(masterId, options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'CONFIGURE');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const list = (state.config && Array.isArray(state.config.bankCashAccounts)) ? state.config.bankCashAccounts : [];
+    const target = list.find(function (a) { return a.id === masterId || a.code === masterId; });
+    if (!target) return fail('Bank/Cash Account Master not found: ' + masterId);
+
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const item = draft.config.bankCashAccounts.find(function (a) { return a.id === target.id; });
+      item.status = 'Inactive';
+      item.isDefault = false;
+      item.updatedAt = new Date().toISOString();
+      updated = BOP.deepClone(item);
+      appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', 'BANK_CASH_MASTER', 'Deactivated ' + item.kind + ' master ' + item.code + ' (' + item.name + ')');
+    });
+
+    return ok({ master: updated });
+  }
+
+  function deleteBankCashAccount(masterId, options) {
+    const opts = options || {};
+    const perm = assertAdminPermission(opts.actorRoleId, 'CONFIGURE');
+    if (!perm.ok) return perm;
+
+    const state = BOP.getState();
+    const list = (state.config && Array.isArray(state.config.bankCashAccounts)) ? state.config.bankCashAccounts : [];
+    const target = list.find(function (a) { return a.id === masterId || a.code === masterId; });
+    if (!target) return fail('Bank/Cash Account Master not found: ' + masterId);
+
+    if (hasBankCashMasterHistory(target.id, state)) {
+      return fail('Cannot hard-delete Bank/Cash Account Master "' + target.name + '" because IAS posting, OB, or settlement history exists. Deactivate it instead (CFG-028 / AC 23 / WF-CM16-11).');
+    }
+
+    BOP.updateState(function (draft) {
+      draft.config.bankCashAccounts = draft.config.bankCashAccounts.filter(function (a) { return a.id !== target.id; });
+      appendConfigAudit(draft, opts.actorName || opts.actorRoleId || 'BR-02', 'BANK_CASH_MASTER', 'Deleted unused master ' + target.code + ' (' + target.name + ')');
+    });
+
+    return ok({ deletedId: target.id });
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -7042,6 +7365,14 @@
     updateConfiguration: updateConfiguration,
     assignUserRole: assignUserRole,
     getConfigAuditHistory: getConfigAuditHistory,
+    getBankCashAccounts: getBankCashAccounts,
+    getBankCashMasterCutoverReadiness: getBankCashMasterCutoverReadiness,
+    hasBankCashMasterHistory: hasBankCashMasterHistory,
+    upsertBankCashAccount: upsertBankCashAccount,
+    deactivateBankCashAccount: deactivateBankCashAccount,
+    deleteBankCashAccount: deleteBankCashAccount,
+    modeToMasterKind: modeToMasterKind,
+    resolveSettlementBankCashAccount: resolveSettlementBankCashAccount,
     CM16_ASSUMED_PAYMENT_MODES: CM16_ASSUMED_PAYMENT_MODES,
     generateBarcodes: generateBarcodes,
     printBarcodeIssuances: printBarcodeIssuances,
