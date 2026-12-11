@@ -5383,6 +5383,71 @@
   }
 
   /**
+   * Demo GRN settlement: payments count against a GRN when they name that GRN.
+   * Seed history still counts when the stored reference is the GRN number.
+   */
+  function paymentAppliesToGrn(payment, payable) {
+    if (!payment || !payable) return false;
+    if (payment.type !== 'Supplier Payment' || payment.status === 'Cancelled') return false;
+    if (payment.partyId !== payable.supplierId) return false;
+    if (payment.allocatedGrnNumber) {
+      return payment.allocatedGrnNumber === payable.grnNumber;
+    }
+    return String(payment.referenceNumber || '').trim() === String(payable.grnNumber || '').trim();
+  }
+
+  function getGrnPayableSettlement(payable, stateOverride) {
+    const state = stateOverride || BOP.getState();
+    const originalAmount = BOP.calculations.round2(payable.amount || 0);
+    const previouslyPaid = BOP.calculations.round2((state.payments || [])
+      .filter(function (p) { return paymentAppliesToGrn(p, payable); })
+      .reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0));
+    const outstanding = BOP.calculations.round2(Math.max(0, originalAmount - previouslyPaid));
+    let paymentStatus = 'Unpaid';
+    if (outstanding <= 0) paymentStatus = 'Paid';
+    else if (previouslyPaid > 0) paymentStatus = 'Partially Paid';
+    return {
+      payableId: payable.id,
+      payableNumber: payable.payableNumber,
+      grnId: payable.grnId,
+      grnNumber: payable.grnNumber,
+      grnDate: payable.date,
+      supplierId: payable.supplierId,
+      supplierName: payable.supplierName,
+      originalAmount: originalAmount,
+      previouslyPaid: previouslyPaid,
+      outstanding: outstanding,
+      paymentStatus: paymentStatus
+    };
+  }
+
+  function getSupplierGrnPayables(supplierId) {
+    const state = BOP.getState();
+    return (state.supplierPayables || [])
+      .filter(function (sp) {
+        return sp.status !== 'Cancelled' && (!supplierId || sp.supplierId === supplierId);
+      })
+      .map(function (sp) { return getGrnPayableSettlement(sp, state); });
+  }
+
+  function findPayableForSupplierPayment(state, supplierId, input) {
+    const requested = String((input && (input.grnNumber || input.grnId)) || '').trim();
+    const ref = String((input && input.referenceNumber) || '').trim();
+    const list = state.supplierPayables || [];
+    if (requested) {
+      const found = list.find(function (sp) {
+        return sp.status !== 'Cancelled' && (sp.grnNumber === requested || sp.grnId === requested || sp.id === requested);
+      });
+      return { requested: true, payable: found || null };
+    }
+    if (!ref) return { requested: false, payable: null };
+    const matched = list.find(function (sp) {
+      return sp.status !== 'Cancelled' && sp.supplierId === supplierId && sp.grnNumber === ref;
+    });
+    return { requested: false, payable: matched || null };
+  }
+
+  /**
    * CM-12 (§11.3, OF-013): Record a Supplier Payment reducing supplier payable.
    */
   function recordSupplierPayment(input) {
@@ -5399,6 +5464,23 @@
     const supplier = (state.suppliers || []).find(function (s) { return s.id === input.supplierId; });
     if (!supplier) return fail('Supplier not found: ' + input.supplierId + ' (OFV-008).');
     if (supplier.status === 'Inactive') return fail('Cannot record new payment for Inactive supplier.');
+
+    const grnTarget = findPayableForSupplierPayment(state, supplier.id, input);
+    if (grnTarget.requested && !grnTarget.payable) {
+      return fail('Selected GRN payable was not found.');
+    }
+    if (grnTarget.payable && grnTarget.payable.supplierId !== supplier.id) {
+      return fail('Selected GRN does not belong to the selected supplier.');
+    }
+    if (grnTarget.payable) {
+      const settlement = getGrnPayableSettlement(grnTarget.payable, state);
+      if (settlement.outstanding <= 0) {
+        return fail('GRN ' + grnTarget.payable.grnNumber + ' is already Paid and cannot receive another payment.');
+      }
+      if (amount > settlement.outstanding) {
+        return fail('Payment cannot exceed GRN ' + grnTarget.payable.grnNumber + ' outstanding of ' + settlement.outstanding + '.');
+      }
+    }
 
     const modeCheck = validateFinancePaymentMode(input.mode, state);
     if (!modeCheck.ok) return modeCheck;
@@ -5430,7 +5512,9 @@
         direction: 'Outflow',
         partyId: supplier.id,
         partyName: supplier.name,
-        referenceNumber: input.referenceNumber || '',
+        referenceNumber: input.referenceNumber || (grnTarget.payable ? grnTarget.payable.grnNumber : ''),
+        allocatedGrnNumber: grnTarget.payable ? grnTarget.payable.grnNumber : '',
+        allocatedPayableId: grnTarget.payable ? grnTarget.payable.id : '',
         locationId: locId,
         mode: modeCheck.data,
         bankCashAccountId: supMaster.id,
@@ -7351,6 +7435,7 @@
     markExpensePaid: markExpensePaid,
     recordPayment: recordPayment,
     recordSupplierPayment: recordSupplierPayment,
+    getSupplierGrnPayables: getSupplierGrnPayables,
     recordCustomerReceipt: recordCustomerReceipt,
     recogniseSupplierPayableFromGrn: recogniseSupplierPayableFromGrn,
     computeGrnPayableAmount: computeGrnPayableAmount,

@@ -246,7 +246,7 @@
   function renderPayables(container) {
     const state = BOP.getState();
     const list = BOP.transactions.getSupplierPayables();
-    const obligations = state.supplierPayables || [];
+    const obligations = BOP.transactions.getSupplierGrnPayables();
     container.innerHTML = `
       <section class="card items-table-card" style="margin-bottom:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -263,7 +263,7 @@
                   <td><strong>${esc(p.supplierName)}</strong></td>
                   <td><span class="status-badge ${p.status === 'Active' ? 'completed' : 'warning'}">${esc(p.status)}</span></td>
                   <td style="text-align:right;font-weight:700;">${esc(p.label)}</td>
-                  <td><button type="button" class="btn btn-outline btn-sm btn-pay-sup" data-sid="${esc(p.supplierId)}" data-amt="${esc(Math.max(0, p.outstanding || 0))}">Pay Supplier</button></td>
+                  <td><button type="button" class="btn btn-outline btn-sm btn-pay-sup" data-sid="${esc(p.supplierId)}">Pay Supplier</button></td>
                 </tr>
               `).join('')}
             </tbody>
@@ -272,22 +272,25 @@
       </section>
       <section class="card items-table-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Recognised GRN Payable Obligations (OF-012a Per-Unit Basis)</h3>
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">GRN Payable Obligations</h3>
         </div>
         <div class="table-scroll-container">
           <table class="items-table inventory-table">
             <thead>
-              <tr><th>Obligation #</th><th>Date</th><th>GRN #</th><th>Supplier</th><th style="text-align:right;">Amount</th><th>Basis</th></tr>
+              <tr><th>Obligation #</th><th>Date</th><th>GRN #</th><th>Supplier</th><th style="text-align:right;">Original</th><th style="text-align:right;">Paid</th><th style="text-align:right;">Outstanding</th><th>Payment Status</th><th>Action</th></tr>
             </thead>
             <tbody>
-              ${obligations.map(o => `
+              ${obligations.length === 0 ? '<tr><td colspan="9" style="text-align:center;padding:24px;color:#64748B;">No GRN payables recognised.</td></tr>' : obligations.map(o => `
                 <tr>
                   <td><strong>${esc(o.payableNumber)}</strong></td>
-                  <td>${esc(o.date)}</td>
+                  <td>${esc(o.grnDate)}</td>
                   <td>${esc(o.grnNumber)}</td>
                   <td>${esc(o.supplierName)}</td>
-                  <td style="text-align:right;font-weight:600;">${esc(fmt(o.amount))}</td>
-                  <td><span class="status-badge completed">Per-Unit (Accepted+Dmg+Hold)</span></td>
+                  <td style="text-align:right;font-weight:600;">${esc(fmt(o.originalAmount))}</td>
+                  <td style="text-align:right;">${esc(fmt(o.previouslyPaid))}</td>
+                  <td style="text-align:right;font-weight:700;">${esc(fmt(o.outstanding))}</td>
+                  <td><span class="status-badge ${o.paymentStatus === 'Paid' ? 'completed' : 'warning'}">${esc(o.paymentStatus)}</span></td>
+                  <td>${o.outstanding > 0 ? `<button type="button" class="btn btn-outline btn-sm btn-pay-grn" data-sid="${esc(o.supplierId)}" data-grn="${esc(o.grnNumber)}">Pay</button>` : '—'}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -297,7 +300,12 @@
     `;
     container.querySelectorAll('.btn-pay-sup').forEach(btn => {
       btn.addEventListener('click', () => {
-        openSupPaymentModal(btn.getAttribute('data-sid'), btn.getAttribute('data-amt'));
+        openSupPaymentModal(btn.getAttribute('data-sid'), '');
+      });
+    });
+    container.querySelectorAll('.btn-pay-grn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openSupPaymentModal(btn.getAttribute('data-sid'), '', btn.getAttribute('data-grn'));
       });
     });
   }
@@ -504,12 +512,47 @@
     openModal('modal-mark-paid');
   }
 
-  function openSupPaymentModal(supplierId, defaultAmt) {
+  function fillSupplierGrnOptions(supplierId, selectedGrn) {
+    const grnSel = document.getElementById('sp-grn');
+    const rows = (BOP.transactions.getSupplierGrnPayables(supplierId) || []).filter(o => o.outstanding > 0);
+    if (!rows.length) {
+      grnSel.innerHTML = '<option value="">-- No outstanding GRN --</option>';
+      document.getElementById('sp-amount').value = '';
+      renderSelectedGrnSummary(null);
+      return;
+    }
+    const chosen = selectedGrn && rows.some(o => o.grnNumber === selectedGrn) ? selectedGrn : rows[0].grnNumber;
+    grnSel.innerHTML = rows.map(o => `<option value="${esc(o.grnNumber)}" ${o.grnNumber === chosen ? 'selected' : ''}>${esc(o.grnNumber)} — outstanding ${esc(fmt(o.outstanding))}</option>`).join('');
+    const selected = rows.find(o => o.grnNumber === chosen) || rows[0];
+    document.getElementById('sp-amount').value = selected ? selected.outstanding : '';
+    renderSelectedGrnSummary(selected);
+  }
+
+  function renderSelectedGrnSummary(row) {
+    const box = document.getElementById('sp-grn-summary');
+    if (!row) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div><strong>${esc(row.grnNumber)}</strong> · ${esc(row.grnDate || '—')}</div>
+      <div>Original payable: <strong>${esc(fmt(row.originalAmount))}</strong></div>
+      <div>Previously paid: <strong>${esc(fmt(row.previouslyPaid))}</strong></div>
+      <div>Outstanding: <strong>${esc(fmt(row.outstanding))}</strong></div>
+      <div>Payment status: <strong>${esc(row.paymentStatus)}</strong></div>
+    `;
+  }
+
+  function openSupPaymentModal(supplierId, defaultAmt, grnNumber) {
     const state = BOP.getState();
     const sel = document.getElementById('sp-supplier');
     const sups = (state.suppliers || []).filter(s => s.status === 'Active');
-    sel.innerHTML = sups.map(s => `<option value="${esc(s.id)}" ${s.id === supplierId ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-    document.getElementById('sp-amount').value = defaultAmt || '';
+    const chosenSupplier = supplierId || (sups[0] && sups[0].id) || '';
+    sel.innerHTML = sups.map(s => `<option value="${esc(s.id)}" ${s.id === chosenSupplier ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+    fillSupplierGrnOptions(chosenSupplier, grnNumber || '');
+    if (defaultAmt) document.getElementById('sp-amount').value = defaultAmt;
     document.getElementById('sp-date').value = todayISO();
     document.getElementById('sp-ref').value = '';
     populateMasterSelect('sp-master', document.getElementById('sp-mode').value);
@@ -615,6 +658,13 @@
 
     document.getElementById('btn-open-add-expense').addEventListener('click', openAddExpenseModal);
     document.getElementById('btn-open-sup-payment').addEventListener('click', () => openSupPaymentModal('', ''));
+    document.getElementById('sp-supplier').addEventListener('change', (e) => fillSupplierGrnOptions(e.target.value, ''));
+    document.getElementById('sp-grn').addEventListener('change', (e) => {
+      const supplierId = document.getElementById('sp-supplier').value;
+      const row = (BOP.transactions.getSupplierGrnPayables(supplierId) || []).find(o => o.grnNumber === e.target.value);
+      document.getElementById('sp-amount').value = row ? row.outstanding : '';
+      renderSelectedGrnSummary(row || null);
+    });
     document.getElementById('btn-open-cust-receipt').addEventListener('click', () => openCustReceiptModal('', '', ''));
     document.getElementById('exp-pay-status').addEventListener('change', toggleExpensePayFields);
     document.getElementById('exp-mode').addEventListener('change', (e) => populateMasterSelect('exp-master', e.target.value));
@@ -664,9 +714,15 @@
     });
 
     document.getElementById('btn-save-sup-payment').addEventListener('click', () => {
+      const btn = document.getElementById('btn-save-sup-payment');
+      if (btn.disabled) return;
+      const grnNumber = document.getElementById('sp-grn').value;
+      if (!grnNumber) return BOP.ui.showToast('Select an outstanding GRN before recording the payment.', 'error');
+      btn.disabled = true;
       const actor = getActiveActor();
       const res = BOP.transactions.recordSupplierPayment({
         supplierId: document.getElementById('sp-supplier').value,
+        grnNumber: grnNumber,
         amount: Number(document.getElementById('sp-amount').value),
         mode: document.getElementById('sp-mode').value,
         bankCashAccountId: document.getElementById('sp-master').value,
@@ -677,11 +733,12 @@
         actorUserId: actor.id,
         actorName: `${actor.name} (${actor.roleCode})`
       });
+      btn.disabled = false;
       if (!res.ok) return BOP.ui.showToast(res.error, 'error');
       closeModal('modal-sup-payment');
       activeTab = 'payables';
       render();
-      BOP.ui.showToast(`Posted supplier payment ${res.data.paymentNumber}`, 'success');
+      BOP.ui.showToast(`Posted supplier payment ${res.data.paymentNumber} against ${grnNumber}`, 'success');
     });
 
     document.getElementById('btn-save-cust-receipt').addEventListener('click', () => {
