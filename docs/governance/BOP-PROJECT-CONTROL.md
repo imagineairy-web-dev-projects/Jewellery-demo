@@ -146,6 +146,8 @@ Seeded from suite governance; not a replacement for the Clarification Register.
 | GOV-05 | AG continues CM-02 acceptance + CM-03/CM-04 impl | Closed | PO | CM-02–04 | Scope A implemented; remaining gate = **PO acceptance** |
 | CJ-* | Individual business clarifications | See Clarification Register | PO | Varies | Many remain Open / Assumed |
 | **DEC-NEW-08a** | Cash/bank account master catalogue owner | **Closed — Option A (CM-16)** | PO | CM-16, IAS, CM-10/12 | Decision + formalisation pack **PO Approved** 8 Dec 2026; implementation **PO Accepted** 8 Dec 2026 (with live browser QA limitation noted); balances IAS; modes ≠ masters; bank recon = DEC-NEW-08 Open |
+| **DEC-PROTO-01** | Hybrid GRN Receiving and Inventory Control Policy | **Prototype direction recorded; amendment pack awaiting PO approval** | PO | CM-05, CM-07, CM-15, CM-16 | Approved for the prototype by PO instruction 11 Dec 2026. Not a Scope B procurement redesign. Bodies not amended until pack approval. Implementation not authorised |
+| **DEC-PROTO-02** | Temporary Saleable Items and Non-Saleable Items | **Prototype direction recorded; amendment pack awaiting PO approval** | PO | CM-02, CM-05, CM-07, CM-10, CM-12, CM-06 | Approved for the prototype by PO instruction 11 Dec 2026. Two use cases kept distinct. Bodies not amended until pack approval. Implementation not authorised |
 
 ---
 
@@ -183,6 +185,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | R-03 | QA suite files exist for CM-02–04 but pass/fail evidence not recorded in control doc | Medium | AG QA | **Closed** — recorded 5 Dec 2026 (6+10+15 pass); browser verification still optional/not claimed |
 | R-04 | Open clarifications may still constrain CM-02–05 behaviour | Medium | PO / Cursor | Living register |
 | R-05 | CM-05 Receive Goods UI: Add Manual Item / Add Item defects (DEF-CM05-01/02) | High | AG | **Closed** — FIX-01 (`BOP.ui.formatCurrency`); AG `cm05-tests.js` 12/12; Cursor browser re-QA pass 8 Dec 2026 (modal open/add/close, Inactive excluded, Add Item). Evidence: `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` |
+| R-06 | 11 Dec 2026 CM-08 movement-history work has no recorded completion/QA report; control still cites earlier 7/7 acceptance evidence | Medium | AG QA | Open — implemented, not verified by later recorded evidence. Do not treat as newly Accepted |
+| R-07 | Hybrid GRN and non-catalogue modifications must not be implemented against unamended approved specs | Medium | PO / Cursor | Open — amendment pack awaiting PO approval |
 
 ---
 
@@ -209,6 +213,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | IAS PO Approved | CJ-SPEC-IAS Product Owner Approved; Scope A Implementation Planned | N/A (docs) | **Product Owner Approved** — 7 December 2026 | AG may plan/implement IAS; see antigravity/BOP-IAS-AG-HANDOVER.md |
 | DEC-NEW-08a formalisation PO Approved | Option A CM-16 catalogue; Spec Reviewer Pass; pack PO Approved; AG Implementation Planned | N/A (docs) | **Product Owner Approved** — 8 December 2026 | AG may implement Bank/Cash Account Master; **no bank recon** (DEC-NEW-08 Open) |
 | DEC-NEW-08a implementation PO Accepted | Bank/Cash Account Master (CM-16 CFG-028/029, IAS-AC-11a–d, S3-f 2a); Cursor Compliant; PO Accepted | `docs/qa/BOP-DEC-NEW-08a-IMPLEMENTATION-COMPLETION.md` | **Product Owner Accepted** — 8 December 2026 | Accepted with live browser QA limitation noted; DEC-NEW-08 bank recon remains Open |
+| Hybrid GRN and non-catalogue amendment pack | PO approval of amendment proposals before spec-body application and before AG implementation | N/A (docs) | **Awaiting Product Owner Approval** — 11 December 2026 | Not implementation authority until approved |
 
 ---
 
@@ -291,6 +296,7 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | 2026-12-08 | Cursor independent review of AG DEF-CM05 fix draft: verdict **Gaps**. Intent OK (Active catalogue modal + datalist; `type="button"`; GR-004 framing). Blocking defect: `renderManualPickerRows` calls undefined `formatCurrency` → modal never gets `.open`. Browser: Manual click fails; Add Item `NK-1003` pass; datalist 29 Active options; `cm05-tests.js` 12/12 unchanged. **Fix-before-close R-05**; no Section C status change. |
 | 2026-12-08 | Cursor instructed AG **FIX-01** on handover (`BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md`): replace `formatCurrency` with `BOP.ui.formatCurrency` in `renderManualPickerRows`; mandatory browser re-QA + short `docs/qa/` completion note before R-05 close. |
 | 2026-12-08 | AG applied FIX-01; completion note `docs/qa/BOP-CM05-RECEIVE-ITEMS-FIX-COMPLETION.md` (browser pending on AG side). Cursor re-review **Compliant**: code OK; Cursor CDP browser re-QA passed mandatory steps; R-05 **Closed**. CM-05 PO Accepted unchanged (post-acceptance defect only). |
+| 2026-12-11 | Cursor consolidated final product plan for existing approved direction plus two prototype modifications (Hybrid GRN; Temporary and Non-Catalogue Items). Amendment pack prepared; approved CJ-SPEC bodies not rewritten; application code not modified; AG implementation of the modifications not authorised. CJ-49/50/51 recorded Open. |
 
 ---
 
@@ -305,6 +311,8 @@ High-level (detail: `docs/product/cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md`).
 | [antigravity/BOP-IAS-AG-HANDOVER.md](./antigravity/BOP-IAS-AG-HANDOVER.md) | IAS → AG handover |
 | [antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](./antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | IAS Scope A engineering plan |
 | [antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md](./antigravity/BOP-CM05-RECEIVE-ITEMS-DEFECT-HANDOVER.md) | CM-05 Receive Items UI defects → AG (DEF-CM05-01/02) |
+| [../product/cj/BOP-FINAL-PRODUCT-PLAN.md](../product/cj/BOP-FINAL-PRODUCT-PLAN.md) | Consolidated product plan including the two prototype modifications |
+| [../product/cj/BOP-IMPLEMENTATION-ROADMAP.md](../product/cj/BOP-IMPLEMENTATION-ROADMAP.md) | Current implementation sequence for those modifications |
 | `AGENTS.md` (repo root) | Cursor entry index |
 | `.cursor/rules/` | Project rules |
 | `.cursor/agents/` | Cursor subagents |

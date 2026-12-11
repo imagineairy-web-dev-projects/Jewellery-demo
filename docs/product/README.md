@@ -56,6 +56,9 @@ docs/product/
 | CM-01→CM-05 dependencies | [cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md](./cj/CJ-CROSS-MODULE-DEPENDENCY-CM01-CM05.md) |
 | IAS amendment pack / event contracts | [cj/amendments/README.md](./cj/amendments/README.md) |
 | IAS analysis pack | [../analysis/](../analysis/) |
+| Final consolidated product plan | [cj/BOP-FINAL-PRODUCT-PLAN.md](./cj/BOP-FINAL-PRODUCT-PLAN.md) |
+| Implementation roadmap (current) | [cj/BOP-IMPLEMENTATION-ROADMAP.md](./cj/BOP-IMPLEMENTATION-ROADMAP.md) |
+| Hybrid GRN and non-catalogue amendment proposal | [cj/amendments/BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS.md](./cj/amendments/BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS.md) |
 
 ---
 

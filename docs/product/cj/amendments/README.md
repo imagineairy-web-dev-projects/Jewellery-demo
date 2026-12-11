@@ -13,6 +13,8 @@
 | Event contracts | [BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md](./BOP-IAS-CROSS-MODULE-ACCOUNTING-EVENT-CONTRACTS.md) | S3/S5 |
 | Correction resolution | [BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md](./BOP-IAS-PRE-APPROVAL-CORRECTION-RESOLUTION.md) | Pre-approve |
 | **DEC-NEW-08a formalisation** (Option A CM-16 catalogue) | [BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md](./BOP-DEC-NEW-08a-BANK-CASH-MASTER-FORMALISATION.md) | 8 Dec 2026 — Spec Reviewer **Pass**; **PO Approved**; **AG Implementation Planned** |
+| **Hybrid GRN and Temporary / Non-Catalogue Items** (Scope A) | [BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS.md](./BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS.md) | 11 Dec 2026 — amendment proposal; **not** PO Approved; bodies not rewritten; AG not authorised |
+| Amendment review | [BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS-REVIEW.md](./BOP-AMD-HYBRID-GRN-AND-NONCATALOGUE-ITEMS-REVIEW.md) | Specification review record |
 | AG handover | [../../governance/antigravity/BOP-IAS-AG-HANDOVER.md](../../governance/antigravity/BOP-IAS-AG-HANDOVER.md) | Impl |
 | AG implementation plan | [../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md](../../governance/antigravity/BOP-IAS-IMPLEMENTATION-PLAN.md) | Impl |
 

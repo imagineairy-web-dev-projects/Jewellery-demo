@@ -84,6 +84,9 @@
 | CJ-15 | Landed cost components and allocation method? | Both | Configurable additional costs; explicit treatment | Finance policy | Assumed for prototype |
 | CJ-16 | Partial receipt and over-receipt rules? | Both | Partial receipt supported; over-receipt policy TBD | Confirm tolerance | Open |
 | CJ-17 | Correction procedure for completed GRNs? | Core | No silent edit; use adjustment/correction path | Standardise | Assumed for prototype |
+| CJ-49 | What GRN cost-tolerance value applies, and what happens while it is unset? | Both | Do not invent a percentage or amount. CM-16 owns the setting. While unset, a PO-linked cost difference is not treated as silently routine | Confirm value and unset behaviour | Open |
+| CJ-50 | Who is the Central Operations audience for informational GRN notifications? | CJ Config | Map to BR-03 Operations Manager oversight, with BR-01 View. CJ-C3 has no role named Central Operations | Confirm audience | Open |
+| CJ-51 | When is location tracking required for a Non-Saleable Item? | Both | Record location on receipt; track quantity when the item is held; never make it sellable | Confirm operating practice | Open |
 
 ---
 
@@ -181,6 +184,7 @@ Suggested order to unblock commercial clarity (prototype can continue on assumpt
 | 4 Dec 2026 | Initial register created from Blueprint §16 + PO-approved strategy amendments |
 | 4 Dec 2026 | Targeted revision: scope authority note; org-model items CJ-04a/04b; net sales/refund rule on CJ-36; wholesale item CJ-37a |
 | 8 Dec 2026 | Programme cross-ref: **DEC-NEW-08a** Answered Option A (CM-16) — no CJ-* row invented; DEC-NEW-08 remains Open |
+| 11 Dec 2026 | Added Open items **CJ-49**, **CJ-50**, **CJ-51** for prototype Hybrid GRN / non-catalogue planning. No existing Open item closed. CJ-16 and CJ-17 remain Open / Assumed as previously recorded |
 
 ---
 
