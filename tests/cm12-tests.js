@@ -148,13 +148,15 @@ runTest('3. GRN payable uses per-unit cost * (Accepted+Damaged+Hold), is idempot
   assert.strictEqual(supBefore.available, true);
 
   // Complete GRN: per-unit cost 100, Accepted 7, Damaged 2, Hold 1 => 100 * 10 = 1000 (NOT 1000 * 10)
-  const grnRes = BOP.transactions.completeGRN({
+  const grnRaw = BOP.transactions.completeGRN({
     supplierId: 'SUP-003',
     locationId: 'LOC-WH-01',
     items: [
       { sku: 'ER-1006', qty: 10, qtyAccepted: 7, qtyDamaged: 2, qtyHeld: 1, unitCost: 100 }
     ]
   }, 'BR-05');
+  assert.strictEqual(grnRaw.ok, true, grnRaw.error);
+  const grnRes = BOP.transactions.approveGRN(grnRaw.data.id, 'BR-03');
   assert.strictEqual(grnRes.ok, true, grnRes.error);
 
   const spRec = (BOP.getState().supplierPayables || []).find(sp => sp.grnNumber === grnRes.data.grnNumber);

@@ -259,8 +259,10 @@
             <span class="chips-label">Quick Search:</span>
             <div class="chips-list">
               <button class="chip-btn active" data-filter="ALL">All</button>
+              <button class="chip-btn" data-filter="Pending Approval">Pending Approval</button>
               <button class="chip-btn" data-filter="Completed">Completed</button>
               <button class="chip-btn" data-filter="Draft">Drafts</button>
+              <button class="chip-btn" data-filter="Rejected">Rejected</button>
               <button class="chip-btn" data-filter="Cancelled">Cancelled</button>
               <button class="chip-btn" data-filter="PO_LINKED">PO-Linked</button>
               <button class="chip-btn" data-filter="DIRECT">Direct</button>
@@ -508,16 +510,16 @@
               <hr class="summary-divider">
 
               <!-- Quick actions -->
-              <div style="display: flex; gap: 8px; margin-top: 16px;">
-                <button class="btn btn-outline" id="btn-print-grn" style="flex: 1; justify-content: center; height: 36px; font-size: 13px;">
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;">
+                <button class="btn btn-outline" id="btn-print-grn" style="flex: 1 1 calc(50% - 4px); justify-content: center; height: 36px; font-size: 13px;">
                   <i data-lucide="printer"></i>
                   <span>Print Receipt</span>
                 </button>
-                <button class="btn class-edit btn-primary" id="btn-edit-grn" style="flex: 1; justify-content: center; height: 36px; font-size: 13px;">
+                <button class="btn class-edit btn-primary" id="btn-edit-grn" style="flex: 1 1 calc(50% - 4px); justify-content: center; height: 36px; font-size: 13px;">
                   <i data-lucide="pencil"></i>
                   <span>Edit Details</span>
                 </button>
-                <button class="btn btn-outline" id="btn-cancel-grn" style="display:none; justify-content: center; height: 36px; font-size: 13px; color:#DC2626; border-color:#FCA5A5;">
+                <button class="btn btn-outline" id="btn-cancel-grn" style="display:none; flex: 1 1 100%; justify-content: center; height: 36px; font-size: 13px; color:#DC2626; border-color:#FCA5A5;">
                   <i data-lucide="x-circle"></i>
                   <span>Cancel Draft</span>
                 </button>

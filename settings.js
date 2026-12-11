@@ -143,6 +143,10 @@
             <label>Count difference tolerance (%)</label>
             <input type="number" id="cfg-count-tol" class="form-control" min="0" step="0.5" value="${esc(cfg.countVarianceTolerancePct ?? 2)}" ${editable ? '' : 'disabled'}>
           </div>
+          <div class="form-group">
+            <label>GRN cost tolerance (%) — CJ-49 Open</label>
+            <input type="number" id="cfg-grn-cost-tol" class="form-control" min="0" step="0.5" placeholder="Unset (blank = CJ-49 Open)" value="${cfg.grnCostTolerancePct !== null && cfg.grnCostTolerancePct !== undefined ? esc(cfg.grnCostTolerancePct) : ''}" ${editable ? '' : 'disabled'}>
+          </div>
         </div>
         <div style="margin-bottom:14px;">
           <label style="display:block;font-size:12px;font-weight:500;color:#475569;margin-bottom:6px;">Allowed Payment Modes (CFG-026 Assumed Set — Old-Gold Forbidden)</label>
@@ -168,6 +172,7 @@
           lowStockDefaultThreshold: Number(document.getElementById('cfg-low-stock').value),
           countFrequencyDays: Number(document.getElementById('cfg-count-freq').value),
           countVarianceTolerancePct: Number(document.getElementById('cfg-count-tol').value),
+          grnCostTolerancePct: document.getElementById('cfg-grn-cost-tol').value.trim() === '' ? null : Number(document.getElementById('cfg-grn-cost-tol').value),
           paymentModes: selectedModes
         }, { actorRoleId: actor.roleCode, actorName: `${actor.name} (${actor.roleCode})` });
         if (!res.ok) return BOP.ui.showToast(res.error, 'error');

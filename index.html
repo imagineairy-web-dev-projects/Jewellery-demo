@@ -389,11 +389,34 @@
                 </table>
               </div>
 
-              <!-- Add Manual Item Link -->
-              <button type="button" class="btn-link" id="add-manual-item-btn" style="scroll-margin-bottom:96px;">
-                <i data-lucide="plus-circle"></i>
-                <span>Add Manual Item</span>
-              </button>
+              <!-- Add Manual Item & Non-Catalogue Receiving Choices (DEC-PROTO-02) -->
+              <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px;">
+                <button type="button" class="btn-link" id="add-manual-item-btn" style="scroll-margin-bottom:96px;margin-top:0;">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Add Manual Item</span>
+                </button>
+                <button type="button" class="btn-link" id="add-temp-item-btn" style="margin-top:0;color:#0F766E;">
+                  <i data-lucide="sparkles"></i>
+                  <span>+ Temporary Saleable Item</span>
+                </button>
+                <button type="button" class="btn-link" id="add-nonsaleable-item-btn" style="margin-top:0;color:#7C3AED;">
+                  <i data-lucide="package-minus"></i>
+                  <span>+ Non-Saleable Item</span>
+                </button>
+              </div>
+              <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+                <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#334155;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="unresolved-inspection-check">
+                    <span><strong>Unresolved inspection / quality issue</strong> (routes to Pending Approval; unresolved qty enters Hold)</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#334155;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="quantity-mismatch-check">
+                    <span><strong>Quantity mismatch</strong> (flags discrepancy vs PO; routes to Pending Approval)</span>
+                  </label>
+                </div>
+                <span id="hybrid-grn-banner" style="font-size:12px;font-weight:600;color:#0F766E;"></span>
+              </div>
             </section>
 
             <!-- Advanced Options Collapsible Accordion -->
@@ -577,6 +600,86 @@
             </thead>
             <tbody id="manual-picker-tbody"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Temporary Saleable Item Modal (DEC-PROTO-02) -->
+  <div class="modal-overlay" id="temp-item-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h2>Receive Temporary Saleable Item</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-temp-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:20px;display:grid;gap:12px;">
+        <p style="font-size:12.5px;color:#64748B;margin:0;">
+          Creates a unique Temporary SKU excluded from the permanent catalogue. Direct receipt without a PO enters Pending Approval.
+        </p>
+        <div>
+          <label for="temp-item-name" style="font-size:12px;">Item Name *</label>
+          <input type="text" id="temp-item-name" class="form-control" placeholder="e.g. Festive Bridal Choker (One-time)">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div>
+            <label for="temp-item-qty" style="font-size:12px;">Qty *</label>
+            <input type="number" id="temp-item-qty" class="form-control" value="1" min="1" step="1">
+          </div>
+          <div>
+            <label for="temp-item-cost" style="font-size:12px;">Unit Cost (₹) *</label>
+            <input type="number" id="temp-item-cost" class="form-control" value="500" min="0" step="0.01">
+          </div>
+          <div>
+            <label for="temp-item-price" style="font-size:12px;">Selling Price (₹) *</label>
+            <input type="number" id="temp-item-price" class="form-control" value="950" min="0" step="0.01">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-temp-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-temp-item">Add to GRN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Saleable Item Modal (DEC-PROTO-02) -->
+  <div class="modal-overlay" id="nonsaleable-item-modal">
+    <div class="modal-card checkout-modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h2>Receive Non-Saleable Item</h2>
+        <button type="button" class="btn-modal-close" id="btn-close-ns-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding:20px;display:grid;gap:12px;">
+        <p style="font-size:12.5px;color:#64748B;margin:0;">
+          Non-Saleable Items (packaging, display, supplies) are never posted to Available stock, cannot be sold, and record operating expense on completion.
+        </p>
+        <div>
+          <label for="ns-item-name" style="font-size:12px;">Item Name *</label>
+          <input type="text" id="ns-item-name" class="form-control" placeholder="e.g. Velvet Jewellery Boxes (Pack of 50)">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+          <div>
+            <label for="ns-item-category" style="font-size:12px;">Category *</label>
+            <select id="ns-item-category" class="form-control">
+              <option value="Packaging">Packaging</option>
+              <option value="Display Materials">Display Materials</option>
+              <option value="Store Supplies">Store Supplies</option>
+              <option value="Internal Use">Internal Use</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="ns-item-qty" style="font-size:12px;">Qty *</label>
+            <input type="number" id="ns-item-qty" class="form-control" value="1" min="1" step="1">
+          </div>
+          <div>
+            <label for="ns-item-cost" style="font-size:12px;">Unit Cost (₹) *</label>
+            <input type="number" id="ns-item-cost" class="form-control" value="300" min="0" step="0.01">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-ns-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-ns-item">Add to GRN</button>
         </div>
       </div>
     </div>

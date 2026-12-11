@@ -78,6 +78,7 @@
     const q = searchQuery.toLowerCase();
 
     const filtered = state.products.filter(p => {
+      if (!BOP.transactions.isPermanentProduct(p)) return false;
       if (p.status !== 'Active') return false;
       if (currentCatalogFilter !== 'ALL' && p.category !== currentCatalogFilter) return false;
       if (q) {
@@ -368,6 +369,39 @@
       searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value;
         renderCatalog();
+      });
+    }
+
+    const tempInput = document.getElementById('temp-route-input');
+    const tempBtn = document.getElementById('btn-temp-route-add');
+    if (tempBtn && tempInput) {
+      const handleTempLookup = () => {
+        const q = tempInput.value.trim();
+        if (!q) {
+          showToast('Enter a Temporary SKU, barcode, or temporary item name.', 'error');
+          return;
+        }
+        const matches = BOP.transactions.lookupTemporarySaleableItem(q);
+        if (matches.length === 0) {
+          showToast('No Active Temporary Saleable Item matched "' + q + '" (Closed & Non-Saleable items are excluded).', 'error');
+          return;
+        }
+        const prod = matches[0];
+        const avail = getStoreAvailable(prod.sku);
+        if (avail <= 0) {
+          showToast(`Temporary SKU ${prod.sku} has 0 Available stock at this store.`, 'error');
+          return;
+        }
+        addToCart(prod);
+        tempInput.value = '';
+        showToast(`Added Temporary SKU ${prod.sku} (${prod.name}) via controlled route.`);
+      };
+      tempBtn.addEventListener('click', handleTempLookup);
+      tempInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleTempLookup();
+        }
       });
     }
 

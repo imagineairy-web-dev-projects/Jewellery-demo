@@ -409,6 +409,7 @@
     document.getElementById('calc-cgst').textContent = BOP.ui.formatCurrency(halfTax);
     document.getElementById('calc-sgst').textContent = BOP.ui.formatCurrency(halfTax);
     document.getElementById('calc-other').textContent = BOP.ui.formatCurrency(calc.additionalCosts);
+    updateHybridGrnBanner();
   }
 
   function setupAccordionListeners() {
@@ -554,6 +555,7 @@
       const state = BOP.getState();
       const q = (filterText || '').trim().toLowerCase();
       const activeProducts = (state.products || []).filter(p => {
+        if (!BOP.transactions.isPermanentProduct(p)) return false;
         if (p.status !== 'Active') return false;
         if (!q) return true;
         return p.sku.toLowerCase().includes(q)
@@ -611,6 +613,121 @@
     if (manualSearchInput) {
       manualSearchInput.addEventListener('input', (e) => renderManualPickerRows(e.target.value));
     }
+
+    // DEC-PROTO-02: Temporary Saleable Item modal
+    const tempBtn = document.getElementById('add-temp-item-btn');
+    const tempModal = document.getElementById('temp-item-modal');
+    const tempClose = document.getElementById('btn-close-temp-modal');
+    const tempCancel = document.getElementById('btn-cancel-temp-modal');
+    const tempConfirm = document.getElementById('btn-confirm-temp-item');
+    if (tempBtn && tempModal) {
+      tempBtn.addEventListener('click', () => {
+        document.getElementById('temp-item-name').value = '';
+        document.getElementById('temp-item-qty').value = '1';
+        document.getElementById('temp-item-cost').value = '500';
+        document.getElementById('temp-item-price').value = '950';
+        tempModal.classList.add('open');
+      });
+    }
+    if (tempClose) tempClose.addEventListener('click', () => tempModal.classList.remove('open'));
+    if (tempCancel) tempCancel.addEventListener('click', () => tempModal.classList.remove('open'));
+    if (tempConfirm) {
+      tempConfirm.addEventListener('click', () => {
+        const state = BOP.getState();
+        const activeUser = (state.users || []).find(u => state.session && u.id === state.session.activeUserId);
+        const actorRoleId = activeUser ? activeUser.roleId : 'BR-05';
+        const name = document.getElementById('temp-item-name').value.trim();
+        const qty = Math.max(1, parseInt(document.getElementById('temp-item-qty').value || '1', 10));
+        const cost = Number(document.getElementById('temp-item-cost').value || 0);
+        const price = Number(document.getElementById('temp-item-price').value || 0);
+        const res = BOP.transactions.createTemporarySaleableItem({
+          name,
+          purchaseCost: cost,
+          sellingPrice: price,
+          locationId: document.getElementById('warehouse-select').value,
+          actorRoleId
+        });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        addProductToGrn(res.data, qty);
+        tempModal.classList.remove('open');
+        showToast(`Created Temporary SKU ${res.data.sku} and added to GRN.`);
+      });
+    }
+
+    // DEC-PROTO-02: Non-Saleable Item modal
+    const nsBtn = document.getElementById('add-nonsaleable-item-btn');
+    const nsModal = document.getElementById('nonsaleable-item-modal');
+    const nsClose = document.getElementById('btn-close-ns-modal');
+    const nsCancel = document.getElementById('btn-cancel-ns-modal');
+    const nsConfirm = document.getElementById('btn-confirm-ns-item');
+    if (nsBtn && nsModal) {
+      nsBtn.addEventListener('click', () => {
+        document.getElementById('ns-item-name').value = '';
+        document.getElementById('ns-item-qty').value = '1';
+        document.getElementById('ns-item-cost').value = '300';
+        nsModal.classList.add('open');
+      });
+    }
+    if (nsClose) nsClose.addEventListener('click', () => nsModal.classList.remove('open'));
+    if (nsCancel) nsCancel.addEventListener('click', () => nsModal.classList.remove('open'));
+    if (nsConfirm) {
+      nsConfirm.addEventListener('click', () => {
+        const state = BOP.getState();
+        const activeUser = (state.users || []).find(u => state.session && u.id === state.session.activeUserId);
+        const actorRoleId = activeUser ? activeUser.roleId : 'BR-05';
+        const name = document.getElementById('ns-item-name').value.trim();
+        const category = document.getElementById('ns-item-category').value;
+        const qty = Math.max(1, parseInt(document.getElementById('ns-item-qty').value || '1', 10));
+        const cost = Number(document.getElementById('ns-item-cost').value || 0);
+        const res = BOP.transactions.createNonSaleableItem({
+          name,
+          nonSaleableCategory: category,
+          purchaseCost: cost,
+          locationId: document.getElementById('warehouse-select').value,
+          actorRoleId
+        });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        addProductToGrn(res.data, qty);
+        nsModal.classList.remove('open');
+        showToast(`Created Non-Saleable Item ${res.data.sku} (${category}) and added to GRN.`);
+      });
+    }
+
+    const unresCheck = document.getElementById('unresolved-inspection-check');
+    if (unresCheck) {
+      unresCheck.addEventListener('change', () => updateHybridGrnBanner());
+    }
+    const qtyMismatchCheck = document.getElementById('quantity-mismatch-check');
+    if (qtyMismatchCheck) {
+      qtyMismatchCheck.addEventListener('change', () => updateHybridGrnBanner());
+    }
+  }
+
+  function updateHybridGrnBanner() {
+    const banner = document.getElementById('hybrid-grn-banner');
+    if (!banner) return;
+    const state = BOP.getState();
+    const payload = buildPayload();
+    if (!payload.items || payload.items.length === 0) {
+      banner.textContent = 'Add items to classify Routine vs Exception';
+      banner.style.color = '#64748B';
+      return;
+    }
+    const po = payload.poId ? (state.purchaseOrders || []).find(p => p.id === payload.poId) : null;
+    const exceptions = BOP.transactions.evaluateGrnExceptions(state, payload, { po });
+    if (exceptions.length === 0) {
+      banner.textContent = 'Routine PO Receipt — Completes directly';
+      banner.style.color = '#0F766E';
+    } else {
+      banner.textContent = 'Exception (' + exceptions.map(e => e.label).join(', ') + ') — Routes to Pending Approval';
+      banner.style.color = '#B45309';
+    }
   }
 
   function buildPayload() {
@@ -628,6 +745,8 @@
       locationId: document.getElementById('warehouse-select').value,
       employee: document.getElementById('employee-select').value,
       notes: notesEl ? notesEl.value.trim() : '',
+      unresolvedInspection: Boolean(document.getElementById('unresolved-inspection-check') && document.getElementById('unresolved-inspection-check').checked),
+      quantityMismatch: Boolean(document.getElementById('quantity-mismatch-check') && document.getElementById('quantity-mismatch-check').checked),
       additionalCosts: Number(document.getElementById('other-charges').value || 0),
       taxRate: Number(document.getElementById('tax-type').value || 0),
       items: grnLines.map(l => {
@@ -674,14 +793,26 @@
     }
 
     const handleComplete = (openBarcodeAfter) => {
+      const state = BOP.getState();
+      const activeUser = (state.users || []).find(u => state.session && u.id === state.session.activeUserId);
+      const actorRoleId = activeUser ? activeUser.roleId : 'BR-05';
       const payload = buildPayload();
-      const res = BOP.transactions.completeGRN(payload);
+      const res = BOP.transactions.completeGRN(payload, actorRoleId);
       if (!res.ok) {
         showToast(res.error, 'error');
         return;
       }
       editingDraftId = null;
       const badge = document.querySelector('.title-with-badge .status-badge');
+      if (res.data.status === 'Pending Approval') {
+        if (badge) {
+          badge.textContent = 'Pending Approval';
+          badge.className = 'status-badge pending';
+        }
+        const reasons = (res.data.exceptionReasons || []).map(r => r.label).join(', ');
+        showToast(`GRN ${res.data.grnNumber} routed to Pending Approval (${reasons}). Manager approval required before stock becomes Available.`);
+        return;
+      }
       if (badge) {
         badge.textContent = 'Completed';
         badge.className = 'status-badge completed';

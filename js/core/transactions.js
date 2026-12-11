@@ -139,6 +139,140 @@
   }
 
   /**
+   * Shared helper: Enforce BR-04 store scope for GRN completion/approval (HGRN-02).
+   */
+  function assertGrnStoreScope(state, actorRoleId, locationId, assignedLocationId) {
+    if (actorRoleId !== 'BR-04') return ok(true);
+    let scopeLoc = assignedLocationId || null;
+    if (!scopeLoc && state.session && state.session.activeUserId) {
+      const activeUser = (state.users || []).find(function (u) { return u.id === state.session.activeUserId; });
+      if (activeUser && activeUser.roleId === 'BR-04' && activeUser.locationId) {
+        scopeLoc = activeUser.locationId;
+      }
+    }
+    if (!scopeLoc) {
+      const firstBr04 = (state.users || []).find(function (u) { return u.roleId === 'BR-04' && u.locationId; });
+      if (firstBr04) scopeLoc = firstBr04.locationId;
+    }
+    if (scopeLoc && locationId && locationId !== scopeLoc) {
+      return fail('Store Manager (BR-04) cannot complete or approve GRN at ' + locationId + ' outside assigned store scope (' + scopeLoc + ').');
+    }
+    return ok(true);
+  }
+
+  /**
+   * Shared helper: Evaluate Hybrid GRN exception triggers (DEC-PROTO-01 / Amendment A).
+   * Returns array of { code, label, detail }. Empty array = Routine receipt.
+   */
+  function evaluateGrnExceptions(state, payload, precheckData) {
+    const exceptions = [];
+    const isPoLinked = Boolean(payload.poId || payload.poNumber);
+
+    if (!isPoLinked) {
+      exceptions.push({
+        code: 'DIRECT_GRN',
+        label: 'Direct GRN without PO',
+        detail: 'Direct receipt without a Purchase Order requires manager approval before stock becomes Available.'
+      });
+    } else if (precheckData && precheckData.po) {
+      const po = precheckData.po;
+      const items = payload.items || [];
+      const tolRaw = state.config && state.config.grnCostTolerancePct !== undefined ? state.config.grnCostTolerancePct : null;
+      const tolPct = (tolRaw === null || tolRaw === undefined || tolRaw === '') ? null : Number(tolRaw);
+
+      for (let i = 0; i < items.length; i++) {
+        const line = items[i];
+        const poLine = (po.items || []).find(function (pl) { return pl.sku === line.sku; });
+        if (!poLine || line.productMismatch === true) {
+          exceptions.push({
+            code: 'PRODUCT_MISMATCH',
+            label: 'Product Mismatch',
+            detail: 'SKU ' + line.sku + ' does not match expected PO ' + po.poNumber + ' line.'
+          });
+          continue;
+        }
+        const prevRec = getPoLineCompletedQty(state, po, line.sku);
+        const outstanding = Math.max(0, Number(poLine.orderedQty || 0) - prevRec);
+        const recQty = Number(line.qty || 0);
+        if (recQty > outstanding) {
+          exceptions.push({
+            code: 'OVER_RECEIPT',
+            label: 'Over-Receipt vs PO',
+            detail: line.sku + ': received ' + recQty + ' exceeds PO outstanding ' + outstanding + '.'
+          });
+        }
+        const receiptCost = Number(line.unitCost !== undefined ? line.unitCost : line.rate || 0);
+        const poCost = Number(poLine.unitCost || 0);
+        if (receiptCost > poCost) {
+          if (tolPct === null || isNaN(tolPct)) {
+            exceptions.push({
+              code: 'COST_ABOVE_TOLERANCE',
+              label: 'Cost Above PO (Tolerance Unset — CJ-49)',
+              detail: line.sku + ': receipt cost ' + receiptCost + ' exceeds PO cost ' + poCost + ' while tolerance is unset.'
+            });
+          } else if (receiptCost > poCost * (1 + tolPct / 100)) {
+            exceptions.push({
+              code: 'COST_ABOVE_TOLERANCE',
+              label: 'Cost Above Configured Tolerance (' + tolPct + '%)',
+              detail: line.sku + ': receipt cost ' + receiptCost + ' exceeds PO cost ' + poCost + ' + ' + tolPct + '%.'
+            });
+          }
+        }
+      }
+    }
+
+    const hasQtyMismatch = Boolean(
+      payload.quantityMismatch === true ||
+      (payload.items || []).some(function (it) { return it.quantityMismatch === true; })
+    );
+    if (hasQtyMismatch) {
+      exceptions.push({
+        code: 'QTY_MISMATCH',
+        label: 'Quantity Mismatch',
+        detail: 'Quantity discrepancy flagged by receiver.'
+      });
+    }
+
+    const hasUnresolvedInspection = Boolean(
+      payload.unresolvedInspection === true ||
+      payload.qualityIssue === true ||
+      (payload.items || []).some(function (it) { return it.unresolvedInspection === true || it.qualityIssue === true; })
+    );
+    if (hasUnresolvedInspection) {
+      exceptions.push({
+        code: 'UNRESOLVED_INSPECTION',
+        label: 'Unresolved Inspection / Quality Issue',
+        detail: 'Receiver flagged an unresolved inspection or quality issue.'
+      });
+    }
+
+    return exceptions;
+  }
+
+  /**
+   * Shared helper: Emit informational Central Operations GRN notice (HGRN-13).
+   * Informational only — reading does NOT approve or complete any GRN.
+   */
+  function emitCentralOpsGrnNotice(draft, grn, eventKind, summary) {
+    if (!Array.isArray(draft.centralOpsNotices)) draft.centralOpsNotices = [];
+    draft.centralOpsNotices.unshift({
+      id: nextDraftRef(draft, 'COPS-2026', 'COPS-2026', 4),
+      grnId: grn.id,
+      grnNumber: grn.grnNumber,
+      eventKind: eventKind,
+      status: grn.status,
+      locationId: grn.locationId,
+      locationName: grn.locationName,
+      supplierName: grn.supplierName,
+      summary: summary,
+      informationalOnly: true,
+      audienceRoles: ['BR-03', 'BR-01'],
+      createdAt: new Date().toISOString(),
+      readBy: {}
+    });
+  }
+
+  /**
    * Shared helper: Validate GRN rules for PO-linked vs Direct GRN.
    */
   function validateGrnPreconditions(state, payload, existingGrn) {
@@ -179,7 +313,12 @@
         const line = items[i];
         const poLine = (po.items || []).find(function (pl) { return pl.sku === line.sku; });
         if (!poLine) {
-          return fail('SKU ' + line.sku + ' is not on PO ' + po.poNumber + '.');
+          // Under Hybrid GRN (HGRN-06), an existing product SKU not on PO is a PRODUCT_MISMATCH exception if product exists
+          const prodExists = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+          if (!prodExists) {
+            return fail('SKU ' + line.sku + ' is not on PO ' + po.poNumber + ' and does not exist in products.');
+          }
+          continue;
         }
         const prevRec = getPoLineCompletedQty(state, po, line.sku);
         const outstanding = Math.max(0, Number(poLine.orderedQty || 0) - prevRec);
@@ -275,7 +414,7 @@
       return fail('At least one product line is required to save a draft GRN.');
     }
     const existingRead = input.id ? (state.grns || []).find(function (g) { return g.id === input.id; }) : null;
-    if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled')) {
+    if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled' || existingRead.status === 'Pending Approval' || existingRead.status === 'Rejected')) {
       return fail(existingRead.status + ' GRNs cannot be edited as draft.');
     }
 
@@ -290,7 +429,7 @@
     let savedGrn = null;
     BOP.updateState(function (draft) {
       const existing = input.id ? draft.grns.find(function (g) { return g.id === input.id; }) : null;
-      if (existing && (existing.status === 'Completed' || existing.status === 'Cancelled')) {
+      if (existing && (existing.status === 'Completed' || existing.status === 'Cancelled' || existing.status === 'Pending Approval' || existing.status === 'Rejected')) {
         throw new Error(existing.status + ' GRNs cannot be edited as draft.');
       }
 
@@ -308,6 +447,8 @@
         existing.employee = input.employee || existing.employee;
         existing.notes = input.notes !== undefined ? input.notes : (existing.notes || '');
         existing.overReceiptWarning = precheck.data.overReceiptWarning;
+        existing.unresolvedInspection = Boolean(input.unresolvedInspection || input.qualityIssue);
+        existing.quantityMismatch = Boolean(input.quantityMismatch);
         existing.items = calc.items;
         existing.subtotal = calc.subtotal;
         existing.additionalCosts = calc.additionalCosts;
@@ -333,6 +474,8 @@
           employee: input.employee || 'Demo User',
           notes: input.notes || '',
           overReceiptWarning: precheck.data.overReceiptWarning,
+          unresolvedInspection: Boolean(input.unresolvedInspection || input.qualityIssue),
+          quantityMismatch: Boolean(input.quantityMismatch),
           status: 'Draft',
           items: calc.items,
           subtotal: calc.subtotal,
@@ -361,10 +504,231 @@
   }
 
   /**
-   * Complete a GRN (either by ID of an existing Draft GRN, or from a new GRN payload).
-   * Guarantees inventory is updated exactly once.
+   * Shared helper: Apply stock, PO fulfilment, CM-12 payable/expense, and Central Ops notice
+   * for a GRN that has reached Completed status (routine completion or approved exception).
    */
-  function completeGRN(inputOrId, actorRoleId) {
+  function applyCompletedGrnEffects(draft, grn, actorRoleId) {
+    let totalUnits = 0;
+    let nonSaleableTotal = 0;
+    let nonSaleableCategories = [];
+
+    for (let i = 0; i < grn.items.length; i++) {
+      const line = grn.items[i];
+      const prod = draft.products.find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      const productId = prod ? prod.id : line.productId;
+      const sku = prod ? prod.sku : line.sku;
+      const isNonSaleable = Boolean(prod && prod.itemType === 'non_saleable');
+
+      if (isNonSaleable) {
+        // NS-01 / NS-02: Non-Saleable Items NEVER post to Available and are never sellable
+        line.qtyAccepted = 0;
+        line.qtyDamaged = 0;
+        line.qtyHeld = 0;
+        line.nonSaleableQty = Number(line.qty || 0);
+        const lineExpense = BOP.calculations.round2(
+          Number(line.qty || 0) * Number(line.unitCost !== undefined ? line.unitCost : line.rate || 0)
+        );
+        nonSaleableTotal = BOP.calculations.round2(nonSaleableTotal + lineExpense);
+        const nsCat = (prod.nonSaleableCategory || prod.category || 'Other');
+        if (nonSaleableCategories.indexOf(nsCat) === -1) nonSaleableCategories.push(nsCat);
+
+        addMovement(draft, {
+          date: grn.date,
+          type: 'GRN_RECEIPT_NON_SALEABLE',
+          reference: grn.grnNumber,
+          sku: sku,
+          locationId: grn.locationId,
+          qtyChange: Number(line.qty || 0),
+          bucket: 'non_saleable',
+          note: 'Non-saleable receipt (' + nsCat + ') from ' + grn.supplierName + ' (not sellable)'
+        });
+        totalUnits += Number(line.qty || 0);
+        continue;
+      }
+
+      const invRec = findOrCreateInventoryRecord(draft, sku, productId, grn.locationId);
+      const hasSplit = line.qtyAccepted !== undefined || line.qtyDamaged !== undefined || line.qtyHeld !== undefined;
+      let qtyAccepted = hasSplit ? Number(line.qtyAccepted || 0) : Number(line.qty || 0);
+      const qtyDamaged = hasSplit ? Number(line.qtyDamaged || 0) : 0;
+      let qtyHeld = hasSplit ? Number(line.qtyHeld || 0) : 0;
+
+      // DEF-HYBRID-02 (HGRN-09): Unresolved inspection/quality issue posts unresolved remainder to Hold (not Available)
+      const lineUnresolved = Boolean(grn.unresolvedInspection || grn.qualityIssue || line.unresolvedInspection || line.qualityIssue);
+      if (lineUnresolved && (!hasSplit || qtyHeld === 0)) {
+        qtyHeld = Math.max(0, Number(line.qty || 0) - qtyDamaged);
+        qtyAccepted = 0;
+      }
+
+      line.qtyAccepted = qtyAccepted;
+      line.qtyDamaged = qtyDamaged;
+      line.qtyHeld = qtyHeld;
+
+      if (qtyAccepted > 0) {
+        invRec.available += qtyAccepted;
+        invRec.costLots.push({
+          lotId: 'LOT-' + grn.grnNumber + '-' + (i + 1),
+          grnNumber: grn.grnNumber,
+          date: grn.date,
+          unitCost: line.landedUnitCost !== undefined ? line.landedUnitCost : line.unitCost,
+          qtyRemaining: qtyAccepted
+        });
+        addMovement(draft, {
+          date: grn.date,
+          type: 'GRN_RECEIPT',
+          reference: grn.grnNumber,
+          sku: sku,
+          locationId: grn.locationId,
+          qtyChange: qtyAccepted,
+          bucket: 'available',
+          note: 'Received from ' + grn.supplierName
+        });
+      }
+      if (qtyDamaged > 0) {
+        invRec.damaged += qtyDamaged;
+        addMovement(draft, {
+          date: grn.date,
+          type: 'GRN_RECEIPT_DAMAGED',
+          reference: grn.grnNumber,
+          sku: sku,
+          locationId: grn.locationId,
+          qtyChange: qtyDamaged,
+          bucket: 'damaged',
+          note: 'Damaged intake from ' + grn.supplierName
+        });
+      }
+      if (qtyHeld > 0) {
+        invRec.hold += qtyHeld;
+        addMovement(draft, {
+          date: grn.date,
+          type: 'GRN_RECEIPT_HOLD',
+          reference: grn.grnNumber,
+          sku: sku,
+          locationId: grn.locationId,
+          qtyChange: qtyHeld,
+          bucket: 'hold',
+          note: 'Inspection hold from ' + grn.supplierName
+        });
+      }
+
+      if (prod && prod.itemType === 'temporary_saleable') {
+        syncTemporaryItemStockStatus(draft, sku);
+      }
+
+      totalUnits += Number(line.qty || 0);
+    }
+
+    // Update linked PO fulfillment if applicable — derived from completed GRNs
+    if (grn.poId || grn.poNumber) {
+      const po = draft.purchaseOrders.find(function (p) {
+        return p.id === grn.poId || p.poNumber === grn.poNumber;
+      });
+      if (po) {
+        const completedForPo = draft.grns.filter(function (g) {
+          return g.status === 'Completed' && (g.poId === po.id || g.poNumber === po.poNumber);
+        });
+        let allFulfilled = true;
+        let anyReceived = false;
+        for (let j = 0; j < po.items.length; j++) {
+          const poLine = po.items[j];
+          let sumRec = 0;
+          for (let k = 0; k < completedForPo.length; k++) {
+            const gMatch = (completedForPo[k].items || []).find(function (gi) { return gi.sku === poLine.sku; });
+            if (gMatch) sumRec += Number(gMatch.qty || 0);
+          }
+          poLine.receivedQty = sumRec;
+          if (poLine.receivedQty > 0) anyReceived = true;
+          if (poLine.receivedQty < poLine.orderedQty) allFulfilled = false;
+        }
+        po.status = allFulfilled ? 'Complete' : (anyReceived ? 'Partial' : po.status);
+      }
+    }
+
+    // NS-03: CM-12 Expense treatment for completed Non-Saleable Items (operating expense, not COGS/inventory)
+    if (nonSaleableTotal > 0) {
+      draft.expenses = draft.expenses || [];
+      const alreadyExpensed = draft.expenses.some(function (e) {
+        return e.sourceModule === 'CM-05' && e.grnId === grn.id;
+      });
+      if (!alreadyExpensed) {
+        const rawCat = nonSaleableCategories[0] || 'Other';
+        const mappedCat = CM12_EXPENSE_CATEGORIES.indexOf(rawCat) !== -1
+          ? rawCat
+          : (/pack/i.test(rawCat) ? 'Packaging' : 'Other');
+        const expNo = nextDraftRef(draft, 'EXP-2026', 'EXP-2026', 4);
+        draft.expenses.unshift({
+          id: expNo,
+          expenseNumber: expNo,
+          date: grn.date,
+          locationId: grn.locationId,
+          locationName: grn.locationName,
+          category: mappedCat,
+          description: 'Non-saleable GRN ' + grn.grnNumber + ' (' + nonSaleableCategories.join(', ') + ')',
+          amount: nonSaleableTotal,
+          status: 'Unpaid',
+          paidAt: null,
+          paymentMode: null,
+          sourceModule: 'CM-05',
+          grnId: grn.id,
+          grnNumber: grn.grnNumber,
+          recordedBy: grn.employee || actorRoleId || 'System (CM-05 -> CM-12)',
+          createdAt: new Date().toISOString()
+        });
+      }
+    }
+
+    addActivity(draft, {
+      type: 'GRN',
+      reference: grn.grnNumber,
+      date: grn.date,
+      locationId: grn.locationId,
+      locationName: grn.locationName,
+      status: 'Completed',
+      summary: 'Completed GRN from ' + grn.supplierName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(grn.totalAmount) + ')'
+    });
+
+    // CM-12 (OF-012 / OF-012a): Recognise Supplier Payable Obligation once per Completed GRN when CM-12 integrated
+    if (draft.config && draft.config.cm12Integrated && draft.config.grnContributesPayable !== false && grn.supplierId) {
+      draft.supplierPayables = draft.supplierPayables || [];
+      const alreadyRecognised = draft.supplierPayables.some(function (sp) {
+        return sp.grnId === grn.id || sp.grnNumber === grn.grnNumber;
+      });
+      if (!alreadyRecognised) {
+        const payableAmount = computeGrnPayableAmount(grn);
+        if (payableAmount > 0) {
+          const spNo = nextDraftRef(draft, 'SPAY-2026', 'SPAY-2026', 4);
+          draft.supplierPayables.unshift({
+            id: spNo,
+            payableNumber: spNo,
+            date: grn.date,
+            supplierId: grn.supplierId,
+            supplierName: grn.supplierName,
+            grnId: grn.id,
+            grnNumber: grn.grnNumber,
+            amount: payableAmount,
+            status: 'Posted',
+            sourceModule: 'CM-05',
+            perUnitBasisConfirmed: true,
+            recordedBy: grn.employee || 'System (CM-05 -> CM-12)',
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+    }
+
+    emitCentralOpsGrnNotice(
+      draft,
+      grn,
+      'GRN_COMPLETED',
+      'GRN ' + grn.grnNumber + ' completed at ' + grn.locationName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(grn.totalAmount) + ')'
+    );
+  }
+
+  /**
+   * Complete a GRN (either by ID of an existing Draft GRN, or from a new GRN payload).
+   * Routine PO-linked receipts within limits complete directly; exceptions enter Pending Approval.
+   */
+  function completeGRN(inputOrId, actorRoleId, options) {
+    const opts = options || {};
     const state = BOP.getState();
     let targetGrn = null;
     let payloadForCheck = null;
@@ -383,16 +747,16 @@
         return g.id === inputOrId || g.grnNumber === inputOrId;
       });
       if (!targetGrn) return fail('GRN not found: ' + inputOrId);
-      if (targetGrn.status === 'Completed' || targetGrn.status === 'Cancelled') {
-        return fail('GRN ' + targetGrn.grnNumber + ' is already ' + targetGrn.status + '.');
+      if (targetGrn.status === 'Completed' || targetGrn.status === 'Cancelled' || targetGrn.status === 'Pending Approval' || targetGrn.status === 'Rejected') {
+        return fail('GRN ' + targetGrn.grnNumber + ' cannot be completed from status "' + targetGrn.status + '".');
       }
       existingRead = targetGrn;
       payloadForCheck = targetGrn;
     } else if (inputOrId && typeof inputOrId === 'object') {
       if (inputOrId.id) {
         existingRead = (state.grns || []).find(function (g) { return g.id === inputOrId.id; });
-        if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled')) {
-          return fail('GRN ' + existingRead.grnNumber + ' is already ' + existingRead.status + '.');
+        if (existingRead && (existingRead.status === 'Completed' || existingRead.status === 'Cancelled' || existingRead.status === 'Pending Approval' || existingRead.status === 'Rejected')) {
+          return fail('GRN ' + existingRead.grnNumber + ' cannot be completed from status "' + existingRead.status + '".');
         }
       }
       payloadForCheck = inputOrId;
@@ -400,13 +764,20 @@
       return fail('Invalid GRN input.');
     }
 
+    const targetLocId = payloadForCheck.locationId || (existingRead && existingRead.locationId) || 'LOC-WH-01';
+    const scopeCheck = assertGrnStoreScope(state, effectiveRole, targetLocId, opts.assignedLocationId);
+    if (!scopeCheck.ok) return scopeCheck;
+
     const lineCheck = validateGrnLinesForComplete(state, payloadForCheck.items);
     if (!lineCheck.ok) return lineCheck;
 
     const precheck = validateGrnPreconditions(state, payloadForCheck, existingRead);
     if (!precheck.ok) return precheck;
 
-    let completedGrn = null;
+    const exceptions = evaluateGrnExceptions(state, payloadForCheck, precheck.data);
+    const isException = exceptions.length > 0;
+
+    let resultGrn = null;
     BOP.updateState(function (draft) {
       let grn = null;
       if (typeof inputOrId === 'string') {
@@ -439,14 +810,19 @@
           employee: payload.employee || 'Demo User',
           notes: payload.notes || '',
           overReceiptWarning: precheck.data.overReceiptWarning,
-          status: 'Completed',
+          unresolvedInspection: Boolean(payload.unresolvedInspection || payload.qualityIssue),
+          quantityMismatch: Boolean(payload.quantityMismatch),
+          exceptionReasons: exceptions,
+          status: isException ? 'Pending Approval' : 'Completed',
           items: calc.items,
           subtotal: calc.subtotal,
           additionalCosts: calc.additionalCosts,
           taxRate: calc.taxRate,
           taxAmount: calc.taxAmount,
           totalAmount: calc.totalAmount,
-          completedAt: new Date().toISOString(),
+          submittedForApprovalAt: isException ? new Date().toISOString() : null,
+          submittedByRole: isException ? (effectiveRole || 'BR-05') : null,
+          completedAt: isException ? null : new Date().toISOString(),
           cancelledAt: null
         };
         draft.grns.unshift(grn);
@@ -461,88 +837,337 @@
         grn.locationName = getLocationName(draft, locationId);
         grn.notes = payload.notes !== undefined ? payload.notes : (grn.notes || '');
         grn.overReceiptWarning = precheck.data.overReceiptWarning;
+        grn.unresolvedInspection = Boolean(payload.unresolvedInspection || payload.qualityIssue);
+        grn.quantityMismatch = Boolean(payload.quantityMismatch);
+        grn.exceptionReasons = exceptions;
         grn.items = calc.items;
         grn.subtotal = calc.subtotal;
         grn.additionalCosts = calc.additionalCosts;
         grn.taxRate = calc.taxRate;
         grn.taxAmount = calc.taxAmount;
         grn.totalAmount = calc.totalAmount;
-        grn.status = 'Completed';
-        grn.completedAt = new Date().toISOString();
+        if (isException) {
+          grn.status = 'Pending Approval';
+          grn.submittedForApprovalAt = new Date().toISOString();
+          grn.submittedByRole = effectiveRole || 'BR-05';
+          grn.completedAt = null;
+        } else {
+          grn.status = 'Completed';
+          grn.completedAt = new Date().toISOString();
+        }
       }
 
-      let totalUnits = 0;
-      for (let i = 0; i < grn.items.length; i++) {
-        const line = grn.items[i];
-        const prod = draft.products.find(function (p) { return p.sku === line.sku || p.id === line.productId; });
-        const productId = prod ? prod.id : line.productId;
-        const sku = prod ? prod.sku : line.sku;
-        const invRec = findOrCreateInventoryRecord(draft, sku, productId, grn.locationId);
-
-        const hasSplit = line.qtyAccepted !== undefined || line.qtyDamaged !== undefined || line.qtyHeld !== undefined;
-        const qtyAccepted = hasSplit ? Number(line.qtyAccepted || 0) : Number(line.qty || 0);
-        const qtyDamaged = hasSplit ? Number(line.qtyDamaged || 0) : 0;
-        const qtyHeld = hasSplit ? Number(line.qtyHeld || 0) : 0;
-
-        line.qtyAccepted = qtyAccepted;
-        line.qtyDamaged = qtyDamaged;
-        line.qtyHeld = qtyHeld;
-
-        if (qtyAccepted > 0) {
-          invRec.available += qtyAccepted;
-          invRec.costLots.push({
-            lotId: 'LOT-' + grn.grnNumber + '-' + (i + 1),
-            grnNumber: grn.grnNumber,
-            date: grn.date,
-            unitCost: line.landedUnitCost,
-            qtyRemaining: qtyAccepted
-          });
-          addMovement(draft, {
-            date: grn.date,
-            type: 'GRN_RECEIPT',
-            reference: grn.grnNumber,
-            sku: sku,
-            locationId: grn.locationId,
-            qtyChange: qtyAccepted,
-            bucket: 'available',
-            note: 'Received from ' + grn.supplierName
-          });
-        }
-        if (qtyDamaged > 0) {
-          invRec.damaged += qtyDamaged;
-          addMovement(draft, {
-            date: grn.date,
-            type: 'GRN_RECEIPT_DAMAGED',
-            reference: grn.grnNumber,
-            sku: sku,
-            locationId: grn.locationId,
-            qtyChange: qtyDamaged,
-            bucket: 'damaged',
-            note: 'Damaged intake from ' + grn.supplierName
-          });
-        }
-        if (qtyHeld > 0) {
-          invRec.hold += qtyHeld;
-          addMovement(draft, {
-            date: grn.date,
-            type: 'GRN_RECEIPT_HOLD',
-            reference: grn.grnNumber,
-            sku: sku,
-            locationId: grn.locationId,
-            qtyChange: qtyHeld,
-            bucket: 'hold',
-            note: 'Inspection hold from ' + grn.supplierName
-          });
-        }
-
-        totalUnits += Number(line.qty || 0);
-      }
-
-      // Update linked PO fulfillment if applicable — derived from completed GRNs
-      if (grn.poId || grn.poNumber) {
-        const po = draft.purchaseOrders.find(function (p) {
-          return p.id === grn.poId || p.poNumber === grn.poNumber;
+      if (isException) {
+        addActivity(draft, {
+          type: 'GRN',
+          reference: grn.grnNumber,
+          date: grn.date,
+          locationId: grn.locationId,
+          locationName: grn.locationName,
+          status: 'Pending Approval',
+          summary: 'GRN ' + grn.grnNumber + ' routed to Pending Approval (' + exceptions.map(function (e) { return e.label; }).join('; ') + ')'
         });
+        emitCentralOpsGrnNotice(
+          draft,
+          grn,
+          'GRN_PENDING_APPROVAL',
+          'GRN ' + grn.grnNumber + ' awaiting manager approval (' + exceptions.map(function (e) { return e.label; }).join(', ') + ')'
+        );
+      } else {
+        applyCompletedGrnEffects(draft, grn, effectiveRole);
+      }
+
+      resultGrn = grn;
+    });
+
+    if (resultGrn && resultGrn.status === 'Completed' && resultGrn.supplierId) {
+      const grnVal = computeGrnPayableAmount(resultGrn);
+      emitIasEvent({
+        sourceModule: 'CM-05',
+        sourceDocumentId: resultGrn.id,
+        eventType: 'GRN-COMPLETE',
+        accountingDate: resultGrn.date,
+        storeOrHo: resultGrn.locationId,
+        payload: {
+          supplierId: resultGrn.supplierId,
+          totalValue: grnVal
+        }
+      }, { actorRoleId: actorRoleId });
+    }
+
+    return ok(resultGrn);
+  }
+
+  /**
+   * CM-05 (DEC-PROTO-01 / HGRN-11, HGRN-16): Approve a Pending Approval exception GRN.
+   * BR-05 cannot self-approve exceptions. BR-04 approves within assigned store scope; BR-03 / BR-01 approve any.
+   */
+  function approveGRN(idOrNumber, actorRoleId, notes, options) {
+    const opts = options || {};
+    const state = BOP.getState();
+    const role = actorRoleId || opts.actorRoleId;
+    if (role && ['BR-04', 'BR-03', 'BR-01'].indexOf(role) === -1) {
+      return fail('Role ' + role + ' is not authorised to approve exception GRNs (BR-04 within scope / BR-03 / BR-01 only).');
+    }
+
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Pending Approval') {
+      return fail('Only Pending Approval GRNs can be approved (current status: ' + target.status + ').');
+    }
+
+    const scopeCheck = assertGrnStoreScope(state, role, target.locationId, opts.assignedLocationId);
+    if (!scopeCheck.ok) return scopeCheck;
+
+    let approvedGrn = null;
+    BOP.updateState(function (draft) {
+      const grn = draft.grns.find(function (g) { return g.id === target.id; });
+      if (!grn || grn.status !== 'Pending Approval') throw new Error('GRN is not in Pending Approval status.');
+      grn.status = 'Completed';
+      grn.approvedBy = opts.actorName || role || 'Manager';
+      grn.approvedByRole = role || 'BR-03';
+      grn.approvedAt = new Date().toISOString();
+      grn.approvalNotes = notes ? String(notes).trim() : '';
+      grn.completedAt = new Date().toISOString();
+
+      applyCompletedGrnEffects(draft, grn, role);
+      emitCentralOpsGrnNotice(
+        draft,
+        grn,
+        'GRN_APPROVED',
+        'Exception GRN ' + grn.grnNumber + ' approved by ' + grn.approvedBy + ' and completed.'
+      );
+      approvedGrn = grn;
+    });
+
+    if (approvedGrn && approvedGrn.supplierId) {
+      const grnVal = computeGrnPayableAmount(approvedGrn);
+      emitIasEvent({
+        sourceModule: 'CM-05',
+        sourceDocumentId: approvedGrn.id,
+        eventType: 'GRN-COMPLETE',
+        accountingDate: approvedGrn.date,
+        storeOrHo: approvedGrn.locationId,
+        payload: {
+          supplierId: approvedGrn.supplierId,
+          totalValue: grnVal
+        }
+      }, { actorRoleId: role });
+    }
+
+    return ok(approvedGrn);
+  }
+
+  /**
+   * CM-05 (DEC-PROTO-01 / HGRN-12): Reject a Pending Approval exception GRN.
+   * No Available stock is posted; status becomes Rejected and history is retained.
+   */
+  function rejectGRN(idOrNumber, reason, actorRoleId, options) {
+    const opts = options || {};
+    const state = BOP.getState();
+    const role = actorRoleId || opts.actorRoleId;
+    if (role && ['BR-04', 'BR-03', 'BR-01'].indexOf(role) === -1) {
+      return fail('Role ' + role + ' is not authorised to reject exception GRNs.');
+    }
+    if (!reason || !String(reason).trim()) {
+      return fail('Rejection reason is required.');
+    }
+
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Pending Approval') {
+      return fail('Only Pending Approval GRNs can be rejected (current status: ' + target.status + ').');
+    }
+
+    const scopeCheck = assertGrnStoreScope(state, role, target.locationId, opts.assignedLocationId);
+    if (!scopeCheck.ok) return scopeCheck;
+
+    let rejectedGrn = null;
+    BOP.updateState(function (draft) {
+      const grn = draft.grns.find(function (g) { return g.id === target.id; });
+      if (!grn || grn.status !== 'Pending Approval') throw new Error('GRN is not in Pending Approval status.');
+      const trimmedReason = String(reason).trim();
+      const nowIso = new Date().toISOString();
+      grn.status = 'Rejected';
+      grn.rejectedBy = opts.actorName || role || 'Manager';
+      grn.rejectedByRole = role || 'BR-03';
+      grn.rejectedAt = nowIso;
+      grn.rejectionReason = trimmedReason;
+      if (!Array.isArray(grn.rejectionHistory)) grn.rejectionHistory = [];
+      grn.rejectionHistory.push({
+        rejectedBy: grn.rejectedBy,
+        rejectedByRole: grn.rejectedByRole,
+        rejectedAt: nowIso,
+        reason: trimmedReason
+      });
+
+      addActivity(draft, {
+        type: 'GRN',
+        reference: grn.grnNumber,
+        date: todayISO(),
+        locationId: grn.locationId,
+        locationName: grn.locationName,
+        status: 'Rejected',
+        summary: 'Rejected exception GRN ' + grn.grnNumber + ' (' + trimmedReason + ')'
+      });
+      emitCentralOpsGrnNotice(
+        draft,
+        grn,
+        'GRN_REJECTED',
+        'Exception GRN ' + grn.grnNumber + ' rejected by ' + grn.rejectedBy + ': ' + trimmedReason
+      );
+      rejectedGrn = grn;
+    });
+
+    return ok(rejectedGrn);
+  }
+
+  /**
+   * CM-05 (DEC-PROTO-01 / HGRN-12): Return a Rejected GRN to Draft for correction.
+   * Preserves rejectionHistory on the GRN.
+   */
+  function returnRejectedGRNToDraft(idOrNumber, actorRoleId, options) {
+    const opts = options || {};
+    const state = BOP.getState();
+    const role = actorRoleId || opts.actorRoleId;
+    if (role && ['BR-05', 'BR-04', 'BR-03', 'BR-01'].indexOf(role) === -1) {
+      return fail('Role ' + role + ' is not authorised to return a Rejected GRN to Draft.');
+    }
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Rejected') {
+      return fail('Only Rejected GRNs can be returned to Draft (current status: ' + target.status + ').');
+    }
+    const scopeCheck = assertGrnStoreScope(state, role, target.locationId, opts.assignedLocationId);
+    if (!scopeCheck.ok) return scopeCheck;
+
+    let draftGrn = null;
+    BOP.updateState(function (draft) {
+      const grn = draft.grns.find(function (g) { return g.id === target.id; });
+      grn.status = 'Draft';
+      grn.returnedToDraftAt = new Date().toISOString();
+      grn.returnedToDraftBy = opts.actorName || role || 'Receiver';
+      addActivity(draft, {
+        type: 'GRN',
+        reference: grn.grnNumber,
+        date: todayISO(),
+        locationId: grn.locationId,
+        locationName: grn.locationName,
+        status: 'Draft',
+        summary: 'Returned Rejected GRN ' + grn.grnNumber + ' to Draft for correction'
+      });
+      draftGrn = grn;
+    });
+
+    return ok(draftGrn);
+  }
+
+  /**
+   * CM-05 (DEC-PROTO-01 / HGRN-15): Governed correction of a Completed GRN.
+   * Never silently edits the original GRN; reverses stock/PO fulfilment with full audit trail
+   * and optionally creates a linked replacement Draft GRN.
+   */
+  function correctCompletedGRN(idOrNumber, correctionInput, actorRoleId) {
+    const state = BOP.getState();
+    const inp = correctionInput || {};
+    const role = actorRoleId || inp.actorRoleId;
+    if (role && ['BR-01', 'BR-03'].indexOf(role) === -1) {
+      return fail('Only Organisation Owner (BR-01) or Operations Manager (BR-03) may perform governed Completed GRN correction.');
+    }
+    const reason = inp.reason ? String(inp.reason).trim() : '';
+    if (!reason) {
+      return fail('Correction reason is required for governed Completed GRN correction.');
+    }
+
+    const target = (state.grns || []).find(function (g) {
+      return g.id === idOrNumber || g.grnNumber === idOrNumber;
+    });
+    if (!target) return fail('GRN not found: ' + idOrNumber);
+    if (target.status !== 'Completed') {
+      return fail('Only Completed GRNs can be corrected via governed correction (current status: ' + target.status + ').');
+    }
+    if (target.correctedByRef) {
+      return fail('GRN ' + target.grnNumber + ' has already been corrected (' + target.correctedByRef + ').');
+    }
+
+    // Verify available stock is sufficient to reverse accepted quantities
+    for (let i = 0; i < (target.items || []).length; i++) {
+      const line = target.items[i];
+      const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      if (prod && prod.itemType === 'non_saleable') continue;
+      const qtyAcc = Number(line.qtyAccepted || 0);
+      if (qtyAcc > 0) {
+        const inv = (state.inventory || []).find(function (r) { return r.sku === line.sku && r.locationId === target.locationId; });
+        if (!inv || Number(inv.available || 0) < qtyAcc) {
+          return fail('Cannot reverse GRN ' + target.grnNumber + ': insufficient Available stock for ' + line.sku + ' at ' + target.locationId + '.');
+        }
+      }
+    }
+
+    let result = null;
+    BOP.updateState(function (draft) {
+      const orig = draft.grns.find(function (g) { return g.id === target.id; });
+      const corrRef = nextDraftRef(draft, 'GRNC-2026', 'GRNC-2026', 4);
+      orig.status = 'Reversed';
+      orig.correctedByRef = corrRef;
+      orig.correctedAt = new Date().toISOString();
+      orig.correctedBy = inp.actorName || role || 'Operations Manager';
+      orig.correctionReason = reason;
+
+      for (let i = 0; i < (orig.items || []).length; i++) {
+        const line = orig.items[i];
+        const prod = draft.products.find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+        if (prod && prod.itemType === 'non_saleable') {
+          addMovement(draft, {
+            date: todayISO(),
+            type: 'GRN_CORRECTION_REVERSAL',
+            reference: corrRef,
+            sku: line.sku,
+            locationId: orig.locationId,
+            qtyChange: -Number(line.qty || 0),
+            bucket: 'non_saleable',
+            note: 'Governed correction of ' + orig.grnNumber + ': ' + reason
+          });
+          continue;
+        }
+        const inv = findOrCreateInventoryRecord(draft, line.sku, line.productId, orig.locationId);
+        const qtyAcc = Number(line.qtyAccepted || 0);
+        const qtyDmg = Number(line.qtyDamaged || 0);
+        const qtyHld = Number(line.qtyHeld || 0);
+        if (qtyAcc > 0) {
+          inv.available = Math.max(0, inv.available - qtyAcc);
+          consumeFifoLots(inv, qtyAcc, line.landedUnitCost || line.unitCost);
+          addMovement(draft, {
+            date: todayISO(),
+            type: 'GRN_CORRECTION_REVERSAL',
+            reference: corrRef,
+            sku: line.sku,
+            locationId: orig.locationId,
+            qtyChange: -qtyAcc,
+            bucket: 'available',
+            note: 'Governed correction of ' + orig.grnNumber + ': ' + reason
+          });
+        }
+        if (qtyDmg > 0) {
+          inv.damaged = Math.max(0, inv.damaged - qtyDmg);
+        }
+        if (qtyHld > 0) {
+          inv.hold = Math.max(0, inv.hold - qtyHld);
+        }
+        if (prod && prod.itemType === 'temporary_saleable') {
+          syncTemporaryItemStockStatus(draft, line.sku);
+        }
+      }
+
+      // Recalculate PO fulfilment excluding Reversed GRNs
+      if (orig.poId || orig.poNumber) {
+        const po = draft.purchaseOrders.find(function (p) { return p.id === orig.poId || p.poNumber === orig.poNumber; });
         if (po) {
           const completedForPo = draft.grns.filter(function (g) {
             return g.status === 'Completed' && (g.poId === po.id || g.poNumber === po.poNumber);
@@ -560,68 +1185,52 @@
             if (poLine.receivedQty > 0) anyReceived = true;
             if (poLine.receivedQty < poLine.orderedQty) allFulfilled = false;
           }
-          po.status = allFulfilled ? 'Complete' : (anyReceived ? 'Partial' : po.status);
+          po.status = allFulfilled ? 'Complete' : (anyReceived ? 'Partial' : 'Open');
         }
       }
+
+      // Void linked CM-05 non-saleable expense if any
+      (draft.expenses || []).forEach(function (e) {
+        if (e.sourceModule === 'CM-05' && e.grnId === orig.id) {
+          e.status = 'Voided';
+          e.voidReason = 'GRN ' + orig.grnNumber + ' corrected (' + corrRef + ')';
+        }
+      });
 
       addActivity(draft, {
         type: 'GRN',
-        reference: grn.grnNumber,
-        date: grn.date,
-        locationId: grn.locationId,
-        locationName: grn.locationName,
-        status: 'Completed',
-        summary: 'Completed GRN from ' + grn.supplierName + ' (' + totalUnits + ' units, ' + BOP.calculations.formatCurrency(grn.totalAmount) + ')'
+        reference: orig.grnNumber,
+        date: todayISO(),
+        locationId: orig.locationId,
+        locationName: orig.locationName,
+        status: 'Reversed',
+        summary: 'Governed correction ' + corrRef + ' on ' + orig.grnNumber + ' (' + reason + ')'
       });
 
-      // CM-12 (OF-012 / OF-012a): Recognise Supplier Payable Obligation once per Completed GRN when CM-12 integrated
-      if (draft.config && draft.config.cm12Integrated && draft.config.grnContributesPayable !== false && grn.supplierId) {
-        draft.supplierPayables = draft.supplierPayables || [];
-        const alreadyRecognised = draft.supplierPayables.some(function (sp) {
-          return sp.grnId === grn.id || sp.grnNumber === grn.grnNumber;
-        });
-        if (!alreadyRecognised) {
-          const payableAmount = computeGrnPayableAmount(grn);
-          if (payableAmount > 0) {
-            const spNo = nextDraftRef(draft, 'SPAY-2026', 'SPAY-2026', 4);
-            draft.supplierPayables.unshift({
-              id: spNo,
-              payableNumber: spNo,
-              date: grn.date,
-              supplierId: grn.supplierId,
-              supplierName: grn.supplierName,
-              grnId: grn.id,
-              grnNumber: grn.grnNumber,
-              amount: payableAmount,
-              status: 'Posted',
-              sourceModule: 'CM-05',
-              perUnitBasisConfirmed: true,
-              recordedBy: grn.employee || 'System (CM-05 -> CM-12)',
-              createdAt: new Date().toISOString()
-            });
-          }
-        }
-      }
-
-      completedGrn = grn;
+      result = { originalGrn: orig, correctionRef: corrRef };
     });
 
-    if (completedGrn && completedGrn.supplierId) {
-      const grnVal = computeGrnPayableAmount(completedGrn);
-      emitIasEvent({
-        sourceModule: 'CM-05',
-        sourceDocumentId: completedGrn.id,
-        eventType: 'GRN-COMPLETE',
-        accountingDate: completedGrn.date,
-        storeOrHo: completedGrn.locationId,
-        payload: {
-          supplierId: completedGrn.supplierId,
-          totalValue: grnVal
-        }
-      }, { actorRoleId: actorRoleId });
-    }
+    return ok(result);
+  }
 
-    return ok(completedGrn);
+  /**
+   * CM-15 (HGRN-13): Mark a Central Operations informational notice as read.
+   * Never completes or approves a GRN.
+   */
+  function markCentralOpsNoticeRead(noticeId, options) {
+    const opts = options || {};
+    const state = BOP.getState();
+    const userId = opts.actorUserId || (state.session && state.session.activeUserId) || 'USR-001';
+    const target = (state.centralOpsNotices || []).find(function (n) { return n.id === noticeId; });
+    if (!target) return fail('Central Ops notice not found: ' + noticeId);
+    BOP.updateState(function (draft) {
+      const n = (draft.centralOpsNotices || []).find(function (x) { return x.id === noticeId; });
+      if (n) {
+        n.readBy = n.readBy || {};
+        n.readBy[userId] = true;
+      }
+    });
+    return ok({ noticeId: noticeId, read: true });
   }
 
   /**
@@ -1733,8 +2342,14 @@
       const qty = Number(line.qty || 0);
       if (qty <= 0) return fail('Item quantity must be greater than 0.');
       const prod = (state.products || []).find(function (p) { return p.sku === line.sku || p.id === line.productId; });
+      if (prod && prod.itemType === 'non_saleable') {
+        return fail('Non-Saleable Item ' + prod.sku + ' cannot be selected or sold at the Sales Counter (NS-02).');
+      }
+      if (prod && prod.itemType === 'temporary_saleable' && prod.status === 'Closed') {
+        return fail('Closed Temporary Saleable Item ' + prod.sku + ' cannot be sold (TMP-06).');
+      }
       if (prod && prod.status !== 'Active') {
-        return fail('Inactive product ' + prod.sku + ' cannot be sold in a new transaction (PR-004 / SRV-003).');
+        return fail('Inactive or Out-of-Stock product ' + prod.sku + ' cannot be sold in a new transaction (PR-004 / SRV-003).');
       }
       const stockSum = BOP.calculations.getStockSummary(state, { sku: line.sku, locationId: input.locationId });
       const heldLine = heldSale && (heldSale.items || []).find(function (hl) { return hl.sku === line.sku; });
@@ -1945,6 +2560,11 @@
         };
 
         draft.sales.unshift(createdSale);
+
+        // TMP-05: Sync Temporary Saleable Item stock status (Active -> Out of Stock when Available reaches 0)
+        for (let k = 0; k < preparedItems.length; k++) {
+          syncTemporaryItemStockStatus(draft, preparedItems[k].sku);
+        }
 
         addActivity(draft, {
           type: 'Sale',
@@ -2975,6 +3595,17 @@
         return p.sku === it.sku || (it.productId && p.id === it.productId);
       });
       if (!prod) return fail('Product not found in CM-02 master: ' + it.sku);
+      if (prod.itemType === 'non_saleable') {
+        return fail('Non-Saleable Item ' + prod.sku + ' cannot have sales barcode tags generated.');
+      }
+      if (prod.itemType === 'temporary_saleable') {
+        const hasCompletedGrn = (state.grns || []).some(function (g) {
+          return g.status === 'Completed' && (g.items || []).some(function (gi) { return gi.sku === prod.sku; });
+        });
+        if (!hasCompletedGrn) {
+          return fail('Temporary Saleable Item ' + prod.sku + ' can only be labelled after its receipt is Completed.');
+        }
+      }
 
       const mode = it.identityMode === 'UNIT' ? 'UNIT' : 'SKU';
       if (mode === 'UNIT') {
@@ -3462,6 +4093,255 @@
     });
 
     return ok(updated);
+  }
+
+  /**
+   * CM-02 (DEC-PROTO-02): Classification helpers — permanent vs temporary_saleable vs non_saleable.
+   */
+  const NON_SALEABLE_CATEGORIES = ['Packaging', 'Display Materials', 'Store Supplies', 'Internal Use', 'Other'];
+
+  function isPermanentProduct(prod) {
+    return Boolean(prod) && (!prod.itemType || prod.itemType === 'permanent');
+  }
+
+  function isTemporarySaleableItem(prod) {
+    return Boolean(prod) && prod.itemType === 'temporary_saleable';
+  }
+
+  function isNonSaleableItem(prod) {
+    return Boolean(prod) && prod.itemType === 'non_saleable';
+  }
+
+  function getPermanentProducts(stateOverride) {
+    const st = stateOverride || BOP.getState();
+    return (st.products || []).filter(isPermanentProduct);
+  }
+
+  function getTemporaryProducts(stateOverride) {
+    const st = stateOverride || BOP.getState();
+    return (st.products || []).filter(isTemporarySaleableItem);
+  }
+
+  function getNonSaleableItems(stateOverride) {
+    const st = stateOverride || BOP.getState();
+    return (st.products || []).filter(isNonSaleableItem);
+  }
+
+  function syncTemporaryItemStockStatus(draft, sku) {
+    const prod = (draft.products || []).find(function (p) { return p.sku === sku; });
+    if (!prod || prod.itemType !== 'temporary_saleable' || prod.status === 'Closed') return;
+    const totalAvail = (draft.inventory || [])
+      .filter(function (inv) { return inv.sku === sku; })
+      .reduce(function (acc, inv) { return acc + Number(inv.available || 0); }, 0);
+    prod.status = totalAvail > 0 ? 'Active' : 'Out of Stock';
+  }
+
+  /**
+   * CM-02 (DEC-PROTO-02): Create a Temporary Saleable Item (unique Temporary SKU, excluded from permanent catalogue).
+   */
+  function createTemporarySaleableItem(input) {
+    const inp = input || {};
+    if (inp.actorRoleId && ['BR-05', 'BR-04', 'BR-03', 'BR-01'].indexOf(inp.actorRoleId) === -1) {
+      return fail('Role ' + inp.actorRoleId + ' is not authorised to create a Temporary Saleable Item.');
+    }
+    const name = inp.name ? String(inp.name).trim() : '';
+    if (!name) return fail('Item Name is required for a Temporary Saleable Item.');
+
+    const purchaseCost = inp.purchaseCost !== undefined && inp.purchaseCost !== '' ? Number(inp.purchaseCost) : 0;
+    const sellingPrice = inp.sellingPrice !== undefined && inp.sellingPrice !== '' ? Number(inp.sellingPrice) : 0;
+    if (isNaN(purchaseCost) || purchaseCost < 0) return fail('Purchase cost must be 0 or greater.');
+    if (isNaN(sellingPrice) || sellingPrice < 0) return fail('Selling price must be 0 or greater.');
+
+    const state = BOP.getState();
+    const requestedSku = inp.sku ? String(inp.sku).trim() : '';
+    if (requestedSku) {
+      const dup = (state.products || []).find(function (p) { return p.sku.toLowerCase() === requestedSku.toLowerCase(); });
+      if (dup) return fail('Duplicate SKU: "' + requestedSku + '" is already assigned.');
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const id = nextDraftRef(draft, 'PRD', 'PRD', 3);
+      const sku = requestedSku || nextDraftRef(draft, 'TMP', 'TMP', 4);
+      const barcode = inp.barcode && String(inp.barcode).trim()
+        ? String(inp.barcode).trim()
+        : (draft.config.barcodePrefix || 'CJ890') + 'T' + String(draft.counters.TMP || 1).padStart(4, '0');
+      created = {
+        id: id,
+        sku: sku,
+        barcode: barcode,
+        name: name,
+        itemType: 'temporary_saleable',
+        saleable: true,
+        categoryId: 'CAT-TMP',
+        category: 'Temporary',
+        purchaseCost: BOP.calculations.round2(purchaseCost),
+        landedCost: BOP.calculations.round2(purchaseCost),
+        sellingPrice: BOP.calculations.round2(sellingPrice),
+        status: 'Active',
+        individualTracking: false,
+        createdAt: new Date().toISOString(),
+        createdBy: inp.actorName || inp.actorRoleId || 'Receiving Staff'
+      };
+      draft.products.unshift(created);
+      addActivity(draft, {
+        type: 'Product',
+        reference: created.sku,
+        date: todayISO(),
+        locationId: inp.locationId || 'HEAD_OFFICE',
+        locationName: inp.locationId ? getLocationName(draft, inp.locationId) : 'Head Office',
+        status: 'Active',
+        summary: 'Created Temporary Saleable Item "' + created.name + '" (' + created.sku + ')'
+      });
+    });
+    return ok(created);
+  }
+
+  /**
+   * CM-02 (DEC-PROTO-02): Create a Non-Saleable Item (excluded from Sales Counter and permanent catalogue).
+   */
+  function createNonSaleableItem(input) {
+    const inp = input || {};
+    if (inp.actorRoleId && ['BR-05', 'BR-04', 'BR-03', 'BR-01'].indexOf(inp.actorRoleId) === -1) {
+      return fail('Role ' + inp.actorRoleId + ' is not authorised to create a Non-Saleable Item.');
+    }
+    const name = inp.name ? String(inp.name).trim() : '';
+    if (!name) return fail('Item Name is required for a Non-Saleable Item.');
+    const nsCategory = inp.nonSaleableCategory ? String(inp.nonSaleableCategory).trim() : (inp.category ? String(inp.category).trim() : 'Packaging');
+    const purchaseCost = inp.purchaseCost !== undefined && inp.purchaseCost !== '' ? Number(inp.purchaseCost) : 0;
+    if (isNaN(purchaseCost) || purchaseCost < 0) return fail('Purchase cost must be 0 or greater.');
+
+    const state = BOP.getState();
+    const requestedSku = inp.sku ? String(inp.sku).trim() : '';
+    if (requestedSku) {
+      const dup = (state.products || []).find(function (p) { return p.sku.toLowerCase() === requestedSku.toLowerCase(); });
+      if (dup) return fail('Duplicate SKU: "' + requestedSku + '" is already assigned.');
+    }
+
+    let created = null;
+    BOP.updateState(function (draft) {
+      const id = nextDraftRef(draft, 'PRD', 'PRD', 3);
+      const sku = requestedSku || nextDraftRef(draft, 'NS', 'NS', 4);
+      created = {
+        id: id,
+        sku: sku,
+        barcode: '',
+        name: name,
+        itemType: 'non_saleable',
+        saleable: false,
+        categoryId: 'CAT-NS',
+        category: nsCategory,
+        nonSaleableCategory: nsCategory,
+        purchaseCost: BOP.calculations.round2(purchaseCost),
+        landedCost: BOP.calculations.round2(purchaseCost),
+        sellingPrice: 0,
+        status: 'Active',
+        individualTracking: false,
+        createdAt: new Date().toISOString(),
+        createdBy: inp.actorName || inp.actorRoleId || 'Receiving Staff'
+      };
+      draft.products.unshift(created);
+      addActivity(draft, {
+        type: 'Product',
+        reference: created.sku,
+        date: todayISO(),
+        locationId: inp.locationId || 'HEAD_OFFICE',
+        locationName: inp.locationId ? getLocationName(draft, inp.locationId) : 'Head Office',
+        status: 'Active',
+        summary: 'Created Non-Saleable Item "' + created.name + '" (' + created.sku + ', ' + nsCategory + ')'
+      });
+    });
+    return ok(created);
+  }
+
+  /**
+   * CM-02 (DEC-PROTO-02): Close a Temporary Saleable Item (cannot be sold once Closed; history preserved).
+   */
+  function closeTemporarySaleableItem(idOrSku, options) {
+    const opts = options || {};
+    if (opts.actorRoleId && ['BR-05', 'BR-04', 'BR-03', 'BR-01'].indexOf(opts.actorRoleId) === -1) {
+      return fail('Role ' + opts.actorRoleId + ' is not authorised to close a Temporary Saleable Item.');
+    }
+    const state = BOP.getState();
+    const target = (state.products || []).find(function (p) { return p.id === idOrSku || p.sku === idOrSku; });
+    if (!target) return fail('Temporary item not found: ' + idOrSku);
+    if (target.itemType !== 'temporary_saleable') {
+      return fail('Only Temporary Saleable Items can be closed via this action.');
+    }
+    if (target.status === 'Closed') {
+      return fail('Temporary item ' + target.sku + ' is already Closed.');
+    }
+    let updated = null;
+    BOP.updateState(function (draft) {
+      const p = draft.products.find(function (x) { return x.id === target.id; });
+      p.status = 'Closed';
+      p.closedAt = new Date().toISOString();
+      p.closedBy = opts.actorName || opts.actorRoleId || 'Staff';
+      addActivity(draft, {
+        type: 'Product',
+        reference: p.sku,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: 'Closed',
+        summary: 'Closed Temporary Saleable Item "' + p.name + '" (' + p.sku + '); history retained'
+      });
+      updated = p;
+    });
+    return ok(updated);
+  }
+
+  /**
+   * CM-02 (DEC-PROTO-02 / TMP-04): Promote a Temporary Saleable Item to the permanent catalogue.
+   * Preserves historical id, sku, barcode, and all GRN/inventory/sales references.
+   */
+  function promoteTemporaryToPermanent(idOrSku, patch, options) {
+    const opts = options || {};
+    const pData = patch || {};
+    const role = opts.actorRoleId || pData.actorRoleId;
+    if (role && ['BR-04', 'BR-03', 'BR-01'].indexOf(role) === -1) {
+      return fail('Role ' + role + ' is not authorised to promote a Temporary Saleable Item to permanent catalogue (BR-04/BR-03/BR-01 only).');
+    }
+    const state = BOP.getState();
+    const target = (state.products || []).find(function (p) { return p.id === idOrSku || p.sku === idOrSku; });
+    if (!target) return fail('Temporary item not found: ' + idOrSku);
+    if (target.itemType !== 'temporary_saleable') {
+      return fail('Item ' + target.sku + ' is not a Temporary Saleable Item.');
+    }
+
+    const cat = (state.categories || []).find(function (c) {
+      return (pData.categoryId && c.id === pData.categoryId) ||
+        (pData.category && c.name.toLowerCase() === String(pData.category).trim().toLowerCase());
+    });
+    if (!cat) return fail('Valid permanent Category is required for promotion.');
+    if (cat.status !== 'Active') return fail('Category "' + cat.name + '" is Inactive.');
+
+    let promoted = null;
+    BOP.updateState(function (draft) {
+      const item = draft.products.find(function (x) { return x.id === target.id; });
+      item.itemType = 'permanent';
+      item.promotedFromTemporary = true;
+      item.promotedAt = new Date().toISOString();
+      item.promotedBy = opts.actorName || role || 'Catalogue Maintainer';
+      item.categoryId = cat.id;
+      item.category = cat.name;
+      if (pData.name && String(pData.name).trim()) item.name = String(pData.name).trim();
+      if (pData.sellingPrice !== undefined && pData.sellingPrice !== '') {
+        item.sellingPrice = BOP.calculations.round2(Math.max(0, Number(pData.sellingPrice)));
+      }
+      item.status = 'Active';
+      addActivity(draft, {
+        type: 'Product',
+        reference: item.sku,
+        date: todayISO(),
+        locationId: 'HEAD_OFFICE',
+        locationName: 'Head Office',
+        status: 'Active',
+        summary: 'Promoted Temporary SKU ' + item.sku + ' ("' + item.name + '") to permanent catalogue (' + item.category + '); history preserved'
+      });
+      promoted = item;
+    });
+    return ok(promoted);
   }
 
   /**
@@ -6659,6 +7539,24 @@
       }
     });
 
+    (state.grns || []).forEach(function (g) {
+      if (g.status === 'Pending Approval') {
+        pushAlert({
+          key: 'GRN-APPR-' + g.id,
+          objectKey: 'GRN-' + g.id,
+          family: 'PENDING_APPROVAL',
+          sourceModule: 'CM-05',
+          reference: g.grnNumber,
+          title: 'GRN Awaiting Exception Approval: ' + g.grnNumber,
+          detail: (g.exceptionReasons || []).map(function (r) { return r.label; }).join('; ') || 'Exception receipt requires manager approval',
+          locationId: g.locationId || null,
+          locationName: g.locationName || getLocationName(state, g.locationId),
+          raisedDate: g.date,
+          href: 'grn_list.html'
+        });
+      }
+    });
+
     (state.priceProposals || []).forEach(function (pp) {
       if (pp.status === 'Pending') {
         pushAlert({
@@ -7031,6 +7929,13 @@
         return fail('Tax rate must be between 0% and 50% (CFG-005).');
       }
     }
+    // GRN cost tolerance validation (CJ-49: null/blank = unset, >= 0 when set)
+    if (p.grnCostTolerancePct !== undefined && p.grnCostTolerancePct !== null && p.grnCostTolerancePct !== '') {
+      const tol = Number(p.grnCostTolerancePct);
+      if (isNaN(tol) || tol < 0) {
+        return fail('GRN cost tolerance must be 0 or greater, or blank when unset (CJ-49).');
+      }
+    }
     // Sensitive policy check (SoD mode / Tax) if explicit owner approval requested
     if (opts.requireOwnerApproval && (p.sodMode !== undefined || p.defaultTaxRatePct !== undefined)) {
       const appr = assertAdminPermission(opts.approverRoleId, 'APPROVE_SENSITIVE');
@@ -7044,6 +7949,17 @@
       if (p.taxLabel !== undefined) draft.config.taxLabel = String(p.taxLabel);
       if (p.taxApplicable !== undefined) draft.config.taxApplicable = Boolean(p.taxApplicable);
       if (p.allowDirectGrnWithoutPo !== undefined) draft.config.allowDirectGrnWithoutPo = Boolean(p.allowDirectGrnWithoutPo);
+      if (p.grnCostTolerancePct !== undefined) {
+        if (p.grnCostTolerancePct === null || p.grnCostTolerancePct === '') {
+          draft.config.grnCostTolerancePct = null;
+        } else {
+          const tol = Number(p.grnCostTolerancePct);
+          if (isNaN(tol) || tol < 0) {
+            throw new Error('GRN cost tolerance must be 0 or greater, or blank when unset (CJ-49).');
+          }
+          draft.config.grnCostTolerancePct = tol;
+        }
+      }
       if (p.lowStockDefaultThreshold !== undefined) draft.config.lowStockDefaultThreshold = Math.max(0, Number(p.lowStockDefaultThreshold));
       if (p.countFrequencyDays !== undefined) draft.config.countFrequencyDays = Math.max(1, Number(p.countFrequencyDays));
       if (p.countVarianceTolerancePct !== undefined) draft.config.countVarianceTolerancePct = Math.max(0, Number(p.countVarianceTolerancePct));
@@ -7366,6 +8282,64 @@
     return ok({ deletedId: target.id });
   }
 
+  /**
+   * CM-10 (TMP-03 / NS-02): Routine Sales Counter product search — Active permanent catalogue products ONLY.
+   * Excludes Temporary Saleable Items and Non-Saleable Items.
+   */
+  function searchRoutineCatalogProducts(query, stateOverride) {
+    const st = stateOverride || BOP.getState();
+    const q = String(query || '').trim().toLowerCase();
+    return (st.products || []).filter(function (p) {
+      if (!isPermanentProduct(p)) return false;
+      if (p.status !== 'Active') return false;
+      if (!q) return true;
+      return (p.name && p.name.toLowerCase().indexOf(q) !== -1) ||
+        (p.sku && p.sku.toLowerCase().indexOf(q) !== -1) ||
+        (p.barcode && p.barcode.toLowerCase().indexOf(q) !== -1);
+    });
+  }
+
+  /**
+   * CM-10 (TMP-02 / TMP-06 / NS-02): Controlled Sales Counter route for Temporary Saleable Items.
+   * Matches exact Temporary SKU, barcode, or temporary-item name lookup.
+   * Excludes permanent products, Non-Saleable Items, and Closed items.
+   */
+  function lookupTemporarySaleableItem(query, stateOverride) {
+    const st = stateOverride || BOP.getState();
+    const q = String(query || '').trim().toLowerCase();
+    return (st.products || []).filter(function (p) {
+      if (p.itemType !== 'temporary_saleable') return false;
+      if (p.status === 'Closed' || p.status === 'Inactive') return false;
+      if (!q) return true;
+      return (p.sku && p.sku.toLowerCase() === q) ||
+        (p.barcode && p.barcode.toLowerCase() === q) ||
+        (p.name && p.name.toLowerCase().indexOf(q) !== -1) ||
+        (p.sku && p.sku.toLowerCase().indexOf(q) !== -1);
+    });
+  }
+
+  /**
+   * CM-15 (HGRN-13 / CJ-50): Retrieve Central Operations informational GRN notices.
+   * Audience: BR-03 Operations Manager oversight, with BR-01 View.
+   */
+  function getCentralOpsNotices(options) {
+    const opts = options || {};
+    const perm = assertNotificationPermission(opts.actorRoleId, 'VIEW');
+    if (!perm.ok) return perm;
+    const role = opts.actorRoleId;
+    if (role && ['BR-03', 'BR-01'].indexOf(role) === -1) {
+      return ok([]);
+    }
+    const st = BOP.getState();
+    const userId = opts.actorUserId || (st.session && st.session.activeUserId) || 'USR-001';
+    const list = (st.centralOpsNotices || []).map(function (n) {
+      return Object.assign({}, n, {
+        isRead: Boolean(n.readBy && n.readBy[userId])
+      });
+    });
+    return ok(list);
+  }
+
   BOP.transactions = {
     isLocationStructurallyLocked: isLocationStructurallyLocked,
     updateOrganisationProfile: updateOrganisationProfile,
@@ -7376,6 +8350,17 @@
     createProduct: createProduct,
     updateProduct: updateProduct,
     toggleProductStatus: toggleProductStatus,
+    isPermanentProduct: isPermanentProduct,
+    isTemporarySaleableItem: isTemporarySaleableItem,
+    isNonSaleableItem: isNonSaleableItem,
+    getPermanentProducts: getPermanentProducts,
+    getTemporaryProducts: getTemporaryProducts,
+    getNonSaleableItems: getNonSaleableItems,
+    createTemporarySaleableItem: createTemporarySaleableItem,
+    createNonSaleableItem: createNonSaleableItem,
+    closeTemporarySaleableItem: closeTemporarySaleableItem,
+    promoteTemporaryToPermanent: promoteTemporaryToPermanent,
+    NON_SALEABLE_CATEGORIES: NON_SALEABLE_CATEGORIES,
     createCategory: createCategory,
     createSupplier: createSupplier,
     updateSupplier: updateSupplier,
@@ -7396,6 +8381,15 @@
     cancelPurchaseOrder: cancelPurchaseOrder,
     saveDraftGRN: saveDraftGRN,
     completeGRN: completeGRN,
+    approveGRN: approveGRN,
+    rejectGRN: rejectGRN,
+    returnRejectedGRNToDraft: returnRejectedGRNToDraft,
+    correctCompletedGRN: correctCompletedGRN,
+    evaluateGrnExceptions: evaluateGrnExceptions,
+    markCentralOpsNoticeRead: markCentralOpsNoticeRead,
+    getCentralOpsNotices: getCentralOpsNotices,
+    searchRoutineCatalogProducts: searchRoutineCatalogProducts,
+    lookupTemporarySaleableItem: lookupTemporarySaleableItem,
     cancelDraftGRN: cancelDraftGRN,
     reverseGRN: reverseGRN,
     getInventoryAvailability: getInventoryAvailability,

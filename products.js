@@ -55,6 +55,7 @@
     const state = BOP.getState();
     const q = searchQuery.toLowerCase();
     return state.products.filter(p => {
+      if (!BOP.transactions.isPermanentProduct(p)) return false;
       if (categoryFilter !== 'ALL' && p.categoryId !== categoryFilter) return false;
       if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
       if (q) {
@@ -67,9 +68,10 @@
 
   function updateKPIs() {
     const state = BOP.getState();
-    const total = state.products.length;
-    const active = state.products.filter(p => p.status === 'Active').length;
-    const inactive = state.products.filter(p => p.status === 'Inactive').length;
+    const permProducts = state.products.filter(p => BOP.transactions.isPermanentProduct(p));
+    const total = permProducts.length;
+    const active = permProducts.filter(p => p.status === 'Active').length;
+    const inactive = permProducts.filter(p => p.status === 'Inactive').length;
     const activeCats = state.categories.filter(c => c.status === 'Active').length;
 
     const setKpi = (id, text) => {
@@ -89,8 +91,73 @@
 
     const state = BOP.getState();
     if (!activeProductId && filtered.length > 0) activeProductId = filtered[0].id;
-    const activeProd = state.products.find(p => p.id === activeProductId) || filtered[0] || null;
+    const activeProd = state.products.find(p => p.id === activeProductId && BOP.transactions.isPermanentProduct(p)) || filtered[0] || null;
     renderDetailPanel(activeProd);
+    renderNonCatalogueSection();
+  }
+
+  function renderNonCatalogueSection() {
+    const tbody = document.getElementById('noncatalogue-items-tbody');
+    if (!tbody) return;
+    const state = BOP.getState();
+    const items = (state.products || []).filter(p => !BOP.transactions.isPermanentProduct(p));
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748B;padding:14px;">No temporary saleable or non-saleable items recorded yet.</td></tr>';
+      return;
+    }
+    const activeCat = (state.categories || []).find(c => c.status === 'Active');
+    tbody.innerHTML = items.map(p => {
+      const isTemp = p.itemType === 'temporary_saleable';
+      const typeLabel = isTemp ? 'Temporary Saleable' : 'Non-Saleable';
+      const actionsHtml = isTemp
+        ? `
+          <button type="button" class="btn btn-primary btn-sm btn-promote-temp" data-id="${p.id}" style="padding:3px 8px;font-size:11px;">Promote</button>
+          ${p.status !== 'Closed' ? `<button type="button" class="btn btn-outline btn-sm btn-close-temp" data-id="${p.id}" style="padding:3px 8px;font-size:11px;">Close</button>` : ''}
+        `
+        : '<span style="font-size:11px;color:#64748B;">Not sellable</span>';
+      return `
+        <tr>
+          <td><strong>${p.sku}</strong></td>
+          <td>${p.name}</td>
+          <td>${typeLabel}</td>
+          <td>${p.category || '—'}</td>
+          <td style="text-align:right;">${isTemp ? BOP.ui.formatCurrency(p.sellingPrice || 0) : '—'}</td>
+          <td><span class="status-badge ${p.status === 'Active' ? 'completed' : 'cancelled'}">${p.status}</span></td>
+          <td style="text-align:right;">${actionsHtml}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const activeUser = (state.users || []).find(u => state.session && u.id === state.session.activeUserId);
+    const actorRoleId = activeUser ? activeUser.roleId : 'BR-04';
+    const actorName = activeUser ? activeUser.name : actorRoleId;
+
+    tbody.querySelectorAll('.btn-promote-temp').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const catId = activeCat ? activeCat.id : 'CAT-001';
+        const res = BOP.transactions.promoteTemporaryToPermanent(id, { categoryId: catId }, { actorRoleId, actorName });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`Promoted ${res.data.sku} to permanent catalogue (${res.data.category}); history preserved.`);
+        renderAll();
+      });
+    });
+
+    tbody.querySelectorAll('.btn-close-temp').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const res = BOP.transactions.closeTemporarySaleableItem(id, { actorRoleId, actorName });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`Closed Temporary SKU ${res.data.sku}; history retained.`);
+        renderAll();
+      });
+    });
   }
 
   function renderTable(list) {

@@ -321,6 +321,13 @@
             </div>
           </div>
 
+          <!-- Controlled Route for Temporary Saleable Items (DEC-PROTO-02 / TMP-02) -->
+          <div style="margin-bottom:10px;padding:8px 12px;border-radius:8px;background:#F0FDFA;border:1px solid #99F6E4;display:flex;gap:8px;align-items:center;">
+            <span style="font-size:12px;font-weight:600;color:#0F766E;white-space:nowrap;">Temporary Item Route:</span>
+            <input type="text" id="temp-route-input" class="form-control" placeholder="Exact Temporary SKU (e.g. TMP-0001), barcode, or temp name..." style="height:32px;font-size:12.5px;">
+            <button type="button" id="btn-temp-route-add" class="btn btn-primary btn-sm" style="white-space:nowrap;height:32px;">Lookup &amp; Add</button>
+          </div>
+
           <!-- Product Cards Grid (Apple-Store visual style) -->
           <div class="products-visual-grid" id="products-catalog-grid">
             <!-- Dynamic product cards rendered by JS -->
