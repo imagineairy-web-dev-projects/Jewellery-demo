@@ -180,7 +180,6 @@
     if (!activeRowId && filtered.length > 0) activeRowId = filtered[0].id;
     const active = allRows.find(r => r.id === activeRowId) || filtered[0] || null;
     renderDetailPanel(active);
-    renderMovementHistory();
     updateBulkBar();
   }
 
@@ -280,7 +279,7 @@
         timeline.innerHTML = '<div style="font-size:12px;color:#64748B;">No recorded movements for this SKU/location yet.</div>';
       } else {
         timeline.innerHTML = movs.map(m => `
-          <div class="timeline-node completed">
+          <div class="timeline-node completed" role="button" tabindex="0" data-mov-id="${m.id}" title="View movement details" style="cursor:pointer;">
             <div class="node-icon"><i data-lucide="activity"></i></div>
             <div class="node-details">
               <span class="node-title">${m.type} (${m.qtyChange > 0 ? '+' : ''}${m.qtyChange} ${m.bucket})</span>
@@ -288,45 +287,18 @@
             </div>
           </div>
         `).join('');
+        timeline.querySelectorAll('[data-mov-id]').forEach(node => {
+          node.addEventListener('click', () => BOP.ui.openMovementDetailModal(node.dataset.movId));
+          node.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              BOP.ui.openMovementDetailModal(node.dataset.movId);
+            }
+          });
+        });
         if (typeof lucide !== 'undefined') lucide.createIcons();
       }
     }
-  }
-
-  function renderMovementHistory() {
-    const tbody = document.getElementById('movement-history-body');
-    if (!tbody) return;
-    const state = BOP.getState();
-    const locMap = {};
-    (state.locations || []).forEach(l => { locMap[l.id] = l.name; });
-    const q = (document.getElementById('mov-search-input')?.value || '').trim().toLowerCase();
-
-    const rows = (state.stockMovements || []).filter(m => {
-      if (!q) return true;
-      return `${m.reference} ${m.type} ${m.sku} ${locMap[m.locationId] || m.locationId} ${m.note || ''}`.toLowerCase().includes(q);
-    });
-
-    tbody.innerHTML = '';
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748B;">No stock movements match the filter.</td></tr>';
-      return;
-    }
-
-    rows.forEach(m => {
-      const tr = document.createElement('tr');
-      const qtyColor = m.qtyChange > 0 ? '#065F46' : '#991B1B';
-      tr.innerHTML = `
-        <td><span class="item-code">${m.reference}</span></td>
-        <td>${m.date}</td>
-        <td>${m.type}</td>
-        <td><span class="item-code">${m.sku}</span></td>
-        <td class="text-left">${locMap[m.locationId] || m.locationId}</td>
-        <td>${m.bucket}</td>
-        <td class="text-right font-semibold" style="color:${qtyColor};">${m.qtyChange > 0 ? '+' : ''}${m.qtyChange}</td>
-        <td class="text-left" style="font-size:12px;color:#475569;">${m.note || '—'}</td>
-      `;
-      tbody.appendChild(tr);
-    });
   }
 
   function updateBulkBar() {
@@ -343,11 +315,6 @@
         searchQuery = e.target.value;
         renderAll();
       });
-    }
-
-    const movSearch = document.getElementById('mov-search-input');
-    if (movSearch) {
-      movSearch.addEventListener('input', renderMovementHistory);
     }
 
     const toggleAdv = document.getElementById('btn-toggle-filters');

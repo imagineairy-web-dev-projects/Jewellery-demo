@@ -54,6 +54,7 @@ function rebuildCanonicalSidebar() {
         <li><a href="index.html" class="submenu-item" data-nav="receive">Receive goods</a></li>
         <li><a href="inventory.html" class="submenu-item" data-nav="stock-overview">Stock overview</a></li>
         <li><a href="grn_list.html" class="submenu-item" data-nav="receipt-history">Receipt history</a></li>
+        <li><a href="stock_operations.html?tab=movements" class="submenu-item" data-nav="movement-history">Movement history</a></li>
         <li><a href="stock_operations.html?tab=transfers" class="submenu-item" data-nav="stock-transfer">Stock transfer</a></li>
         <li><a href="stock_operations.html?tab=counts" class="submenu-item" data-nav="stock-count">Stock count</a></li>
         <li><a href="stock_operations.html?tab=damaged" class="submenu-item" data-nav="damaged-stock">Damaged stock</a></li>

@@ -107,6 +107,7 @@
           <button type="button" class="chip-btn" data-tab="counts">Stock Counts</button>
           <button type="button" class="chip-btn" data-tab="adjustments">Stock Adjustments</button>
           <button type="button" class="chip-btn" data-tab="damaged">Damaged Stock</button>
+          <button type="button" class="chip-btn" data-tab="movements">Movement History</button>
         </div>
 
         <!-- TAB 1: Stock Transfers -->
@@ -217,18 +218,46 @@
           </div>
         </section>
 
+        <!-- TAB 5: Stock Movement History (WF-CM07-03) -->
+        <section id="tab-movements" class="card" style="display:none;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+            <div>
+              <h2 class="card-title" style="margin:0;">Stock movement history</h2>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Attributable trail of receipts, transfers, counts, adjustments, and sales/returns/holds. Click any row for details.</p>
+            </div>
+            <input type="text" id="mov-search-input" class="form-control" placeholder="Filter movements by SKU, ref, or event..." style="width:260px;">
+          </div>
+          <div class="table-scroll-container">
+            <table class="items-table" id="movement-history-table">
+              <thead>
+                <tr>
+                  <th>Ref</th>
+                  <th>Date</th>
+                  <th>Event</th>
+                  <th>SKU</th>
+                  <th class="text-left">Location</th>
+                  <th>Bucket</th>
+                  <th class="text-right">Qty Change</th>
+                  <th class="text-left">Note</th>
+                </tr>
+              </thead>
+              <tbody id="movement-history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
       </div>
     </main>
   </div>
 
   <!-- New Transfer Modal -->
   <div id="transfer-modal" class="modal-overlay">
-    <div class="card" style="width:100%;max-width:500px;padding:24px;margin:16px;">
+    <div class="card" style="width:100%;max-width:640px;padding:24px;margin:16px;max-height:90vh;overflow-y:auto;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <h3 style="margin:0;font-size:16px;font-weight:700;">New Draft Stock Transfer</h3>
         <button type="button" id="trf-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
         <div class="form-group">
           <label for="f-trf-from">From (Source) *</label>
           <select id="f-trf-from" class="form-control"></select>
@@ -237,18 +266,76 @@
           <label for="f-trf-to">To (Destination) *</label>
           <select id="f-trf-to" class="form-control"></select>
         </div>
-        <div class="form-group">
-          <label for="f-trf-sku">Product SKU *</label>
-          <select id="f-trf-sku" class="form-control"></select>
-        </div>
-        <div class="form-group">
-          <label for="f-trf-qty">Quantity *</label>
-          <input type="number" id="f-trf-qty" class="form-control" value="2" min="1">
-        </div>
       </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <label style="font-size:12.5px;font-weight:600;color:#334155;">Transfer Items *</label>
+        <button type="button" class="btn btn-outline" id="btn-trf-add-row" style="padding:4px 10px;font-size:12px;">+ Add Item</button>
+      </div>
+      <div id="trf-items-container" style="display:flex;flex-direction:column;gap:8px;"></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
         <button type="button" class="btn btn-outline" id="trf-modal-cancel">Cancel</button>
         <button type="button" class="btn btn-primary" id="trf-modal-save">Create Draft Transfer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receive Transfer Modal (Item-wise Full / Partial Receipt) -->
+  <div id="receive-transfer-modal" class="modal-overlay">
+    <div class="card" style="width:100%;max-width:720px;padding:24px;margin:16px;max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:700;" id="rec-trf-title">Receive Stock Transfer</h3>
+          <p id="rec-trf-subtitle" style="margin:2px 0 0;font-size:12.5px;color:#64748B;"></p>
+        </div>
+        <button type="button" id="rec-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div class="table-scroll-container" style="margin-bottom:14px;">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th class="text-left">Product</th>
+              <th class="text-right">Dispatched</th>
+              <th class="text-right">Received</th>
+              <th class="text-right">Closed</th>
+              <th class="text-right">Outstanding</th>
+              <th class="text-right" style="width:110px;">Receive Now</th>
+            </tr>
+          </thead>
+          <tbody id="rec-trf-items-body"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-outline" id="rec-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="rec-modal-confirm">Confirm Receive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Close Shortfall Modal -->
+  <div id="shortfall-modal" class="modal-overlay">
+    <div class="card" style="width:100%;max-width:500px;padding:24px;margin:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:16px;font-weight:700;" id="sf-modal-title">Close Transfer Shortfall</h3>
+        <button type="button" id="sf-modal-close" style="background:none;border:none;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="f-sf-sku">Item with Open Shortfall *</label>
+        <select id="f-sf-sku" class="form-control"></select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;">
+        <div class="form-group">
+          <label for="f-sf-qty">Close Qty *</label>
+          <input type="number" id="f-sf-qty" class="form-control" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label for="f-sf-reason">Reason *</label>
+          <input type="text" id="f-sf-reason" class="form-control" value="Shrinkage" placeholder="e.g. Shrinkage, Damaged in transit">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+        <button type="button" class="btn btn-outline" id="sf-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="sf-modal-confirm">Close Shortfall</button>
       </div>
     </div>
   </div>

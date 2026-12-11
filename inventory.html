@@ -191,6 +191,10 @@
             <span class="status-badge live">Live Stock</span>
           </div>
           <div class="title-actions">
+            <a href="stock_operations.html?tab=movements" class="btn btn-outline">
+              <i data-lucide="history"></i>
+              <span>Movement History</span>
+            </a>
             <button class="btn btn-outline" id="btn-refresh-inventory">
               <i data-lucide="refresh-cw"></i>
               <span>Sync Stock</span>
@@ -611,34 +615,6 @@
           </div>
 
         </div>
-
-        <!-- Global Stock Movement History (WF-CM07-03) -->
-        <section class="card" style="margin-top:20px;padding:20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-            <div>
-              <h2 class="card-title" style="margin:0;">Stock movement history</h2>
-              <p style="margin:2px 0 0;font-size:12.5px;color:#64748B;">Attributable trail of receipts , operations , and sales/returns/holds .</p>
-            </div>
-            <input type="text" id="mov-search-input" class="form-control" placeholder="Filter movements by SKU, ref, or event..." style="width:260px;">
-          </div>
-          <div class="table-scroll-container">
-            <table class="items-table" id="movement-history-table">
-              <thead>
-                <tr>
-                  <th>Ref</th>
-                  <th>Date</th>
-                  <th>Event</th>
-                  <th>SKU</th>
-                  <th class="text-left">Location</th>
-                  <th>Bucket</th>
-                  <th class="text-right">Qty Change</th>
-                  <th class="text-left">Note</th>
-                </tr>
-              </thead>
-              <tbody id="movement-history-body"></tbody>
-            </table>
-          </div>
-        </section>
 
       </div>
 

@@ -926,11 +926,33 @@
       return fail('At least one item is required for a stock transfer.');
     }
 
+    const consolidatedMap = {};
+    const consolidatedItems = [];
     for (let i = 0; i < input.items.length; i++) {
       const item = input.items[i];
-      if (Number(item.qty || 0) <= 0) {
+      if (!item || !item.sku) {
+        return fail('Each transfer line must specify a valid SKU.');
+      }
+      const qty = Number(item.qty);
+      if (!Number.isFinite(qty) || qty <= 0) {
         return fail('Transfer quantity must be greater than 0.');
       }
+      if (consolidatedMap[item.sku]) {
+        consolidatedMap[item.sku].qty += qty;
+      } else {
+        const entry = {
+          sku: item.sku,
+          productId: item.productId,
+          name: item.name,
+          qty: qty
+        };
+        consolidatedMap[item.sku] = entry;
+        consolidatedItems.push(entry);
+      }
+    }
+
+    for (let i = 0; i < consolidatedItems.length; i++) {
+      const item = consolidatedItems[i];
       const avail = BOP.calculations.getStockSummary(state, { sku: item.sku, locationId: input.fromLocationId }).available;
       if (avail < item.qty) {
         return fail('Insufficient available stock for ' + item.sku + ' at ' + getLocationName(state, input.fromLocationId) + ' (Available: ' + avail + ').');
@@ -953,7 +975,7 @@
         receivedAt: null,
         createdBy: input.user || actorRoleId || 'BR-05',
         notes: input.notes || '',
-        items: input.items.map(function (it) {
+        items: consolidatedItems.map(function (it) {
           const prod = draft.products.find(function (p) { return p.sku === it.sku; });
           return {
             productId: prod ? prod.id : it.productId,
@@ -1015,11 +1037,17 @@
       return fail('Only Draft transfers can be dispatched (current status: ' + trf.status + ') (OPSV-002).');
     }
 
+    const requiredBySku = {};
     for (let i = 0; i < trf.items.length; i++) {
       const it = trf.items[i];
-      const avail = BOP.calculations.getStockSummary(state, { sku: it.sku, locationId: trf.fromLocationId }).available;
-      if (avail < it.qty) {
-        return fail('Insufficient available stock for ' + it.sku + ' at ' + trf.fromLocationName + ' (OPSV-002).');
+      requiredBySku[it.sku] = (requiredBySku[it.sku] || 0) + Number(it.qty || 0);
+    }
+    const skusToCheck = Object.keys(requiredBySku);
+    for (let i = 0; i < skusToCheck.length; i++) {
+      const sku = skusToCheck[i];
+      const avail = BOP.calculations.getStockSummary(state, { sku: sku, locationId: trf.fromLocationId }).available;
+      if (avail < requiredBySku[sku]) {
+        return fail('Insufficient available stock for ' + sku + ' at ' + trf.fromLocationName + ' (OPSV-002).');
       }
     }
 
@@ -1111,8 +1139,8 @@
         : null;
       const recQty = override && override.receivedQty !== undefined ? Number(override.receivedQty) : remaining;
 
-      if (recQty < 0) {
-        return fail('Receive quantity cannot be negative for ' + line.sku + '.');
+      if (!Number.isFinite(recQty) || recQty < 0) {
+        return fail('Receive quantity must be a valid non-negative number for ' + line.sku + '.');
       }
       if (recQty > remaining) {
         return fail('Over-receive blocked for ' + line.sku + ': receive ' + recQty + ' exceeds remaining In Transit ' + remaining + ' (OPSV-004).');
@@ -2013,7 +2041,7 @@
         customerId: cust ? cust.id : null,
         customerName: cust ? cust.name : (input.customerName || 'Walk-in Customer'),
         status: 'Saved',
-        items: input.items.map(function (it) {
+        items: consolidatedItems.map(function (it) {
           const prod = draft.products.find(function (p) { return p.sku === it.sku || p.id === it.productId; });
           return {
             productId: prod ? prod.id : it.productId,
