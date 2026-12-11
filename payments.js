@@ -528,6 +528,51 @@
     openModal('modal-cust-receipt');
   }
 
+  const DETAIL_FIELD_LABELS = {
+    id: 'ID',
+    paymentNumber: 'Payment Number',
+    expenseNumber: 'Expense Number',
+    date: 'Date',
+    type: 'Type',
+    category: 'Category',
+    direction: 'Direction',
+    partyId: 'Party ID',
+    partyName: 'Party Name',
+    vendorName: 'Vendor Name',
+    referenceNumber: 'Reference Number',
+    originalInvoiceNumber: 'Original Invoice Number',
+    locationId: 'Location ID',
+    locationName: 'Location Name',
+    mode: 'Payment Mode',
+    bankCashAccountId: 'Bank / Cash Account ID',
+    bankCashAccountName: 'Bank / Cash Account',
+    amount: 'Amount',
+    status: 'Status',
+    sourceModule: 'Source Module',
+    approverUserId: 'Approver User ID',
+    approvedBy: 'Approved By',
+    recordedBy: 'Recorded By',
+    createdBy: 'Created By',
+    notes: 'Notes',
+    note: 'Note',
+    reason: 'Reason'
+  };
+
+  function formatDetailLabel(key) {
+    if (DETAIL_FIELD_LABELS[key]) return DETAIL_FIELD_LABELS[key];
+    return String(key || '')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/^./, c => c.toUpperCase())
+      .replace(/\bId\b/g, 'ID');
+  }
+
+  function formatDetailValue(key, val) {
+    if (val === null || val === undefined || val === '') return '—';
+    if (/amount$/i.test(key) && typeof val === 'number') return fmt(val);
+    if (typeof val === 'object') return JSON.stringify(val);
+    return String(val);
+  }
+
   function openDetailsModal(kind, id) {
     const state = BOP.getState();
     const rec = kind === 'expense'
@@ -540,7 +585,7 @@
     let html = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">`;
     Object.keys(rec).forEach(k => {
       if (k === 'auditHistory' || k === 'refundDetails') return;
-      html += `<div><span style="color:#64748B;">${esc(k)}:</span> <strong>${esc(typeof rec[k] === 'object' ? JSON.stringify(rec[k]) : rec[k])}</strong></div>`;
+      html += `<div><span style="color:#64748B;">${esc(formatDetailLabel(k))}:</span> <strong>${esc(formatDetailValue(k, rec[k]))}</strong></div>`;
     });
     html += `</div>`;
     if (Array.isArray(rec.auditHistory) && rec.auditHistory.length > 0) {
