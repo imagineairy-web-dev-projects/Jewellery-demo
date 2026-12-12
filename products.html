@@ -271,6 +271,32 @@
                 <p>No products match your current search or filters.</p>
               </div>
             </section>
+
+            <!-- Temporary Saleable & Non-Saleable Items (DEC-PROTO-02) -->
+            <section class="card" style="margin-top:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div>
+                  <h2 class="card-title" style="margin:0;">Temporary Saleable &amp; Non-Saleable Items</h2>
+                  <p style="font-size:12px;color:#64748B;margin:2px 0 0 0;">Excluded from permanent catalogue &amp; routine search. Promote temporary items explicitly (BR-04 / BR-03) or close when finished.</p>
+                </div>
+              </div>
+              <div class="table-scroll-container">
+                <table class="items-table inventory-table">
+                  <thead>
+                    <tr>
+                      <th>SKU / Code</th>
+                      <th>Name</th>
+                      <th>Type</th>
+                      <th>Category</th>
+                      <th style="text-align:right;">Selling (₹)</th>
+                      <th>Status</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="noncatalogue-items-tbody"></tbody>
+                </table>
+              </div>
+            </section>
           </div>
 
           <!-- Right Column: Product Detail Panel -->

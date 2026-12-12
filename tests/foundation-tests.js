@@ -70,7 +70,10 @@ test('3. GRN Draft does not alter inventory; Complete GRN increases inventory & 
   const afterDraft = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-WH-01' }).available;
   assert.strictEqual(afterDraft, before, 'Draft GRN must not change inventory');
 
-  const compRes = BOP.transactions.completeGRN(draftRes.data.id);
+  const compRaw = BOP.transactions.completeGRN(draftRes.data.id);
+  assert.strictEqual(compRaw.ok, true);
+  assert.strictEqual(compRaw.data.status, 'Pending Approval');
+  const compRes = BOP.transactions.approveGRN(draftRes.data.id, 'BR-03');
   assert.strictEqual(compRes.ok, true);
   assert.strictEqual(compRes.data.status, 'Completed');
 

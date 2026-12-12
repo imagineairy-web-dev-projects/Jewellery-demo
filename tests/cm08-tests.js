@@ -243,4 +243,172 @@ test('7. Persistence across reload and Demo Reset restores seed', () => {
   assert.strictEqual(BOP.getState().stockAdjustments.length, 0);
 });
 
+test('8. Multi-item transfer: creation, multiple SKU validation, duplicate SKU consolidation, and dispatch of all lines', () => {
+  BOP.resetDemoData();
+  const whNkBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-WH-01' });
+  const whErBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-WH-01' });
+  const orgNkBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001' }).totalOrg;
+  const orgErBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006' }).totalOrg;
+
+  // Multiple SKU validation: second SKU exceeds available -> whole transfer rejected
+  const badMulti = BOP.transactions.createStockTransfer({
+    fromLocationId: 'LOC-WH-01',
+    toLocationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: 2 },
+      { sku: 'ER-1006', qty: whErBefore.available + 5 }
+    ]
+  }, 'BR-05');
+  assert.strictEqual(badMulti.ok, false);
+
+  // Duplicate SKU lines whose combined qty exceeds available -> rejected
+  const badDup = BOP.transactions.createStockTransfer({
+    fromLocationId: 'LOC-WH-01',
+    toLocationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: whNkBefore.available },
+      { sku: 'NK-1001', qty: 1 }
+    ]
+  }, 'BR-05');
+  assert.strictEqual(badDup.ok, false);
+
+  // Duplicate SKU lines within available -> consolidated cleanly into single line
+  const dupOk = BOP.transactions.createStockTransfer({
+    fromLocationId: 'LOC-WH-01',
+    toLocationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: 2 },
+      { sku: 'ER-1006', qty: 3 },
+      { sku: 'NK-1001', qty: 1 }
+    ]
+  }, 'BR-05');
+  assert.strictEqual(dupOk.ok, true);
+  assert.strictEqual(dupOk.data.items.length, 2);
+  assert.strictEqual(dupOk.data.items.find((i) => i.sku === 'NK-1001').qty, 3);
+  assert.strictEqual(dupOk.data.items.find((i) => i.sku === 'ER-1006').qty, 3);
+
+  // Dispatch all lines
+  const disp = BOP.transactions.dispatchStockTransfer(dupOk.data.id, 'Subhajit Ghosh', 'BR-05');
+  assert.strictEqual(disp.ok, true);
+  assert.strictEqual(disp.data.status, 'In Transit');
+
+  const whNkMid = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-WH-01' });
+  const whErMid = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-WH-01' });
+  assert.strictEqual(whNkMid.available, whNkBefore.available - 3);
+  assert.strictEqual(whNkMid.inTransit, whNkBefore.inTransit + 3);
+  assert.strictEqual(whErMid.available, whErBefore.available - 3);
+  assert.strictEqual(whErMid.inTransit, whErBefore.inTransit + 3);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001' }).totalOrg, orgNkBefore);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006' }).totalOrg, orgErBefore);
+
+  // Duplicate dispatch prevented
+  const dupDisp = BOP.transactions.dispatchStockTransfer(dupOk.data.id, 'Subhajit Ghosh', 'BR-05');
+  assert.strictEqual(dupDisp.ok, false);
+});
+
+test('9. Multi-item partial receipt of selected lines, status derivation, balances, and duplicate receipt prevention', () => {
+  BOP.resetDemoData();
+  const stNkBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-ST-01' }).available;
+  const stErBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-ST-01' }).available;
+  const whNkBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-WH-01' });
+  const whErBefore = BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-WH-01' });
+
+  const trf = BOP.transactions.createStockTransfer({
+    fromLocationId: 'LOC-WH-01',
+    toLocationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: 4 },
+      { sku: 'ER-1006', qty: 5 }
+    ]
+  }, 'BR-05');
+  assert.strictEqual(trf.ok, true);
+  assert.strictEqual(BOP.transactions.dispatchStockTransfer(trf.data.id, 'Subhajit Ghosh', 'BR-05').ok, true);
+
+  // Partial receipt: receive 4 of NK-1001 (full) and 2 of ER-1006 (partial)
+  const part1 = BOP.transactions.receiveStockTransfer(trf.data.id, [
+    { sku: 'NK-1001', receivedQty: 4 },
+    { sku: 'ER-1006', receivedQty: 2 }
+  ], 'Ananya Sen', 'BR-04');
+  assert.strictEqual(part1.ok, true);
+  assert.strictEqual(part1.data.status, 'Partially Received');
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-ST-01' }).available, stNkBefore + 4);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-ST-01' }).available, stErBefore + 2);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'NK-1001', locationId: 'LOC-WH-01' }).inTransit, whNkBefore.inTransit);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-WH-01' }).inTransit, whErBefore.inTransit + 3);
+
+  // Receive remaining 3 of ER-1006 -> status becomes Received
+  const part2 = BOP.transactions.receiveStockTransfer(trf.data.id, [
+    { sku: 'NK-1001', receivedQty: 0 },
+    { sku: 'ER-1006', receivedQty: 3 }
+  ], 'Ananya Sen', 'BR-04');
+  assert.strictEqual(part2.ok, true);
+  assert.strictEqual(part2.data.status, 'Received');
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-ST-01' }).available, stErBefore + 5);
+  assert.strictEqual(BOP.calculations.getStockSummary(BOP.getState(), { sku: 'ER-1006', locationId: 'LOC-WH-01' }).inTransit, whErBefore.inTransit);
+
+  // Duplicate receipt on already Received transfer is blocked
+  const dupRec = BOP.transactions.receiveStockTransfer(trf.data.id, null, 'Ananya Sen', 'BR-04');
+  assert.strictEqual(dupRec.ok, false);
+});
+
+test('10. Movement history accuracy for multi-item dispatch and receipt (no duplicates)', () => {
+  BOP.resetDemoData();
+  const trf = BOP.transactions.createStockTransfer({
+    fromLocationId: 'LOC-WH-01',
+    toLocationId: 'LOC-ST-01',
+    items: [
+      { sku: 'NK-1001', qty: 2 },
+      { sku: 'ER-1006', qty: 3 }
+    ]
+  }, 'BR-05');
+  assert.strictEqual(trf.ok, true);
+  const trfNo = trf.data.transferNumber;
+
+  const movCountBeforeDisp = BOP.getState().stockMovements.length;
+  assert.strictEqual(BOP.transactions.dispatchStockTransfer(trf.data.id, 'Subhajit Ghosh', 'BR-05').ok, true);
+  // 2 lines * 2 movements (TRANSFER_OUT + TRANSFER_IN_TRANSIT) = 4 movements
+  assert.strictEqual(BOP.getState().stockMovements.length, movCountBeforeDisp + 4);
+
+  const dispMovs = BOP.getState().stockMovements.filter((m) => m.reference === trfNo);
+  assert.strictEqual(dispMovs.length, 4);
+  assert.ok(dispMovs.some((m) => m.type === 'TRANSFER_OUT' && m.sku === 'NK-1001' && m.qtyChange === -2 && m.bucket === 'available' && m.locationId === 'LOC-WH-01'));
+  assert.ok(dispMovs.some((m) => m.type === 'TRANSFER_IN_TRANSIT' && m.sku === 'NK-1001' && m.qtyChange === 2 && m.bucket === 'inTransit' && m.locationId === 'LOC-WH-01'));
+  assert.ok(dispMovs.some((m) => m.type === 'TRANSFER_OUT' && m.sku === 'ER-1006' && m.qtyChange === -3 && m.bucket === 'available' && m.locationId === 'LOC-WH-01'));
+  assert.ok(dispMovs.some((m) => m.type === 'TRANSFER_IN_TRANSIT' && m.sku === 'ER-1006' && m.qtyChange === 3 && m.bucket === 'inTransit' && m.locationId === 'LOC-WH-01'));
+
+  const movCountBeforeRec = BOP.getState().stockMovements.length;
+  assert.strictEqual(BOP.transactions.receiveStockTransfer(trf.data.id, null, 'Ananya Sen', 'BR-04').ok, true);
+  // 2 lines * 2 movements (TRANSFER_IN_TRANSIT_OUT + TRANSFER_IN) = 4 movements
+  assert.strictEqual(BOP.getState().stockMovements.length, movCountBeforeRec + 4);
+
+  const recMovs = BOP.getState().stockMovements.filter((m) => m.reference === trfNo && (m.type === 'TRANSFER_IN_TRANSIT_OUT' || m.type === 'TRANSFER_IN'));
+  assert.strictEqual(recMovs.length, 4);
+  assert.ok(recMovs.some((m) => m.type === 'TRANSFER_IN_TRANSIT_OUT' && m.sku === 'NK-1001' && m.qtyChange === -2 && m.bucket === 'inTransit' && m.locationId === 'LOC-WH-01'));
+  assert.ok(recMovs.some((m) => m.type === 'TRANSFER_IN' && m.sku === 'NK-1001' && m.qtyChange === 2 && m.bucket === 'available' && m.locationId === 'LOC-ST-01'));
+});
+
+test('11. Existing seeded multi-item transfer TRF-002 compatibility (partial & full receive)', () => {
+  BOP.resetDemoData();
+  const trf2 = BOP.getState().stockTransfers.find((t) => t.id === 'TRF-002');
+  assert.ok(trf2);
+  assert.strictEqual(trf2.status, 'In Transit');
+  assert.strictEqual(trf2.items.length, 2);
+
+  // Partial receive on seeded TRF-002 (no shortfallClosedQty field on seed items)
+  const part = BOP.transactions.receiveStockTransfer('TRF-002', [
+    { sku: 'NK-1001', receivedQty: 2 },
+    { sku: 'ER-1006', receivedQty: 5 }
+  ], 'Ananya Sen', 'BR-04');
+  assert.strictEqual(part.ok, true);
+  assert.strictEqual(part.data.status, 'Partially Received');
+
+  // Finish receiving remaining 2 of NK-1001
+  const fin = BOP.transactions.receiveStockTransfer('TRF-002', [
+    { sku: 'NK-1001', receivedQty: 2 },
+    { sku: 'ER-1006', receivedQty: 0 }
+  ], 'Ananya Sen', 'BR-04');
+  assert.strictEqual(fin.ok, true);
+  assert.strictEqual(fin.data.status, 'Received');
+});
+
 console.log(`\nCompleted: ${passed} CM-08 test(s) passed.`);

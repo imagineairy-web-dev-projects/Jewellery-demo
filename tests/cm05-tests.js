@@ -156,6 +156,11 @@ test('4. Direct GRN without PO: Active supplier + Active SKU increases stock wit
   assert.strictEqual(res.ok, true);
   assert.strictEqual(res.data.receiptMode, 'DIRECT');
   assert.strictEqual(res.data.poId, null);
+  assert.strictEqual(res.data.status, 'Pending Approval');
+  assert.strictEqual(getAvailable('NK-1001', 'LOC-WH-01'), before);
+  const appr = BOP.transactions.approveGRN(res.data.id, 'BR-03', 'Approved direct GRN');
+  assert.strictEqual(appr.ok, true);
+  assert.strictEqual(appr.data.status, 'Completed');
   assert.strictEqual(getAvailable('NK-1001', 'LOC-WH-01'), before + 2);
 });
 
@@ -248,11 +253,13 @@ test('7. Cancel Draft GRN sets status Cancelled without inventory/PO change; blo
 test('8. Repeated Complete does not duplicate stock & Completed GRN cannot be silently edited (AC-10, AC-11)', () => {
   BOP.resetDemoData();
   const before = getAvailable('NK-1001', 'LOC-WH-01');
-  const comp1 = BOP.transactions.completeGRN({
+  const comp1Raw = BOP.transactions.completeGRN({
     supplierId: 'SUP-001',
     locationId: 'LOC-WH-01',
     items: [{ productId: 'PRD-001', sku: 'NK-1001', name: 'Kundan Necklace', qty: 2, unitCost: 1200 }]
   });
+  assert.strictEqual(comp1Raw.ok, true);
+  const comp1 = BOP.transactions.approveGRN(comp1Raw.data.id, 'BR-03');
   assert.strictEqual(comp1.ok, true);
   assert.strictEqual(getAvailable('NK-1001', 'LOC-WH-01'), before + 2);
 
@@ -285,11 +292,13 @@ test('9. Accepted/Damaged/Held split validates sum and keeps Damaged/Held out of
   assert.strictEqual(badSplit.ok, false);
 
   // Valid split: 3 accepted, 1 damaged, 1 held
-  const goodSplit = BOP.transactions.completeGRN({
+  const goodSplitRaw = BOP.transactions.completeGRN({
     supplierId: 'SUP-001',
     locationId: 'LOC-WH-01',
     items: [{ productId: 'PRD-001', sku: 'NK-1001', name: 'Kundan Necklace', qty: 5, qtyAccepted: 3, qtyDamaged: 1, qtyHeld: 1, unitCost: 1200 }]
   });
+  assert.strictEqual(goodSplitRaw.ok, true);
+  const goodSplit = BOP.transactions.approveGRN(goodSplitRaw.data.id, 'BR-03');
   assert.strictEqual(goodSplit.ok, true);
 
   const afterRec = BOP.getState().inventory.find((i) => i.sku === 'NK-1001' && i.locationId === 'LOC-WH-01');
@@ -309,14 +318,16 @@ test('10. Landed cost capture and permissions/Reverse stub (AC-13, AC-17)', () =
   });
   assert.strictEqual(unauth.ok, false);
 
-  // BR-05 can Complete with additional landed cost
-  const okRes = BOP.transactions.completeGRN({
+  // BR-05 can submit Direct GRN with additional landed cost; BR-03 approves to Completed
+  const okRaw = BOP.transactions.completeGRN({
     actorRoleId: 'BR-05',
     supplierId: 'SUP-001',
     locationId: 'LOC-WH-01',
     additionalCosts: 200,
     items: [{ productId: 'PRD-001', sku: 'NK-1001', name: 'Kundan Necklace', qty: 2, unitCost: 1000 }]
   });
+  assert.strictEqual(okRaw.ok, true);
+  const okRes = BOP.transactions.approveGRN(okRaw.data.id, 'BR-03');
   assert.strictEqual(okRes.ok, true);
   assert.strictEqual(okRes.data.additionalCosts, 200);
   assert.strictEqual(okRes.data.items[0].landedUnitCost, 1100);

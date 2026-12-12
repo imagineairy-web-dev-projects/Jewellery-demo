@@ -251,6 +251,11 @@
           <label for="sp-supplier">Supplier <span class="required">*</span></label>
           <select id="sp-supplier" class="form-control"></select>
         </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="sp-grn">Outstanding GRN <span class="required">*</span></label>
+          <select id="sp-grn" class="form-control"></select>
+        </div>
+        <div id="sp-grn-summary" style="display:none;margin-bottom:12px;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:12.5px;color:#334155;"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div class="form-group">
             <label for="sp-amount">Amount (₹) <span class="required">*</span></label>
@@ -277,8 +282,8 @@
             <input type="date" id="sp-date" class="form-control">
           </div>
           <div class="form-group">
-            <label for="sp-ref">GRN / Reference (Optional)</label>
-            <input type="text" id="sp-ref" class="form-control" placeholder="e.g., GRN-2026-0002">
+            <label for="sp-ref">Transaction Reference (Optional)</label>
+            <input type="text" id="sp-ref" class="form-control" placeholder="e.g., UTR / cheque no.">
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #E2E8F0;">

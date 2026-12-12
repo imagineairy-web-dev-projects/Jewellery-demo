@@ -114,6 +114,8 @@
       assignedLocationId: getAssignedLocationId(actor)
     });
     const sum = sumRes.ok ? sumRes.data : { totalActive: alerts.length, unreadCount: 0, byFamily: {} };
+    const copsRes = BOP.transactions.getCentralOpsNotices({ actorRoleId: actor.roleCode, actorUserId: actor.id });
+    const copsNotices = copsRes.ok ? copsRes.data : [];
 
     container.innerHTML = `
       <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:18px;">
@@ -153,7 +155,45 @@
           </table>
         </div>
       </section>
+
+      ${copsNotices.length > 0 ? `
+      <section class="card items-table-card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Central Operations GRN Notices (${copsNotices.length})</h3>
+          <span style="font-size:12px;color:#64748B;">Informational only (HGRN-13 / CJ-50) — reading a notice does NOT approve or complete a GRN</span>
+        </div>
+        <div class="table-scroll-container">
+          <table class="items-table inventory-table">
+            <thead>
+              <tr><th>Event</th><th>GRN</th><th>Location</th><th>Summary</th><th>State</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              ${copsNotices.map(n => `
+                <tr style="${n.isRead ? 'opacity:0.75;' : ''}">
+                  <td><span class="status-badge">${esc(n.eventKind)}</span></td>
+                  <td><strong>${esc(n.grnNumber)}</strong></td>
+                  <td>${esc(n.locationName)}</td>
+                  <td>${esc(n.summary)}</td>
+                  <td><span class="status-badge ${n.isRead ? 'completed' : 'warning'}">${n.isRead ? 'Read' : 'Unread'}</span></td>
+                  <td>
+                    ${!n.isRead ? `<button type="button" class="btn btn-outline btn-sm btn-read-cops" data-id="${esc(n.id)}">Mark Read</button>` : '<span style="font-size:11px;color:#64748B;">Read</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      ` : ''}
     `;
+
+    container.querySelectorAll('.btn-read-cops').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        BOP.transactions.markCentralOpsNoticeRead(id, { actorUserId: actor.id });
+        renderTab();
+      });
+    });
 
     container.querySelectorAll('.btn-toggle-read').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -203,6 +243,36 @@
           </table>
         </div>
       </section>
+
+      ${copsNotices.length > 0 ? `
+      <section class="card items-table-card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:15px;font-weight:600;color:#0F172A;">Central Operations GRN Notices (${copsNotices.length})</h3>
+          <span style="font-size:12px;color:#64748B;">Informational only (HGRN-13 / CJ-50) — reading a notice does NOT approve or complete a GRN</span>
+        </div>
+        <div class="table-scroll-container">
+          <table class="items-table inventory-table">
+            <thead>
+              <tr><th>Event</th><th>GRN</th><th>Location</th><th>Summary</th><th>State</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              ${copsNotices.map(n => `
+                <tr style="${n.isRead ? 'opacity:0.75;' : ''}">
+                  <td><span class="status-badge">${esc(n.eventKind)}</span></td>
+                  <td><strong>${esc(n.grnNumber)}</strong></td>
+                  <td>${esc(n.locationName)}</td>
+                  <td>${esc(n.summary)}</td>
+                  <td><span class="status-badge ${n.isRead ? 'completed' : 'warning'}">${n.isRead ? 'Read' : 'Unread'}</span></td>
+                  <td>
+                    ${!n.isRead ? `<button type="button" class="btn btn-outline btn-sm btn-read-cops" data-id="${esc(n.id)}">Mark Read</button>` : '<span style="font-size:11px;color:#64748B;">Read</span>'}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      ` : ''}
     `;
 
     container.querySelectorAll('.btn-toggle-rule').forEach(btn => {

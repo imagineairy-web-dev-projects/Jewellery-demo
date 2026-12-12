@@ -187,12 +187,14 @@ runTest('5. Partial sale posts AR; subsequent standalone receipt clears AR only 
 
 // 6. IAS-AC-05: Complete GRN (DEC-NEW-10 Assumed A: Dr Inventory Cr AP) + Supplier Payment
 runTest('6. Complete GRN posts Dr Inventory Cr AP (Assumed A); Supplier Payment reduces AP (IAS-AC-05)', () => {
-  const grnRes = BOP.transactions.completeGRN({
+  const grnRaw = BOP.transactions.completeGRN({
     supplierId: 'SUP-001',
     locationId: 'LOC-WH-01',
     date: '2026-12-06',
     items: [{ sku: 'NK-1001', qty: 2, acceptedQty: 2, damagedQty: 0, holdQty: 0, unitCost: 500 }]
   }, 'BR-05');
+  assert.strictEqual(grnRaw.ok, true);
+  const grnRes = BOP.transactions.approveGRN(grnRaw.data.id, 'BR-03');
   assert.strictEqual(grnRes.ok, true);
 
   const supPay = BOP.transactions.recordSupplierPayment({

@@ -148,13 +148,15 @@ runTest('3. GRN payable uses per-unit cost * (Accepted+Damaged+Hold), is idempot
   assert.strictEqual(supBefore.available, true);
 
   // Complete GRN: per-unit cost 100, Accepted 7, Damaged 2, Hold 1 => 100 * 10 = 1000 (NOT 1000 * 10)
-  const grnRes = BOP.transactions.completeGRN({
+  const grnRaw = BOP.transactions.completeGRN({
     supplierId: 'SUP-003',
     locationId: 'LOC-WH-01',
     items: [
       { sku: 'ER-1006', qty: 10, qtyAccepted: 7, qtyDamaged: 2, qtyHeld: 1, unitCost: 100 }
     ]
   }, 'BR-05');
+  assert.strictEqual(grnRaw.ok, true, grnRaw.error);
+  const grnRes = BOP.transactions.approveGRN(grnRaw.data.id, 'BR-03');
   assert.strictEqual(grnRes.ok, true, grnRes.error);
 
   const spRec = (BOP.getState().supplierPayables || []).find(sp => sp.grnNumber === grnRes.data.grnNumber);
@@ -322,4 +324,91 @@ runTest('6. S3-f 2a: CM-12 settlements record Active master alongside mode & rej
   assert.strictEqual(expInactive.ok, false, 'Must reject Inactive master for settlement');
 });
 
-console.log('All 6 CM-12 Operational Finance tests passed!');
+// 7. GRN part payment: partial, second partial, final settlement, overpay, paid GRN
+runTest('7. GRN part payments update paid, outstanding, status, and supplier balance', () => {
+  const before = BOP.transactions.getSupplierGrnPayables('SUP-003').find(o => o.grnNumber === 'GRN-2026-0002');
+  assert.ok(before, 'Seed GRN payable must exist');
+  assert.strictEqual(before.paymentStatus, 'Unpaid');
+  assert.strictEqual(before.outstanding, 13522);
+
+  const partial = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-003',
+    grnNumber: 'GRN-2026-0002',
+    amount: 3522,
+    mode: 'Bank Transfer',
+    bankCashAccountId: 'BCA-BANK-HDFC',
+    referenceNumber: 'UTR-PART-1',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(partial.ok, true, partial.error);
+  assert.strictEqual(partial.data.allocatedGrnNumber, 'GRN-2026-0002');
+  assert.ok(partial.data.paymentNumber);
+
+  const afterPartial = BOP.transactions.getSupplierGrnPayables('SUP-003').find(o => o.grnNumber === 'GRN-2026-0002');
+  assert.strictEqual(afterPartial.previouslyPaid, 3522);
+  assert.strictEqual(afterPartial.outstanding, 10000);
+  assert.strictEqual(afterPartial.paymentStatus, 'Partially Paid');
+  assert.strictEqual(BOP.transactions.getSupplierBalanceState('SUP-003').balance, 10000);
+
+  const second = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-003',
+    grnNumber: 'GRN-2026-0002',
+    amount: 4000,
+    mode: 'UPI',
+    bankCashAccountId: 'BCA-BANK-HDFC',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(second.ok, true, second.error);
+  assert.notStrictEqual(second.data.paymentNumber, partial.data.paymentNumber);
+
+  const over = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-003',
+    grnNumber: 'GRN-2026-0002',
+    amount: 7000,
+    mode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(over.ok, false);
+
+  const wrongSupplier = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-002',
+    grnNumber: 'GRN-2026-0002',
+    amount: 100,
+    mode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(wrongSupplier.ok, false);
+
+  const finalPay = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-003',
+    grnNumber: 'GRN-2026-0002',
+    amount: 6000,
+    mode: 'Bank Transfer',
+    bankCashAccountId: 'BCA-BANK-HDFC',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(finalPay.ok, true, finalPay.error);
+
+  const settled = BOP.transactions.getSupplierGrnPayables('SUP-003').find(o => o.grnNumber === 'GRN-2026-0002');
+  assert.strictEqual(settled.outstanding, 0);
+  assert.strictEqual(settled.paymentStatus, 'Paid');
+  assert.strictEqual(BOP.transactions.getSupplierBalanceState('SUP-003').balance, 0);
+
+  const again = BOP.transactions.recordSupplierPayment({
+    supplierId: 'SUP-003',
+    grnNumber: 'GRN-2026-0002',
+    amount: 1,
+    mode: 'Cash',
+    bankCashAccountId: 'BCA-CASH-MAIN',
+    actorRoleId: 'BR-08'
+  });
+  assert.strictEqual(again.ok, false);
+
+  const seedPaid = BOP.transactions.getSupplierGrnPayables('SUP-002').find(o => o.grnNumber === 'GRN-2026-0001');
+  assert.strictEqual(seedPaid.paymentStatus, 'Paid');
+  assert.strictEqual(seedPaid.outstanding, 0);
+});
+
+console.log('All 7 CM-12 Operational Finance tests passed!');

@@ -138,11 +138,13 @@ test('6. Piece-tracking Off blocks unit barcodes; On supports optional unit barc
   assert.strictEqual(noUnitsFail.ok, false);
 
   // JS-1025 with valid unit identities from GRN succeeds
-  const grn = BOP.transactions.completeGRN({
+  const grnRaw = BOP.transactions.completeGRN({
     supplierId: 'SUP-001',
     locationId: 'LOC-WH-01',
     items: [{ productId: 'PRD-025', sku: 'JS-1025', name: 'Maharani Bridal Set', qty: 2, unitCost: 1850, unitIdentities: ['BR-U1', 'BR-U2'] }]
   });
+  assert.strictEqual(grnRaw.ok, true);
+  const grn = BOP.transactions.approveGRN(grnRaw.data.id, 'BR-03');
   assert.strictEqual(grn.ok, true);
 
   const unitOk = BOP.transactions.generateBarcodes({

@@ -50,8 +50,11 @@ test('1. Complete GRN updates qty & FIFO cost valuation once; Draft/Cancelled GR
   assert.strictEqual(draft.ok, true);
   assert.strictEqual(BOP.transactions.getInventoryAvailability('NK-1001', 'LOC-WH-01').data.available, availBefore.available);
 
-  // Complete GRN -> updates once
-  const comp = BOP.transactions.completeGRN(draft.data.id);
+  // Complete GRN (Direct GRN -> Pending Approval -> BR-03 Approve -> Completed once)
+  const compRaw = BOP.transactions.completeGRN(draft.data.id);
+  assert.strictEqual(compRaw.ok, true);
+  assert.strictEqual(compRaw.data.status, 'Pending Approval');
+  const comp = BOP.transactions.approveGRN(draft.data.id, 'BR-03');
   assert.strictEqual(comp.ok, true);
   const afterComp = BOP.transactions.getInventoryAvailability('NK-1001', 'LOC-WH-01').data;
   assert.strictEqual(afterComp.available, availBefore.available + 4);

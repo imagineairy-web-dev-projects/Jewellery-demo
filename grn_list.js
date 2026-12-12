@@ -123,7 +123,10 @@
       const tr = document.createElement('tr');
       if (grn.id === activeGrnId) tr.classList.add('selected-row');
       const totalUnits = (grn.items || []).reduce((s, it) => s + Number(it.qty || 0), 0);
-      const badgeClass = grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' ? 'cancelled' : 'draft');
+      const badgeClass = grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' || grn.status === 'Rejected' ? 'cancelled' : 'draft');
+      const badgeStyle = (grn.status === 'Cancelled' || grn.status === 'Rejected')
+        ? 'style="background:#FEE2E2;color:#991B1B;"'
+        : (grn.status === 'Pending Approval' ? 'style="background:#FEF3C7;color:#92400E;"' : (grn.status === 'Reversed' ? 'style="background:#E2E8F0;color:#334155;"' : ''));
       const modeLabel = (grn.poId || grn.poNumber) ? `PO: ${grn.poNumber}` : 'Direct';
 
       tr.innerHTML = `
@@ -135,14 +138,19 @@
         <td>${grn.locationName}</td>
         <td class="text-right">${totalUnits} pcs</td>
         <td class="text-right font-semibold">${BOP.ui.formatCurrency(grn.totalAmount)}</td>
-        <td><span class="status-badge ${badgeClass}" ${grn.status === 'Cancelled' ? 'style="background:#FEE2E2;color:#991B1B;"' : ''}>${grn.status}</span></td>
+        <td><span class="status-badge ${badgeClass}" ${badgeStyle}>${grn.status}</span></td>
         <td>
           <div class="action-buttons">
             ${grn.status === 'Draft'
               ? `<button type="button" class="btn btn-primary btn-complete-inline" data-id="${grn.id}" style="padding:4px 8px;font-size:11px;">Complete</button>`
-              : (grn.status === 'Completed'
-                ? `<a href="barcode.html?grn=${encodeURIComponent(grn.grnNumber)}" class="btn btn-outline" style="padding:4px 8px;font-size:11px;text-decoration:none;">Barcodes</a>`
-                : `<span style="font-size:11px;color:#94A3B8;">Cancelled</span>`)}
+              : (grn.status === 'Pending Approval'
+                ? `<button type="button" class="btn btn-primary btn-approve-inline" data-id="${grn.id}" style="padding:4px 8px;font-size:11px;">Approve</button>
+                   <button type="button" class="btn btn-outline btn-reject-inline" data-id="${grn.id}" style="padding:4px 8px;font-size:11px;color:#B91C1C;">Reject</button>`
+                : (grn.status === 'Rejected'
+                  ? `<button type="button" class="btn btn-outline btn-reopen-inline" data-id="${grn.id}" style="padding:4px 8px;font-size:11px;">Return to Draft</button>`
+                  : (grn.status === 'Completed'
+                    ? `<a href="barcode.html?grn=${encodeURIComponent(grn.grnNumber)}" class="btn btn-outline" style="padding:4px 8px;font-size:11px;text-decoration:none;">Barcodes</a>`
+                    : `<span style="font-size:11px;color:#94A3B8;">${grn.status}</span>`)))}
           </div>
         </td>
       `;
@@ -165,15 +173,70 @@
       });
     });
 
+    function getActiveActor() {
+      const st = BOP.getState();
+      const u = (st.users || []).find(usr => st.session && usr.id === st.session.activeUserId);
+      return u ? { roleId: u.roleId, name: u.name, locationId: u.locationId } : { roleId: 'BR-03', name: 'Operations Manager', locationId: null };
+    }
+
     tbody.querySelectorAll('.btn-complete-inline').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const id = e.currentTarget.dataset.id;
-        const res = BOP.transactions.completeGRN(id);
+        const actor = getActiveActor();
+        const res = BOP.transactions.completeGRN(id, actor.roleId, { assignedLocationId: actor.locationId });
         if (!res.ok) {
           showToast(res.error, 'error');
           return;
         }
-        showToast(`${res.data.grnNumber} completed! Inventory updated.`);
+        if (res.data.status === 'Pending Approval') {
+          showToast(`${res.data.grnNumber} routed to Pending Approval (manager approval required).`, 'info');
+        } else {
+          showToast(`${res.data.grnNumber} completed! Inventory updated.`);
+        }
+        renderAll();
+      });
+    });
+
+    tbody.querySelectorAll('.btn-approve-inline').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        const actor = getActiveActor();
+        const res = BOP.transactions.approveGRN(id, actor.roleId, '', { actorName: actor.name, assignedLocationId: actor.locationId });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`${res.data.grnNumber} approved and completed!`);
+        renderAll();
+      });
+    });
+
+    tbody.querySelectorAll('.btn-reject-inline').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        const reason = window.prompt('Enter rejection reason (required):');
+        if (!reason || !reason.trim()) return;
+        const actor = getActiveActor();
+        const res = BOP.transactions.rejectGRN(id, reason.trim(), actor.roleId, { actorName: actor.name, assignedLocationId: actor.locationId });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`${res.data.grnNumber} rejected. History retained.`, 'info');
+        renderAll();
+      });
+    });
+
+    tbody.querySelectorAll('.btn-reopen-inline').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        const actor = getActiveActor();
+        const res = BOP.transactions.returnRejectedGRNToDraft(id, actor.roleId, { actorName: actor.name, assignedLocationId: actor.locationId });
+        if (!res.ok) {
+          showToast(res.error, 'error');
+          return;
+        }
+        showToast(`${res.data.grnNumber} returned to Draft for correction.`);
         renderAll();
       });
     });
@@ -195,8 +258,10 @@
 
     const badge = document.getElementById('detail-status-badge');
     badge.textContent = grn.status;
-    badge.className = `status-badge ${grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' ? 'cancelled' : 'draft')}`;
-    badge.style.cssText = grn.status === 'Cancelled' ? 'background:#FEE2E2;color:#991B1B;' : '';
+    badge.className = `status-badge ${grn.status === 'Completed' ? 'completed' : (grn.status === 'Cancelled' || grn.status === 'Rejected' ? 'cancelled' : 'draft')}`;
+    badge.style.cssText = (grn.status === 'Cancelled' || grn.status === 'Rejected')
+      ? 'background:#FEE2E2;color:#991B1B;'
+      : (grn.status === 'Pending Approval' ? 'background:#FEF3C7;color:#92400E;' : (grn.status === 'Reversed' ? 'background:#E2E8F0;color:#334155;' : ''));
 
     const modeBadge = document.getElementById('detail-mode-badge');
     if (modeBadge) {
@@ -251,6 +316,7 @@
     if (cancelBtn) {
       if (grn.status === 'Draft') {
         cancelBtn.style.display = 'flex';
+        cancelBtn.innerHTML = '<i data-lucide="x-circle"></i><span>Cancel Draft</span>';
         cancelBtn.onclick = () => {
           const res = BOP.transactions.cancelDraftGRN(grn.id);
           if (!res.ok) {
@@ -258,6 +324,23 @@
             return;
           }
           showToast(`Draft ${grn.grnNumber} cancelled.`, 'info');
+          renderAll();
+        };
+      } else if (grn.status === 'Completed') {
+        cancelBtn.style.display = 'flex';
+        cancelBtn.innerHTML = '<i data-lucide="rotate-ccw"></i><span>Governed Correction</span>';
+        cancelBtn.onclick = () => {
+          const reason = window.prompt('Enter governed correction reason (BR-01 / BR-03 only):');
+          if (!reason || !reason.trim()) return;
+          const st = BOP.getState();
+          const u = (st.users || []).find(usr => st.session && usr.id === st.session.activeUserId);
+          const roleId = u ? u.roleId : 'BR-03';
+          const res = BOP.transactions.correctCompletedGRN(grn.id, { reason: reason.trim(), actorName: u ? u.name : roleId }, roleId);
+          if (!res.ok) {
+            showToast(res.error, 'error');
+            return;
+          }
+          showToast(`GRN ${grn.grnNumber} reversed via governed correction ${res.data.correctionRef}.`);
           renderAll();
         };
       } else {

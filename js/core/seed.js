@@ -682,6 +682,7 @@
         countFrequencyDays: 30,
         countVarianceTolerancePct: 2,
         allowDirectGrnWithoutPo: true,
+        grnCostTolerancePct: null,
         poApprovalThreshold: 25000,
         adjustmentApprovalThreshold: 5000,
         expenseApprovalThreshold: 10000,
